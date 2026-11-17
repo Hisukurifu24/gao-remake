@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/meridian_ring.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"meridian_ring"
+display_name = "Meridian Ring"
+description = "A sundial small enough to wear: hold it up at noon and the\nshadow touches nothing. Cistern-keepers are given one."
+icon = ExtResource("icon")
+kind = 3
+rarity = 2
+attack_bonus = 2
+speed_bonus = 3
+max_hp_bonus = 30
+price = 7000

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/caravan_burnous.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"caravan_burnous"
+display_name = "Caravan Burnous"
+description = "Yusra's, white wool over boar-hide, the hood stitched with every\nwell between Meridian and the dunes' far edge. Sand slides off it."
+icon = ExtResource("icon")
+kind = 2
+rarity = 2
+defense_bonus = 11
+speed_bonus = 1
+max_hp_bonus = 50
+price = 9500

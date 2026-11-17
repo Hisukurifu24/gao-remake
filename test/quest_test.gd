@@ -25,6 +25,8 @@ const TAGS := &"lanternfall_tags"
 const BREACH := &"lanternfall_breach"
 const LETTER := &"brackwater_letter"
 const MIRE := &"brackwater_mire"
+const SLUICE := &"meridian_sluice"
+const CARAVAN := &"meridian_caravan"
 
 var _failures: PackedStringArray = PackedStringArray()
 var _checks := 0
@@ -73,6 +75,7 @@ func _run() -> void:
 	_test_ashlow()
 	_test_lanternfall()
 	_test_brackwater()
+	_test_meridian()
 	_test_settled_floors()
 	_test_floor_events()
 	_test_door_intel()
@@ -723,6 +726,64 @@ func _test_brackwater() -> void:
 	QuestLog.turn_in(MIRE)
 	_check(QuestLog.is_completed(MIRE), "Brackwater's second job closes out")
 	_check(Inventory.count(&"reeves_oilskin") == 1, "and the oilskin is in the bag")
+
+
+# --- floor 50, Meridian ----------------------------------------------------
+
+## Meridian's two jobs. Hadiya's is the first made of nothing but errands across
+## a city: three people in three quarters to tell, in any order, each of whom says
+## something only while the job wants it said, and says it once. Yusra's is a
+## COLLECT and the boss, and handing it in spends the hides.
+func _test_meridian() -> void:
+	print("\n-- floor 50, Meridian --")
+	_reset()
+
+	var hadiya: Dialogue = load("res://resources/dialogue/hadiya.tres")
+	var yusra: Dialogue = load("res://resources/dialogue/yusra.tres")
+	var ruq: Dialogue = load("res://resources/dialogue/ruq.tres")
+	var samir: Dialogue = load("res://resources/dialogue/samir.tres")
+	var idris: Dialogue = load("res://resources/dialogue/idris.tres")
+
+	_check(QuestLog.state_of(SLUICE) == QuestLog.State.LOCKED,
+			"Hadiya's job is locked until Floor 49 falls")
+	_check(not _offers(hadiya, "Can I help with the sluice?"), "and she does not offer it")
+	_offers(ruq, "")
+	_check(not GameState.has_flag(&"meridian_told_ruq"),
+			"Ruq is told nothing by somebody nobody sent")
+
+	GameState.clear_floor(49)
+	_check(_offers(hadiya, "Can I help with the sluice?") == QuestLog.can_start(SLUICE),
+			"Hadiya's offer appears exactly when the job can be started")
+	QuestLog.start(SLUICE)
+	_check(_offers(hadiya, "Still on it."), "and she asks after it once it's taken")
+
+	_offers(samir, "")
+	_offers(ruq, "")
+	_check(GameState.has_flag(&"meridian_told_ruq") and GameState.has_flag(&"meridian_told_samir"),
+			"the dyers and the bazaar hear it, in that order")
+	_check(not QuestLog.is_ready(SLUICE), "two quarters are not the city")
+	_offers(ruq, "")
+	_check(not QuestLog.is_ready(SLUICE), "and telling the bazaar twice is not the gate")
+	_offers(idris, "")
+	_check(QuestLog.is_ready(SLUICE), "the third quarter is")
+	_check(_offers(hadiya, "They've all been told."), "and Hadiya's report branch opens")
+	QuestLog.turn_in(SLUICE)
+	_check(QuestLog.is_completed(SLUICE), "Hadiya's job closes out")
+	_check(Inventory.count(&"meridian_ring") == 1, "and the ring is in the bag")
+
+	_check(_offers(yusra, "What would get the caravan moving?") == QuestLog.can_start(CARAVAN),
+			"Yusra's offer appears exactly when the job can be started")
+	QuestLog.start(CARAVAN)
+	_check(_offers(yusra, "Still on it."), "and she asks after it once it's taken")
+	EventBus.item_granted.emit(&"boar_hide", 3)
+	_check(not QuestLog.is_ready(CARAVAN), "the hides alone are not the job")
+	GameState.clear_floor(50)
+	_check(QuestLog.is_ready(CARAVAN), "the hides and Khamsin together are")
+	_check(_offers(yusra, "Here are the hides. The wind's down."), "and Yusra's report branch opens")
+	QuestLog.turn_in(CARAVAN)
+	_check(QuestLog.is_completed(CARAVAN), "Meridian's second job closes out")
+	_check(Inventory.count(&"boar_hide") == 0, "the hides go into the water skins")
+	_check(Inventory.count(&"caravan_burnous") == 1, "and the burnous is in the bag")
 
 
 # --- settled floors' jobs ---------------------------------------------------

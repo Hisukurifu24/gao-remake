@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="Quest" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_floor_49_cleared"]
+script = ExtResource("condition")
+test = 1
+number = 49
+
+[sub_resource type="Resource" id="obj_hides"]
+script = ExtResource("objective")
+id = &"hides"
+kind = 1
+target = &"boar_hide"
+required = 3
+description = "Bring Yusra 3 boar hides for water skins"
+
+[sub_resource type="Resource" id="obj_wind"]
+script = ExtResource("objective")
+id = &"wind"
+kind = 3
+number = 50
+required = 1
+description = "Put out the wind in the Undercity and clear Floor 50"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 1100
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 700
+
+[sub_resource type="Resource" id="reward_burnous"]
+script = ExtResource("effect")
+kind = 3
+id = &"caravan_burnous"
+amount = 1
+
+[resource]
+script = ExtResource("quest")
+id = &"meridian_caravan"
+title = "The Last Caravan"
+giver = "Yusra"
+summary = "Meridian's last caravan has been packed for three seasons, and three seasons running the wind has come up out of the dunes the morning it was to leave and buried the road. Yusra wants boar hide for new water skins -- and the wind at the bottom of the Undercity put out for good."
+objectives = Array[ExtResource("objective")]([SubResource("obj_hides"), SubResource("obj_wind")])
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_49_cleared")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_burnous")])

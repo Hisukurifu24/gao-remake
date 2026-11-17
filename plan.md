@@ -1527,8 +1527,11 @@ takes. Now that combat exists, the answer is ~8-14 rounds for a boss and 3-6 for
   controller support and the flaky chase test; built the same day)*. A stilt village on
   the one island in a fen, causeways out to four islands -- the third shape, a hub. See
   below.
-- [ ] The other 6 milestone floors (each is a layout script on `tools/authored_floor.gd`,
-  a `.tres`, and its NPCs, quests and boss). 50 next.
+- [x] **Floor 50 — Meridian** *(asked 2026-11-17: "proceed with plan.md", Floor 50 being
+  next on it; built the same day)*. The one city on the castle, halfway up, cut into the
+  desert's mesas -- the fourth shape, a grid. See below.
+- [ ] The other 5 milestone floors (each is a layout script on `tools/authored_floor.gd`,
+  a `.tres`, and its NPCs, quests and boss). 60 next.
 - [x] **Floor 100: the final boss** *(decided and built 2026-10-28)*. Asked, the user
   chose: the boss is **the developer -- "Hisukurifu"** (Heathcliff's name read out in
   Japanese, the avatar of the man who made the world), and **his lines break the fourth
@@ -2482,6 +2485,82 @@ Undermire at 13x8 cells, under the curve's 15x9; the chandlery's shelf; the gild
 chests holding a lizardhide vest (the band's own speciality, a few floors before any
 village sells it) and a kingdom signet.
 
+#### Floor 50 — Meridian ✅
+
+Halfway up the castle, the one city on it. **Meridian** is named for the line its great
+square was laid out on, and for being the middle of the climb: fifty floors under it,
+fifty over, and plenty of players who stop here without calling it stopping. It is cut
+into the desert's mesas -- streets run between blocks of standing sandstone, and houses
+are built into the blocks' faces -- and outside its walls are the dunes, an oasis ringed
+with palms, a sun temple, a dry wadi and the necropolis where the city buries its dead.
+**Khamsin the Scouring Wind** blows up from the bottom of the labyrinth under the dunes,
+the Undercity. Built by `tools/build_floor_50.gd`, defined by
+`resources/floors/floor_50.tres`, registered in `FloorRegistry.AUTHORED` and
+`Bestiary.AUTHORED_BOSSES`. Hadiya keeps the cistern and wants the city told when she
+flushes it; Yusra runs the last caravan, packed three seasons and never gone.
+
+As built:
+
+- **A grid, where Ashlow is a loop, Lanternfall a chain and Brackwater a hub.** Five
+  avenues cross four streets, four wide, the city's full height and width; the square is
+  its two middle blocks taken out whole, the bazaar a courtyard hollowed out of the block
+  beside it. Between any two places there are several ways, and the city has four ways
+  out -- two east gates onto the dunes, a south gate down into the wadi, a west gate down
+  to the necropolis -- which join again outside, so nothing on the floor is at the end of
+  only one road. Monsters are all outside the walls.
+- **Houses built into the rock.** A house in a block stands in its bottom rows: its
+  footprint carved out of the rock (sand under the drawing's gaps) and its roof's top row
+  left as rock, so there is no pocket of floor behind it nobody can reach
+  (`_build_into`). The pack draws every house facing south, so the city's south faces are
+  doors and windows and its north faces cliff tops. **The desert has houses now**
+  (`build_biomes.gd`): the village's three, shared, then two terraced houses, a
+  watchtower, two market stalls, the lion fountain, a well, a palm and a basin -- more
+  than `PACK_COLUMNS` holds, so the desert's atlas alone is wider (`_columns()`); every
+  other tileset is unchanged, and so are the village's tiles.
+- **Five puzzles, the most on any floor**: a wisp in the bazaar that knows the way right
+  across the city and out through the dunes to a shrine at the oasis; braziers in the sun
+  temple lit in the order its tablet gives; four statues in the necropolis with the sealed
+  vault behind its west wall; and a cracked wall in the oasis's east side.
+- **Khamsin** is the pack's blue tengu for two bars and the red one for the last
+  ("Khamsin the Noon Wind"): *Wing Buffet* (a gust, slows), *Sand Scour* (at everyone,
+  sunders armour) and, burning, *Sunstrike*. Two new effects from the pack's sheets --
+  `gust` (its smoke) and `sand_burst` (its rock) -- and the pack's wingbeats as
+  `wingbeat`. Measured against the Golem archetype the floor would otherwise get: 7/16 at
+  level 60, 12/16 at 63, 14/16 at 66 (the level the balance check fights him at), where
+  the Golem is 10/16 at 60 and 14/16 at 66 -- two or three levels harder, about where
+  Gulmaw sits over his. First measured six levels harder; HP and attack growth came down.
+  Drops the **Windscour Blade** (+32 attack, +2 speed).
+- **"The Whole of Noon"** (Hadiya) is three TALKs -- Ruq at the bazaar, Samir on the
+  dyers' street, Captain Idris at the east gate -- in any order, the job the grid is for.
+  Each of them has a block that runs only while the job wants it and sets a flag of its
+  own as it does (`meridian_told_<name>`), so they say it once and go back to their own
+  lines. Pays the Meridian Ring. **"The Last Caravan"** (Yusra): three boar hides for
+  water skins (a COLLECT, spent at the turn-in) and Khamsin down; pays her burnous
+  (armour, +11 defence, +1 speed, +50 HP).
+- **Zahra's stall** in the bazaar keeps the hub's counter (staples, as Pell's).
+- **Save version 6**, the same step as version 5 one floor up -- and the step is one
+  function now, `SaveGame._became_authored(data, before, after)`, called once per
+  version with the hand-built floors before and after it (`V4_AUTHORED`, `V5_AUTHORED`).
+  A version 4 save takes both steps.
+- **The necropolis is rows of graves**: slabs of the mesa rock two cells square, lanes
+  two wide between them (what the cliffs can draw), and two domed mausoleums -- the
+  houses of the living -- at the end of the rows, the statues and the vault in its north
+  half.
+- **Gulmaw was missing from the screenshot tool's boss fights**; he and Khamsin are in
+  `BOSS_FIGHTS` now, and Khamsin's bars in `--phases`. The `--bosses` pass now gives the
+  player 9999 HP, as `--phases` does: it fights at whatever level the climb left (11), and
+  Khamsin's escort ended that in the opening round, so the menu shot was of a defeat.
+- **Two of the pack's characters can't be worn by an NPC**: `OldWoman` and `Child` are
+  64x32 sheets, where `Npc` reads the pack's usual 64x112 (4x7), and drew only the top of
+  a head. Hadiya was to be the old woman and wears `Woman` instead.
+
+*Calls of mine, flag if wrong:* the name Meridian and everyone in it; the grid shape and
+the city cut into mesas; the boss a tengu (and its name, Khamsin, a desert wind); five
+puzzles rather than four; Hadiya's job being errands with no fight in it; no monsters in
+the city; the Undercity at 14x8 cells, under the curve's 16x9; the shop's shelf (the same
+as Pell's); the gilded chests holding a glass scimitar (the band's own speciality, three
+floors before any village sells it) and a kingdom signet again.
+
 ### M7 — Save/load, polish, audio *(the save decided and built 2026-10-15; title, pause and the three modes built 2026-10-21; the menus redone classic and settings built 2026-10-22; audio built 2026-10-28)*
 Asked, the user chose: **save anywhere plus autosave** (a hardcore mode with no saving
 at all comes later), **three slots**, a loaded game resumes on **the exact spot**, and
@@ -3032,6 +3111,7 @@ python3 tools/gen_placeholder_art.py
 "$GODOT" --headless --path . --script res://tools/build_floor_10.gd
 "$GODOT" --headless --path . --script res://tools/build_floor_25.gd
 "$GODOT" --headless --path . --script res://tools/build_floor_40.gd
+"$GODOT" --headless --path . --script res://tools/build_floor_50.gd
 # any build_floor_NN tool with `-- --preview` prints the layout instead of writing it
 ```
 
@@ -3088,8 +3168,9 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    the ending. **And Hisukurifu redrawn as the user (2026-10-29)**: four shapes of him in his
    own pixel art, each with its own moves, Explosion as the Game Master's last act. **And
    name entry and key bindings (2026-10-30)**. **And Floor 40, Brackwater (2026-11-12)**:
-   the swamp's milestone, a hub of causeways over open bog. Next: Floor 50, or M7's
-   polish (hit-stop, transitions, a controller).
+   the swamp's milestone, a hub of causeways over open bog. **And Floor 50, Meridian
+   (2026-11-17)**: the desert's milestone and the castle's one city, a grid of streets cut
+   into the mesas. Next: Floor 60, or M7's polish (hit-stop, transitions, a controller).
 3. **M5.6 — Col.** Decided 2026-10-04; **first slice built 2026-10-07**: Col from
    monsters, chests (the most in sealed ones), quests and selling; shops in the town,
    Ashlow and Lanternfall; fixed prices, stock unlocked by floor; your Col drops where
@@ -3097,8 +3178,8 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    materials, can fail), Argo selling boss doors, a peddler in some safe zones. **And
    villages' stock, 2026-10-28**: each band's specialities at its villages' counter. (Death Game mode landed with M7's
    title screen, 2026-10-21.)
-4. ~~Floor 40~~ **built 2026-11-12** (Brackwater, a hub). **Floor 50 next, on the same
-   builder** — *the old note, for the record:* **Floor 40, on the builder Floor 25 extracted** — *after* M5.5. A milestone floor is now
+4. ~~Floor 40~~ **built 2026-11-12** (Brackwater, a hub). ~~Floor 50~~ **built
+   2026-11-17** (Meridian, a grid). **Floor 60 next, on the same builder** — *the old note, for the record:* **Floor 40, on the builder Floor 25 extracted** — *after* M5.5. A milestone floor is now
    a layout script on `tools/authored_floor.gd`, a `FloorDefinition`, two NPCs with a quest
    each and an authored boss — Lanternfall took that from a design job to a content job, and
    the suite checks everything a hand-built floor tends to get wrong. Forty opens the swamp

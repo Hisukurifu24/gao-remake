@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="Dialogue" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Character/Monk/Faceset.png" id="portrait"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue.gd" id="dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="line"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_choice.gd" id="choice"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="taken"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_meridian_sluice_started"
+
+[sub_resource type="Resource" id="not_done"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_meridian_sluice_done"
+
+[sub_resource type="Resource" id="not_told"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"meridian_told_samir"
+
+[sub_resource type="Resource" id="eff_told"]
+script = ExtResource("effect")
+kind = 0
+id = &"meridian_told_samir"
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("line")
+id = &"told"
+text = "Noon? The dye vats drain into the same run as the sluice. Last time the street went blue for a week."
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_done"), SubResource("not_told")])
+effects = Array[ExtResource("effect")]([SubResource("eff_told")])
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("line")
+text = "I'll cover them. Thank Hadiya for me -- and tell her the blue was a very good blue."
+next = &"end"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("line")
+id = &"plain"
+text = "Indigo from the oasis reeds, red from the necropolis clay. Nobody asks where the clay comes from, and I don't say."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("line")
+text = "Every banner on this floor was dyed on this street. Every one that went higher, too."
+next = &"end"
+
+[resource]
+script = ExtResource("dialogue")
+id = &"samir"
+default_speaker = "Samir"
+default_portrait = ExtResource("portrait")
+lines = Array[ExtResource("line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3")])
+start = &""

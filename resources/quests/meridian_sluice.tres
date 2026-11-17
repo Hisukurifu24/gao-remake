@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="Quest" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_floor_49_cleared"]
+script = ExtResource("condition")
+test = 1
+number = 49
+
+[sub_resource type="Resource" id="obj_bazaar"]
+script = ExtResource("objective")
+id = &"bazaar"
+kind = 2
+target = &"ruq"
+required = 1
+description = "Tell Ruq at the bazaar about the noon sluice"
+
+[sub_resource type="Resource" id="obj_dyers"]
+script = ExtResource("objective")
+id = &"dyers"
+kind = 2
+target = &"samir"
+required = 1
+description = "Tell Samir on the dyers' street"
+
+[sub_resource type="Resource" id="obj_gate"]
+script = ExtResource("objective")
+id = &"gate"
+kind = 2
+target = &"idris"
+required = 1
+description = "Tell Captain Idris at the east gate"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 900
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 500
+
+[sub_resource type="Resource" id="reward_ring"]
+script = ExtResource("effect")
+kind = 3
+id = &"meridian_ring"
+amount = 1
+
+[resource]
+script = ExtResource("quest")
+id = &"meridian_sluice"
+title = "The Whole of Noon"
+giver = "Hadiya"
+summary = "Hadiya keeps the cistern under Meridian, and the wind off the dunes silts it with sand faster than rain can fill it. At noon she opens the sluice and flushes it out through the streets -- and every month the bazaar, the dyers and the east gate forget, and stand in it. Somebody has to tell them, and she has a key to hold."
+objectives = Array[ExtResource("objective")]([SubResource("obj_bazaar"), SubResource("obj_dyers"), SubResource("obj_gate")])
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_49_cleared")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_ring")])

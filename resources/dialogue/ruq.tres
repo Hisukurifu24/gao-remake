@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="Dialogue" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Character/Sultan2/Faceset.png" id="portrait"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue.gd" id="dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="line"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_choice.gd" id="choice"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="taken"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_meridian_sluice_started"
+
+[sub_resource type="Resource" id="not_done"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_meridian_sluice_done"
+
+[sub_resource type="Resource" id="not_told"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"meridian_told_ruq"
+
+[sub_resource type="Resource" id="eff_told"]
+script = ExtResource("effect")
+kind = 0
+id = &"meridian_told_ruq"
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("line")
+id = &"told"
+text = "The sluice. At noon. Hadiya says that every month and every month the rugs float. ...The whole of noon? She said the whole of noon?"
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_done"), SubResource("not_told")])
+effects = Array[ExtResource("effect")]([SubResource("eff_told")])
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("line")
+text = "Then I'll take the rugs in. And the dates. And Zahra's crates, because she won't."
+next = &"end"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("line")
+id = &"plain"
+text = "Dates from the oasis, figs from nowhere anyone will tell you, and rugs that have been to floor sixty and come back."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("line")
+text = "The rugs are lying. But they're good rugs."
+next = &"end"
+
+[resource]
+script = ExtResource("dialogue")
+id = &"ruq"
+default_speaker = "Ruq"
+default_portrait = ExtResource("portrait")
+lines = Array[ExtResource("line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3")])
+start = &""

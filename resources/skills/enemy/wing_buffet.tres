@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/statuses/slowed.tres" id="status"]
+[ext_resource type="Resource" path="res://resources/fx/gust.tres" id="fx_res"]
+
+[resource]
+script = ExtResource("skill")
+id = &"wing_buffet"
+display_name = "Wing Buffet"
+description = "One beat of wings wider than a street, and the air goes solid."
+kind = 0
+target = 0
+power = 150
+accuracy = 92
+crit_chance = 10
+stagger = 32
+cooldown = 2
+apply_chance = 30
+ai_weight = 1.0
+announce = "%s beats its wings, and the wind throws you back!"
+applies = ExtResource("status")
+fx = ExtResource("fx_res")

@@ -446,6 +446,25 @@ const PACK_BIOMES := {
 			["TilesetDesert.png", Vector2i(19, 11)],
 		],
 		"decor_density": 0.04,
+		# Meridian's (Floor 50): the village's three first, so the village below shares
+		# them, cut once, and its tiles stay where they were; then the city's -- two
+		# terraced houses, a watchtower, the bazaar's two stalls, the lion fountain, a
+		# well, a palm and a basin. They run past PACK_COLUMNS, so the desert's atlas
+		# is the one that is wider (_columns).
+		"houses": [
+			["TilesetDesert.png", Rect2i(0, 0, 3, 3)],
+			["TilesetDesert.png", Rect2i(6, 0, 4, 3)],
+			["TilesetDesert.png", Rect2i(3, 0, 3, 5)],
+			["TilesetDesert.png", Rect2i(6, 3, 4, 4)],
+			["TilesetDesert.png", Rect2i(16, 0, 4, 4)],
+			["TilesetDesert.png", Rect2i(14, 4, 3, 5)],
+			["TilesetDesert.png", Rect2i(2, 10, 2, 2)],
+			["TilesetDesert.png", Rect2i(4, 10, 2, 2)],
+			["TilesetDesert.png", Rect2i(0, 6, 2, 3)],
+			["TilesetDesert.png", Rect2i(0, 3, 2, 2)],
+			["TilesetDesert.png", Rect2i(10, 10, 2, 2)],
+			["TilesetDesert.png", Rect2i(8, 7, 2, 2)],
+		],
 		# The village a generated floor's camp grows into (FloorCamp). Domes and sandstone, from the pack's desert sheet.
 		"village": [
 			["TilesetDesert.png", Rect2i(0, 0, 3, 3)],
@@ -962,7 +981,7 @@ func _build_pack(id: String, info: Dictionary, spec: Dictionary) -> void:
 			_stand_up(source.get_tile_data(coords, 0), size)
 			village.append(coords)
 			column += size.x
-	assert(column <= PACK_COLUMNS, "%s: houses and village overrun the atlas" % id)
+	assert(column <= _columns(spec), "%s: houses and village overrun the atlas" % id)
 
 	var camp: Array[Vector2i] = []
 	column = 0
@@ -1015,7 +1034,7 @@ func _build_pack(id: String, info: Dictionary, spec: Dictionary) -> void:
 func _compose(spec: Dictionary) -> Image:
 	# Only a biome with a composed blob pays for its rows.
 	var rows := _camp_row(spec) + CAMP_ROWS
-	var atlas := Image.create_empty(PACK_COLUMNS * TILE, rows * TILE, false, Image.FORMAT_RGBA8)
+	var atlas := Image.create_empty(_columns(spec) * TILE, rows * TILE, false, Image.FORMAT_RGBA8)
 	var slots: Array = spec["slots"]
 	for index in slots.size():
 		if slots[index] != null:
@@ -1087,6 +1106,19 @@ func _compose(spec: Dictionary) -> Image:
 		_blit(atlas, entry[0], cells, Vector2i(column, _camp_row(spec)))
 		column += cells.size.x
 	return atlas
+
+
+## How wide a biome's atlas is: [constant PACK_COLUMNS], or as wide as its houses
+## row needs where a hand-built floor's buildings outrun it (the desert's Meridian).
+## Only the houses row grows into the extra columns, so every other biome's atlas
+## is the size it always was.
+func _columns(spec: Dictionary) -> int:
+	var houses: Array = spec.get("houses", [])
+	var row := _width(houses)
+	for entry: Array in spec.get("village", []):
+		if entry not in houses:
+			row += (entry[1] as Rect2i).size.x
+	return maxi(PACK_COLUMNS, row)
 
 
 ## How many atlas columns [param entries] take, side by side.

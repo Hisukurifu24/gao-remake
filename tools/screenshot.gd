@@ -31,6 +31,8 @@ const BOSS_FIGHTS := [
 	[1, "res://scenes/world/field.tscn", "illfang"],
 	[10, "", "nerith"],
 	[25, "", "karvos"],
+	[40, "", "gulmaw"],
+	[50, "", "khamsin"],
 	[52, "", "f52_escort"],
 ]
 ## Floors shot as open fields: the meadow, the cave, the desert, the sky and the castle.
@@ -496,6 +498,10 @@ func _capture_boss_fights() -> void:
 				GameState.clear_floor(below)
 			SceneRouter.change_map(fight[1], &"default")
 			map = await _arrived(floor_number, fight[1])
+		# Enough to live to the menu: a floor-50 escort ends a level-11 climb in the
+		# opening round, and the shots are of the fight, not of losing it.
+		GameState.max_hp = 9999
+		GameState.hp = GameState.max_hp
 		var gate := await _to_doorstep(map)
 		gate.interact(map.get_node("Player") as Player)
 		await _dismiss()
@@ -547,7 +553,7 @@ func _to_doorstep(map: GameMap) -> BossGate:
 ## fight, at each bar and after it, and the ending it ends in.
 func _capture_phases(main: Node) -> void:
 	for fight: Array in [[1, "res://scenes/world/field.tscn", "illfang"],
-			[FloorTuning.TOP_FLOOR, "", "hisukurifu"]]:
+			[50, "", "khamsin"], [FloorTuning.TOP_FLOOR, "", "hisukurifu"]]:
 		var floor_number: int = fight[0]
 		var tag := "08p_%s_" % fight[2]
 		GameState.level = 150
@@ -1182,6 +1188,15 @@ func _capture_world(main: Node) -> void:
 		["res://scenes/world/floor_40.tscn", Vector2(15 * 16 + 8, 27 * 16 + 8), "04z5_brackwater_peat"],
 		["res://scenes/world/floor_40.tscn", Vector2(60 * 16, 51 * 16), "04z6_brackwater_sinkmouth"],
 		["res://scenes/world/floor_40.tscn", Vector2(79 * 16 + 8, 65 * 16 + 8), "04z7_brackwater_undermire_camp"],
+		["res://scenes/world/floor_50.tscn", Vector2(40 * 16, 29 * 16 + 8), "04y_meridian_square"],
+		["res://scenes/world/floor_50.tscn", Vector2(24 * 16, 20 * 16), "04y2_meridian_crossing"],
+		["res://scenes/world/floor_50.tscn", Vector2(13 * 16, 28 * 16 + 8), "04y3_meridian_bazaar"],
+		["res://scenes/world/floor_50.tscn", Vector2(85 * 16, 34 * 16), "04y4_meridian_east_gate"],
+		["res://scenes/world/floor_50.tscn", Vector2(116 * 16, 16 * 16 + 8), "04y5_meridian_oasis"],
+		["res://scenes/world/floor_50.tscn", Vector2(116 * 16 + 8, 42 * 16 + 8), "04y6_meridian_sun_temple"],
+		["res://scenes/world/floor_50.tscn", Vector2(24 * 16, 76 * 16 + 8), "04y7_meridian_necropolis"],
+		["res://scenes/world/floor_50.tscn", Vector2(42 * 16, 57 * 16 + 8), "04y8_meridian_wadi"],
+		["res://scenes/world/floor_50.tscn", Vector2(1712, 1376 + 24), "04y9_meridian_undercity_camp"],
 	]
 	for spot: Array in spots:
 		var current := world.get_child(0) if world.get_child_count() > 0 else null
@@ -1209,6 +1224,8 @@ func _capture_world(main: Node) -> void:
 			await _capture_map(main, "04u2_lanternfall_map")
 		elif spot[2] == "04z6_brackwater_sinkmouth":
 			await _capture_map(main, "04z8_brackwater_map")
+		elif spot[2] == "04y8_meridian_wadi":
+			await _capture_map(main, "04y8b_meridian_map")
 		GameState.pop_input_lock()
 		await _frames(2)
 
@@ -1218,13 +1235,13 @@ func _capture_world(main: Node) -> void:
 ## long enough to scroll. Arrived at through each gate's own spawn, so the shot is
 ## what coming through one looks like.
 func _capture_gates(main: Node) -> void:
-	for floor_number in range(1, 41):
+	for floor_number in range(1, 51):
 		if floor_number > 1:
 			GameState.clear_floor(floor_number - 1)
 		GameState.visit_floor(floor_number)
 	var spots := [
 		[1, "04x_town_gate"], [10, "04x2_ashlow_gate"], [25, "04x3_lanternfall_gate"],
-		[3, "04x4_floor3_gate"], [40, "04x5_brackwater_gate"],
+		[3, "04x4_floor3_gate"], [40, "04x5_brackwater_gate"], [50, "04x6_meridian_gate"],
 	]
 	for spot: Array in spots:
 		SceneRouter.enter_floor(spot[0], &"gate")
@@ -1249,11 +1266,11 @@ func _capture_gates(main: Node) -> void:
 ## Each hub's counter -- standing at it, buying, selling -- then the purse: the
 ## bag's header, and a fall's dropped pouch on the floor and on the map.
 const SHOP_SPOTS := [[1, "Tomas", "town"], [10, "Hesk", "ashlow"], [25, "Odile", "lanternfall"],
-		[40, "Pell", "brackwater"]]
+		[40, "Pell", "brackwater"], [50, "Zahra", "meridian"]]
 
 
 func _capture_shops(main: Node) -> void:
-	for floor_number in range(1, 41):
+	for floor_number in range(1, 51):
 		if floor_number > 1:
 			GameState.clear_floor(floor_number - 1)
 		GameState.visit_floor(floor_number)
@@ -1299,7 +1316,7 @@ func _capture_shops(main: Node) -> void:
 ## door pitch, a door she sold on its floor's map, and a peddler by a safe zone's
 ## fire with their pack open.
 func _capture_forge(main: Node) -> void:
-	for floor_number in range(1, 41):
+	for floor_number in range(1, 51):
 		if floor_number > 1:
 			GameState.clear_floor(floor_number - 1)
 		GameState.visit_floor(floor_number)

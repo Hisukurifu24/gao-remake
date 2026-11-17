@@ -12,6 +12,7 @@ const AUTHORED := {
 	10: "res://resources/floors/floor_10.tres",
 	25: "res://resources/floors/floor_25.tres",
 	40: "res://resources/floors/floor_40.tres",
+	50: "res://resources/floors/floor_50.tres",
 }
 
 ## Which biome a floor belongs to. Ten bands of ten -- the higher you climb the

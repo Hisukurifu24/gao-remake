@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Shop" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/shop.gd" id="shop"]
+
+[resource]
+script = ExtResource("shop")
+id = &"meridian_bazaar"
+display_name = "Zahra's Stall"
+keeper = "Zahra"
+greeting = "Halfway up the castle, and everything that goes higher passes my stall first. So does everything that comes back down."
+wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone", &"guard_ring", &"swift_charm", &"blackwyrm_coat"])
