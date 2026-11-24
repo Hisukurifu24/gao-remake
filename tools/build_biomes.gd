@@ -525,6 +525,16 @@ const PACK_BIOMES := {
 			["TilesetNature.png", Vector2i(6, 12)], ["TilesetNature.png", Vector2i(7, 12)],
 		],
 		"decor_density": 0.05,
+		# Tarnwick's (Floor 60): the village's three igloos first, so the village below
+		# shares them, cut once, and its tiles stay where they were; then the lodge --
+		# the forest's log A-frame, under snow -- and a woodcutter's hut.
+		"houses": [
+			["TilesetHouse.png", Rect2i(0, 11, 3, 3)],
+			["TilesetHouse.png", Rect2i(3, 11, 3, 3)],
+			["TilesetHouse.png", Rect2i(6, 11, 3, 3)],
+			["TilesetHouse.png", Rect2i(25, 14, 4, 5)],
+			["TilesetHouse.png", Rect2i(19, 19, 3, 3)],
+		],
 		# The village a generated floor's camp grows into (FloorCamp). Igloos.
 		"village": [
 			["TilesetHouse.png", Rect2i(0, 11, 3, 3)],
