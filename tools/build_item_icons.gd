@@ -29,10 +29,12 @@ const ICONS := {
 	&"deepiron_blade": "Weapons/Rapier/Sprite.png",
 	&"drowned_blade": "Weapons/BigSword/Sprite.png",
 	&"windscour_blade": "Weapons/Ninjaku/Sprite.png",
+	&"palefire_blade": "Weapons/Sword2/Sprite.png",
 	&"leather_coat": "",
 	&"blackwyrm_coat": "",
 	&"reeves_oilskin": "",
 	&"caravan_burnous": "",
+	&"tarnfisher_parka": "",
 	&"guard_ring": "",
 	&"swift_charm": "Resource/feather.png",
 	&"small_potion": "Potion/WaterPot.png",
@@ -54,6 +56,7 @@ const ICONS := {
 	&"warden_seal": "Other/Letter3.png",
 	&"foremans_lantern": "",
 	&"meridian_ring": "",
+	&"ropeleaders_band": "",
 	# Villages' specialities
 	&"clover_charm": "Resource/Grass.png",
 	&"meadow_honey": "Food/Honey.png",
@@ -85,6 +88,7 @@ const TINTS := {
 	&"emberforged_blade": Color(1.0, 0.62, 0.38),
 	&"drowned_blade": Color(0.58, 0.82, 0.74),
 	&"windscour_blade": Color(1.0, 0.86, 0.6),
+	&"palefire_blade": Color(0.8, 0.93, 1.0),
 }
 
 const INK := "141b1b"
@@ -169,6 +173,9 @@ var DRAWN := {
 	&"meridian_ring": [RING, {"c": "ffe0b0", "a": "d88a3a", "b": "8e4e22"}],
 	&"caravan_burnous": [_mirror(COAT_HALF),
 			{"c": "fbf2dc", "a": "e2d2ae", "b": "b4a07a", "d": "6e5c3e", "e": "3c7cc0"}],
+	&"tarnfisher_parka": [_mirror(COAT_HALF),
+			{"c": "c4d2dc", "a": "8ea4b6", "b": "62788c", "d": "38485a", "e": "f2f6fa"}],
+	&"ropeleaders_band": [RING, {"c": "e8f4ff", "a": "8fb4d8", "b": "4a6e94"}],
 	&"foremans_lantern": [LANTERN,
 			{"m": "c9944c", "d": "7a4f2e", "y": "ffd27a", "l": "fff4c8", "f": "f08a3c"}],
 }

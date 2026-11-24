@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="Quest" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_floor_59_cleared"]
+script = ExtResource("condition")
+test = 1
+number = 59
+
+[sub_resource type="Resource" id="obj_team"]
+script = ExtResource("objective")
+id = &"team"
+kind = 2
+target = &"haldor"
+required = 1
+description = "Climb to the saddle and find Haldor's rope team"
+
+[sub_resource type="Resource" id="obj_wolves"]
+script = ExtResource("objective")
+id = &"wolves"
+kind = 0
+target = &"dire_wolf"
+required = 4
+description = "Thin the wolves on the benches"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 1100
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 650
+
+[sub_resource type="Resource" id="reward_band"]
+script = ExtResource("effect")
+kind = 3
+id = &"ropeleaders_band"
+amount = 1
+
+[resource]
+script = ExtResource("quest")
+id = &"tarnwick_rope"
+title = "The Rope Team"
+giver = "Brynja"
+summary = "Haldor's rope team went up to the saddle to re-set the fixed lines over the Icefall, and the wolves came up the benches behind them. That was nine days ago. Brynja wants somebody to climb all four benches, find them, and thin the wolves enough that Haldor will bring his team down past them."
+objectives = Array[ExtResource("objective")]([SubResource("obj_team"), SubResource("obj_wolves")])
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_59_cleared")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_band")])

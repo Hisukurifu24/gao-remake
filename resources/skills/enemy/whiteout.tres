@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/statuses/slowed.tres" id="status"]
+[ext_resource type="Resource" path="res://resources/fx/ice.tres" id="fx_res"]
+
+[resource]
+script = ExtResource("skill")
+id = &"whiteout"
+display_name = "Whiteout"
+description = "The room fills with snow that was never falling, and nobody in it can see their own feet."
+kind = 0
+target = 1
+power = 95
+accuracy = 90
+crit_chance = 0
+stagger = 16
+cooldown = 3
+apply_chance = 60
+ai_weight = 1.1
+announce = "%s flares white, and the air is all snow at once!"
+applies = ExtResource("status")
+fx = ExtResource("fx_res")

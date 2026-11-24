@@ -95,8 +95,8 @@ const OUT_OF_LABYRINTH := Vector2i(52, 55)
 const WISP_FROM := Rect2i(62, 152, 6, 6)
 const WISP_TO := Rect2i(8, 117, 20, 10)
 const RING_ROOM := Rect2i(28, 95, 18, 10)
-const VAULT_ROOM := Rect2i(72, 94, 24, 11)
-const CRACK_ROOM := Rect2i(54, 73, 20, 10)
+const VAULT_ROOM := Rect2i(72, 93, 24, 11)
+const CRACK_ROOM := Rect2i(54, 72, 20, 10)
 const RITE_ROOM := Rect2i(78, 50, 16, 10)
 const SHRINE := Rect2i(78, 50, 16, 10)
 
@@ -177,7 +177,7 @@ const CHESTS := [
 		"flag": &"chest_tarnwick_falls"},
 	{"at": Vector2i(64, 52), "item": &"snowfur_mantle", "amount": 1,
 		"flag": &"chest_tarnwick_saddle", "gilded": true, "trap": &"teleport"},
-	{"at": Vector2i(96, 157), "item": &"smoked_char", "amount": 2,
+	{"at": Vector2i(90, 155), "item": &"smoked_char", "amount": 2,
 		"flag": &"chest_tarnwick_tarn"},
 ]
 ## The Icefall's own, at one of its dead ends.

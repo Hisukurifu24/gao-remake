@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/statuses/weakened.tres" id="status"]
+[ext_resource type="Resource" path="res://resources/fx/spirit.tres" id="fx_res"]
+
+[resource]
+script = ExtResource("skill")
+id = &"pale_flame"
+display_name = "Pale Flame"
+description = "It leans over you, and its fire is colder than the snow. The cold goes into your arms."
+kind = 0
+target = 0
+power = 150
+accuracy = 92
+crit_chance = 8
+stagger = 30
+cooldown = 2
+apply_chance = 35
+ai_weight = 1.0
+announce = "%s leans over you, and its fire is colder than the snow!"
+applies = ExtResource("status")
+fx = ExtResource("fx_res")

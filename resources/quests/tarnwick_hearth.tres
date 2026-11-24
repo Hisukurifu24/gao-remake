@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="Quest" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_floor_59_cleared"]
+script = ExtResource("condition")
+test = 1
+number = 59
+
+[sub_resource type="Resource" id="obj_core"]
+script = ExtResource("objective")
+id = &"core"
+kind = 1
+target = &"golem_core"
+required = 1
+description = "Bring Sigrun a golem's core for the lodge hearth"
+
+[sub_resource type="Resource" id="obj_flame"]
+script = ExtResource("objective")
+id = &"flame"
+kind = 3
+number = 60
+required = 1
+description = "Put out the pale flame in the Icefall and clear Floor 60"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 1300
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 850
+
+[sub_resource type="Resource" id="reward_parka"]
+script = ExtResource("effect")
+kind = 3
+id = &"tarnfisher_parka"
+amount = 1
+
+[resource]
+script = ExtResource("quest")
+id = &"tarnwick_hearth"
+title = "Cold Fires"
+giver = "Sigrun"
+summary = "Every fire in Tarnwick still burns, and none of them gives off any heat -- not since something in the Icefall started drinking it. The char under the tarn's ice stopped biting the same winter. Sigrun wants a golem's core for the lodge hearth, the one warm stone on the mountain, and the thing in the Icefall put out."
+objectives = Array[ExtResource("objective")]([SubResource("obj_core"), SubResource("obj_flame")])
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_59_cleared")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_parka")])

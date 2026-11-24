@@ -16,7 +16,7 @@ const ENEMY_PATH := "res://resources/enemies/%s.tres"
 const ENEMIES: PackedStringArray = [
 	"frenzy_boar", "dire_wolf", "little_nepent", "kobold_trooper", "cave_bat",
 	"ruin_wraith", "lizardman_soldier", "stone_golem", "ember_drake", "illfang",
-	"hollow_warden", "twin_giant", "mire_sovereign", "khamsin", "pk_swordsman", "pk_knifer", "duellist",
+	"hollow_warden", "twin_giant", "mire_sovereign", "khamsin", "rimefire", "pk_swordsman", "pk_knifer", "duellist",
 	"hisukurifu",
 ]
 
@@ -69,6 +69,7 @@ const AUTHORED_BOSSES := {
 	25: &"twin_giant",
 	40: &"mire_sovereign",
 	50: &"khamsin",
+	60: &"rimefire",
 	100: &"hisukurifu",
 }
 

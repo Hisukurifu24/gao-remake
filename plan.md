@@ -2561,6 +2561,64 @@ the city; the Undercity at 14x8 cells, under the curve's 16x9; the shop's shelf 
 as Pell's); the gilded chests holding a glass scimitar (the band's own speciality, three
 floors before any village sells it) and a kingdom signet again.
 
+#### Floor 60 — Tarnwick ✅
+
+A mountain under snow, and at the foot of it **Tarnwick**: igloos and a log lodge on the
+shore of a frozen tarn, where the ice-fishers cut their holes. Every fire in the village
+burns and none of them gives off any heat. The way up is a switchback -- four benches cut
+into the pine slope one above the other: the woodcutters', the cairns', the frozen falls
+and the saddle -- and over the saddle is the Icefall, the labyrinth of broken glacier where
+**Rimefire the Pale Flame** has been drinking the floor's warmth for a year. Laid out by
+`tools/build_floor_60.gd` (committed 2026-11-24 ahead of the rest), defined by
+`resources/floors/floor_60.tres`, registered in `FloorRegistry.AUTHORED` and
+`Bestiary.AUTHORED_BOSSES`. Brynja the guide has a rope team stuck on the saddle; Sigrun the
+ice-fisher wants the fires warm again.
+
+As built:
+
+- **A climb, where Ashlow is a loop, Lanternfall a chain, Brackwater a hub and Meridian a
+  grid.** Each bench is joined to the one below by a ramp at one end and to the one above
+  by a ramp at the other, so the way up crosses every bench end to end, and the trees
+  between them hide each from the next. The way down is quick: an **ice chute** at the head
+  of every ramp above the first drops you on Tarnwick's north edge -- a `MapExit` back into
+  the same map, as Lanternfall's lift is, three times over. One way, and the benches'
+  monsters are back when you climb again. None in Tarnwick or on the tarn.
+- **Five puzzles**: a wisp on the tarn's shore that knows the way up to a shrine on the
+  woodcutters' bench; four statues on the cairn field with the sealed vault in the slope
+  above it; a cracked wall in the slope over the frozen falls; and the old shrine's braziers
+  on the saddle, timed, which the wind blows out if you are slow.
+- **Rimefire** is the pack's pale spirit-flame for two bars and its red flame for the last
+  ("Rimefire the Stolen Hearth", every fire it drank given back at once): *Pale Flame*
+  (cold fire, weakens), *Whiteout* (at everyone, slows) and, kindled, *Every Hearth*.
+  Built from the pack's own spirit, ice and flame effects and sounds; nothing new to load.
+  Measured against the Chimera archetype the floor would otherwise get: 6/16 at level 70,
+  9/16 at 72, 13/16 at 75, 14/16 at 78 (the level the balance check fights him at, where
+  the suite's own eight fights came out 7/8), where the Chimera is 11/16 at 70, 12/16 at
+  72 and 16/16 from 75 -- two or three levels harder, about where Khamsin and Gulmaw sit
+  over theirs. Went in on Khamsin's numbers and stayed there. Drops the **Palefire Blade**
+  (+37 attack).
+- **"The Rope Team"** (Brynja) is the climb: find Haldor on the saddle, at the top of all
+  four benches -- his conversation counts once the job is taken, says what it says once
+  (`tarnwick_told_haldor`) and then waits on the wolves -- and thin the wolves on the way
+  (four). Then the chute is the way back to report. Pays the Rope-Leader's Band
+  (accessory, +3 defence, +3 speed, +35 HP). **"Cold Fires"** (Sigrun): a golem's core for
+  the lodge hearth (a COLLECT, spent at the turn-in) and Rimefire put out; pays her
+  Tarnfisher's Parka (armour, +13 defence, +1 speed, +55 HP).
+- **Eir's lodge stores** keep the hub's counter (staples, as Pell's and Zahra's).
+- **Save version 7**, one more `_became_authored()` call: `V6_AUTHORED` → `AUTHORED`.
+- **Two fixes the layout needed before it would write**: the vault and the crack were
+  pinned to rects drawn a row inside their cave lobes, so every offset found open floor in
+  the pocket's rock or rock at its door -- each moved up a row, onto the lobe's first open
+  row; and the tarn's chest stood in rock outside the cave's ellipse, and moved onto the
+  shore.
+
+*Calls of mine, flag if wrong:* Sigrun, Brynja and Haldor's words and both jobs (the layout
+named them and their places, not what they wanted); Rimefire's moves and its last-bar name;
+the jobs gated on Floor 59, as every hub's are; Haldor's line counting whether or not the
+wolves are dead yet (the job reads both, in either order); one golem core rather than
+several (a quarter of golems drop one, and eight on the floor leave one in ten players
+going round again); the lodge's shelf (the same as Zahra's); the rewards' numbers.
+
 ### M7 — Save/load, polish, audio *(the save decided and built 2026-10-15; title, pause and the three modes built 2026-10-21; the menus redone classic and settings built 2026-10-22; audio built 2026-10-28)*
 Asked, the user chose: **save anywhere plus autosave** (a hardcore mode with no saving
 at all comes later), **three slots**, a loaded game resumes on **the exact spot**, and
@@ -3088,6 +3146,15 @@ And it is your name on the plate now. A new game asks who you are before it lets
 in, and Hisukurifu greets you by it a hundred floors up. Any key but the few that hold
 the menus together can be moved in the settings, and the game's prompts follow it.
 
+And sixty floors up there is a sixth place to stop. **Floor 60 is Tarnwick**, igloos and a
+lodge on a frozen tarn at the foot of a mountain, where every fire burns and none of them
+is warm. The way up is a switchback of four benches, each ramp at the far end from the
+last, and an ice chute at the top of each drops you straight back to the village. Brynja
+the guide has a rope team stuck on the saddle with the wolves between them and home;
+Sigrun the ice-fisher wants a golem's core for the hearth and the thing in the Icefall put
+out. Rimefire the Pale Flame burns white and cold until its last bar, when it gives back
+every fire it ever took.
+
 ```sh
 GODOT="/Applications/Godot.app/Contents/MacOS/Godot"
 "$GODOT" --path .                                           # play
@@ -3112,6 +3179,7 @@ python3 tools/gen_placeholder_art.py
 "$GODOT" --headless --path . --script res://tools/build_floor_25.gd
 "$GODOT" --headless --path . --script res://tools/build_floor_40.gd
 "$GODOT" --headless --path . --script res://tools/build_floor_50.gd
+"$GODOT" --headless --path . --script res://tools/build_floor_60.gd
 # any build_floor_NN tool with `-- --preview` prints the layout instead of writing it
 ```
 
@@ -3170,7 +3238,9 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    name entry and key bindings (2026-10-30)**. **And Floor 40, Brackwater (2026-11-12)**:
    the swamp's milestone, a hub of causeways over open bog. **And Floor 50, Meridian
    (2026-11-17)**: the desert's milestone and the castle's one city, a grid of streets cut
-   into the mesas. Next: Floor 60, or M7's polish (hit-stop, transitions, a controller).
+   into the mesas. **And Floor 60, Tarnwick (2026-11-24)**: the ice band's milestone, a climb
+   of four benches with ice chutes home. Next: Floor 74, or M7's polish (hit-stop,
+   transitions, a controller).
 3. **M5.6 — Col.** Decided 2026-10-04; **first slice built 2026-10-07**: Col from
    monsters, chests (the most in sealed ones), quests and selling; shops in the town,
    Ashlow and Lanternfall; fixed prices, stock unlocked by floor; your Col drops where
@@ -3179,7 +3249,8 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    villages' stock, 2026-10-28**: each band's specialities at its villages' counter. (Death Game mode landed with M7's
    title screen, 2026-10-21.)
 4. ~~Floor 40~~ **built 2026-11-12** (Brackwater, a hub). ~~Floor 50~~ **built
-   2026-11-17** (Meridian, a grid). **Floor 60 next, on the same builder** — *the old note, for the record:* **Floor 40, on the builder Floor 25 extracted** — *after* M5.5. A milestone floor is now
+   2026-11-17** (Meridian, a grid). ~~Floor 60~~ **built 2026-11-24** (Tarnwick, a climb).
+   **Floor 74 next (the volcanic band's), on the same builder** — *the old note, for the record:* **Floor 40, on the builder Floor 25 extracted** — *after* M5.5. A milestone floor is now
    a layout script on `tools/authored_floor.gd`, a `FloorDefinition`, two NPCs with a quest
    each and an authored boss — Lanternfall took that from a design job to a content job, and
    the suite checks everything a hand-built floor tends to get wrong. Forty opens the swamp

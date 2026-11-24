@@ -27,6 +27,8 @@ const LETTER := &"brackwater_letter"
 const MIRE := &"brackwater_mire"
 const SLUICE := &"meridian_sluice"
 const CARAVAN := &"meridian_caravan"
+const ROPE := &"tarnwick_rope"
+const HEARTH := &"tarnwick_hearth"
 
 var _failures: PackedStringArray = PackedStringArray()
 var _checks := 0
@@ -76,6 +78,7 @@ func _run() -> void:
 	_test_lanternfall()
 	_test_brackwater()
 	_test_meridian()
+	_test_tarnwick()
 	_test_settled_floors()
 	_test_floor_events()
 	_test_door_intel()
@@ -784,6 +787,60 @@ func _test_meridian() -> void:
 	_check(QuestLog.is_completed(CARAVAN), "Meridian's second job closes out")
 	_check(Inventory.count(&"boar_hide") == 0, "the hides go into the water skins")
 	_check(Inventory.count(&"caravan_burnous") == 1, "and the burnous is in the bag")
+
+
+# --- floor 60, Tarnwick ----------------------------------------------------
+
+## Tarnwick's two jobs. Brynja's is the climb: Haldor is at the top of four benches,
+## and his conversation counts once the job is taken -- and says what it says once,
+## then waits on the wolves. Sigrun's is a COLLECT and the boss, and handing it in
+## spends the core.
+func _test_tarnwick() -> void:
+	print("\n-- floor 60, Tarnwick --")
+	_reset()
+
+	var brynja: Dialogue = load("res://resources/dialogue/brynja.tres")
+	var sigrun: Dialogue = load("res://resources/dialogue/sigrun.tres")
+	var haldor: Dialogue = load("res://resources/dialogue/haldor.tres")
+
+	_check(QuestLog.state_of(ROPE) == QuestLog.State.LOCKED,
+			"Brynja's job is locked until Floor 59 falls")
+	_check(not _offers(brynja, "I'll go up for them."), "and she does not offer it")
+	_offers(haldor, "")
+	_check(not GameState.has_flag(&"tarnwick_told_haldor"),
+			"Haldor is told nothing by somebody nobody sent")
+
+	GameState.clear_floor(59)
+	_check(_offers(brynja, "I'll go up for them.") == QuestLog.can_start(ROPE),
+			"Brynja's offer appears exactly when the job can be started")
+	QuestLog.start(ROPE)
+	_check(_offers(brynja, "Still on it."), "and she asks after it once it's taken")
+
+	for i in 4:
+		EventBus.enemy_defeated.emit(&"dire_wolf")
+	_check(not QuestLog.is_ready(ROPE), "the wolves alone are not the job")
+	_offers(haldor, "")
+	_check(GameState.has_flag(&"tarnwick_told_haldor"), "Haldor hears that the guides sent you")
+	_check(QuestLog.is_ready(ROPE), "the wolves and the saddle together are")
+	_check(_offers(brynja, "Haldor's heard, and the wolves are thinner."),
+			"and Brynja's report branch opens")
+	QuestLog.turn_in(ROPE)
+	_check(QuestLog.is_completed(ROPE), "Brynja's job closes out")
+	_check(Inventory.count(&"ropeleaders_band") == 1, "and the band is in the bag")
+
+	_check(_offers(sigrun, "How do we warm the fires back up?") == QuestLog.can_start(HEARTH),
+			"Sigrun's offer appears exactly when the job can be started")
+	QuestLog.start(HEARTH)
+	_check(_offers(sigrun, "Still on it."), "and she asks after it once it's taken")
+	EventBus.item_granted.emit(&"golem_core", 1)
+	_check(not QuestLog.is_ready(HEARTH), "the core alone is not the job")
+	GameState.clear_floor(60)
+	_check(QuestLog.is_ready(HEARTH), "the core and Rimefire together are")
+	_check(_offers(sigrun, "Here's the core. The flame's out."), "and Sigrun's report branch opens")
+	QuestLog.turn_in(HEARTH)
+	_check(QuestLog.is_completed(HEARTH), "Tarnwick's second job closes out")
+	_check(Inventory.count(&"golem_core") == 0, "the core goes into the lodge hearth")
+	_check(Inventory.count(&"tarnfisher_parka") == 1, "and the parka is in the bag")
 
 
 # --- settled floors' jobs ---------------------------------------------------

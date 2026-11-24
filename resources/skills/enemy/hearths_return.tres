@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/flame.tres" id="fx_res"]
+
+[resource]
+script = ExtResource("skill")
+id = &"hearths_return"
+display_name = "Every Hearth"
+description = "Every fire it ever drank, given back at once -- and none of it to warm you."
+kind = 0
+target = 0
+power = 210
+accuracy = 80
+crit_chance = 8
+stagger = 50
+cooldown = 3
+post_motion = 1
+ai_weight = 1.2
+announce = "%s gives back every fire it ever took, all at once!"
+fx = ExtResource("fx_res")

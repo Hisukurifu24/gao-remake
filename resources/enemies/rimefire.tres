@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="EnemyType" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="enemy"]
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Script" path="res://scripts/resources/boss_phase.gd" id="phase"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Boss/GiantSpirit/Idle.png" id="battler_art"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Boss/GiantFlam/Idle.png" id="kindled_art"]
+[ext_resource type="Resource" path="res://resources/skills/enemy/pale_flame.tres" id="pale_flame"]
+[ext_resource type="Resource" path="res://resources/skills/enemy/whiteout.tres" id="whiteout"]
+[ext_resource type="Resource" path="res://resources/skills/enemy/hearths_return.tres" id="hearths_return"]
+[ext_resource type="Resource" path="res://resources/fx/ice.tres" id="strike_fx_res"]
+[ext_resource type="Resource" path="res://resources/fx/flame.tres" id="kindled_fx_res"]
+
+[sub_resource type="AtlasTexture" id="battler"]
+atlas = ExtResource("battler_art")
+region = Rect2(0, 0, 50, 50)
+
+[sub_resource type="AtlasTexture" id="kindled_battler"]
+atlas = ExtResource("kindled_art")
+region = Rect2(0, 0, 50, 50)
+
+[sub_resource type="Resource" id="kindled"]
+script = ExtResource("enemy")
+id = &"rimefire_kindled"
+display_name = "Rimefire the Stolen Hearth"
+battler = SubResource("kindled_battler")
+idle_frames = 5
+strike_fx = ExtResource("kindled_fx_res")
+
+[sub_resource type="Resource" id="bar_2"]
+script = ExtResource("phase")
+
+[sub_resource type="Resource" id="last_bar"]
+script = ExtResource("phase")
+display_name = "Rimefire the Stolen Hearth"
+form = SubResource("kindled")
+skills = Array[ExtResource("skill")]([ExtResource("pale_flame"), ExtResource("hearths_return")])
+skill_bias = 0.6
+attack_scale = 1.12
+defense_scale = 0.9
+speed_scale = 1.3
+narration = PackedStringArray("Rimefire gutters. For a moment it is only a draught of white in the air, and the cold in the room is the ordinary kind.", "Then it catches -- red, orange, roaring -- every hearth in Tarnwick it has drunk in a year, given back at once. None of it is for you.")
+
+[resource]
+script = ExtResource("enemy")
+id = &"rimefire"
+display_name = "Rimefire the Pale Flame"
+battler = SubResource("battler")
+idle_frames = 5
+max_hp = 34
+attack = 10
+defense = 6
+speed = 7
+poise = 46
+hp_growth = 6.4
+attack_growth = 0.97
+defense_growth = 0.78
+speed_growth = 0.3
+poise_growth = 2.2
+skill_bias = 0.5
+xp_reward = 15
+xp_growth = 5.0
+skills = Array[ExtResource("skill")]([ExtResource("pale_flame"), ExtResource("whiteout")])
+strike_fx = ExtResource("strike_fx_res")
+phases = Array[ExtResource("phase")]([SubResource("bar_2"), SubResource("last_bar")])
+loot = Array[StringName]([&"palefire_blade"])
+loot_chance = 1.0

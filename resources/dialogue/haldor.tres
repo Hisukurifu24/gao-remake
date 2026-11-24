@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="Dialogue" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Character/Caveman/Faceset.png" id="portrait"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue.gd" id="dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="line"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="taken"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_tarnwick_rope_started"
+
+[sub_resource type="Resource" id="done"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_tarnwick_rope_done"
+
+[sub_resource type="Resource" id="not_done"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_tarnwick_rope_done"
+
+[sub_resource type="Resource" id="not_told"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"tarnwick_told_haldor"
+
+[sub_resource type="Resource" id="eff_told"]
+script = ExtResource("effect")
+kind = 0
+id = &"tarnwick_told_haldor"
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("line")
+id = &"done"
+text = "We're coiling the lines. Tell Brynja we'll be down as soon as Ketil finds his other glove, which could be spring."
+conditions = Array[ExtResource("condition")]([SubResource("done")])
+next = &"end"
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("line")
+id = &"told"
+text = "Brynja sent you? All four benches, through the wolves, to tell me what I already know. ...She'd have come herself if the village could spare her."
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_done"), SubResource("not_told")])
+effects = Array[ExtResource("effect")]([SubResource("eff_told")])
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("line")
+text = "Thin them on your way back down and we'll follow you. A rope team comes down together or not at all."
+next = &"end"
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("line")
+id = &"waiting"
+text = "Still wolves between us and the lodge. Four of them, Brynja said? Brynja always says four."
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_done")])
+next = &"end"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("line")
+id = &"plain"
+text = "Haldor. I lead the rope team, which this week means I lead three people sitting in the snow."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("line")
+text = "Over the saddle's the Icefall. We re-set the fixed lines through it every spring. This spring something melted them where they ran -- the rope, not the ice."
+next = &"end"
+
+[resource]
+script = ExtResource("dialogue")
+id = &"haldor"
+default_speaker = "Haldor"
+default_portrait = ExtResource("portrait")
+lines = Array[ExtResource("line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5")])
+start = &""

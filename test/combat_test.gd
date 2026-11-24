@@ -696,7 +696,8 @@ func _test_balance() -> void:
 		_check(duels >= 6, "floor %d's duellist can be beaten at level %d (%d/12)" % [floor_number, level, duels])
 		_check(rigged >= 4, "floor %d's rigged duel can be survived at level %d (%d/12)" % [floor_number, level, rigged])
 	# Measured: as hard as the floor's own boss for the same player, give or take
-	# -- 1/8 at four levels short on floor 60, where the boss is 4/8.
+	# -- 1/8 at four levels short on floor 60, where the boss (then the Chimera, before
+	# Rimefire) was 4/8.
 	var reckless := await _event_rate(_field_boss(60), FloorTuning.enemy_level(60) - 8, 6)
 	_check(reckless <= 2, "a field boss is no walkover for an underlevelled player (%d/6 on floor 60)" % reckless)
 

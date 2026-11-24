@@ -20,11 +20,12 @@ const ITEMS: PackedStringArray = [
 	"small_potion", "health_potion", "antidote", "whetstone",
 	# Weapons
 	"bronze_sword", "kobold_blade", "anneal_blade", "heartwood_blade", "deepiron_blade",
-	"drowned_blade", "windscour_blade",
+	"drowned_blade", "windscour_blade", "palefire_blade",
 	# Armor
-	"leather_coat", "blackwyrm_coat", "reeves_oilskin", "caravan_burnous",
+	"leather_coat", "blackwyrm_coat", "reeves_oilskin", "caravan_burnous", "tarnfisher_parka",
 	# Accessories
 	"guard_ring", "swift_charm", "warden_seal", "foremans_lantern", "meridian_ring",
+	"ropeleaders_band",
 	# Materials -- every monster's drop table points at one of these
 	"boar_hide", "wolf_fang", "bat_wing", "nepent_ovule", "kobold_fang",
 	"lizard_scale", "drake_scale", "golem_core", "spirit_ash",
