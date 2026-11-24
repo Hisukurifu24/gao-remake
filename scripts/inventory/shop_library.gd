@@ -7,7 +7,7 @@ class_name ShopLibrary
 const SHOP_PATH := "res://resources/shops/%s.tres"
 
 const SHOPS: PackedStringArray = [
-	"town_outfitter", "ashlow_trader", "lanternfall_quartermaster", "brackwater_chandler", "meridian_bazaar", "tarnwick_lodge",
+	"town_outfitter", "ashlow_trader", "lanternfall_quartermaster", "brackwater_chandler", "meridian_bazaar", "tarnwick_lodge", "slagford_stores",
 	"travelling_merchant",
 	"village_meadow", "village_forest", "village_cave", "village_ruins", "village_swamp",
 	"village_desert", "village_ice", "village_volcanic", "village_sky", "village_castle",

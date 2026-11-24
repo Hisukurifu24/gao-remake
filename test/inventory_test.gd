@@ -761,8 +761,8 @@ func _test_shops() -> void:
 			_check(shop_id in ShopLibrary.SHOPS,
 					"floor %d's shop '%s' is listed" % [floor_number, shop_id])
 	_check(counters.has(1) and counters.has(10) and counters.has(25) and counters.has(40)
-			and counters.has(50) and counters.has(60),
-			"the town, Ashlow, Lanternfall, Brackwater, Meridian and Tarnwick each have a shop (%s)" % [counters.keys()])
+			and counters.has(50) and counters.has(60) and counters.has(74),
+			"the town, Ashlow, Lanternfall, Brackwater, Meridian, Tarnwick and Slagford each have a shop (%s)" % [counters.keys()])
 	GameState._cleared_floors.clear()
 	GameState.reset_col()
 	_test_village_shops()

@@ -2619,6 +2619,68 @@ wolves are dead yet (the job reads both, in either order); one golem core rather
 several (a quarter of golems drop one, and eight on the floor leave one in ten players
 going round again); the lodge's shelf (the same as Zahra's); the rewards' numbers.
 
+#### Floor 74 — Slagford ✅
+
+The volcanic band's milestone. **Slagford** is a forge town built either side of the Slag
+Run -- the channel its smiths dug to bring the lava down to their forges -- and joined
+across it by three bridges. North of the town the road forks, and both ways end at the
+Caldera Gate in front of the **Foundry**, the labyrinth of an old forge-fortress, where
+**Ignath the Forge-Eye** is still working. A week ago the Army's Commander Vorst took
+twelve up the low road to raid its door without a scouting report. Laid out by
+`tools/build_floor_74.gd`, defined by `resources/floors/floor_74.tres`, registered in
+`FloorRegistry.AUTHORED` and `Bestiary.AUTHORED_BOSSES`. Petra, left to guard the Army's
+packs, wants the raid found; Hagen the master smith wants both roads walked.
+
+As built (2026-11-24):
+
+- **A fork, where Ashlow is a loop, Lanternfall a chain, Brackwater a hub, Meridian a grid
+  and Tarnwick a climb.** Two roads from Slagford to the Caldera Gate that never touch on
+  the way. The **high road** goes the long way round by the west -- the Obsidian Quarry,
+  the Cinder Terraces, the Old Watchtower, three caves in a zig-zag -- with every puzzle
+  and three of the five chests on it, and eight monsters along about 170 steps. The **low
+  road** runs straight up a causeway over the Lava Fields in about 105, past five, most of
+  them drakes; two islands off it on spurs each keep a gilded chest. Which road is the
+  floor's question, asked again on every climb. The fields are carved, flooded with lava,
+  and the causeway, islands and spurs carved back out, so fog of war sees across them.
+- **Five puzzles, all on the high road**: a wisp on Slagford's north bank that leads up the
+  high road to a shrine in the quarry; four obsidian statues in the quarry; a cracked wall
+  over the terraces; the watchtower's braziers, lit in the order its tablet gives (Tarnwick's
+  were timed); and the vault in the slope behind the watchtower.
+- **The Army's raid**: Sergeant Mott and Dace sit out the Foundry by its safe zone's fire,
+  five of the twelve having got back to it and three gone down since. Placed off the maze's
+  camp room once it has grown, on the rows and columns where the four cells' walls stood,
+  which no doorway faces.
+- **Ignath the Forge-Eye** is the pack's red cyclops demon (`DemonCyclop`, unused until
+  now), three bars: *Hammerfall* (the forge-hammer two-handed, sometimes dazes) and *Slag
+  Spit* (molten slag, sunders armour); on its last bar "Ignath the White-Hot", the eye gone
+  white and every one of the Army's swords on the walls ringing, *White Gaze* in place of the
+  hammer. Built from the pack's own effects and sounds. Measured against the Golem archetype
+  the floor would otherwise get, 16 fights a level: 3/16 at 83, 5/16 at 86, 4/16 at 89, 8/16
+  at 92, 13/16 at 95 (the level the balance check fights him at), 14/16 at 98, where the
+  Golem is 5, 6, 10, 9, 11 and 11 -- two or three levels harder up to 92 and a little easier
+  past it, about where Rimefire sits over the Chimera. Went in harder (a Focused buff on the
+  last bar, dazes and sunders more often) and measured 6/16 at 95; softened to the above.
+  Drops the **Forge-Eye Blade** (+44 attack).
+- **"The Raid"** (Petra): find what's left of the raid in the Foundry (TALK to Mott, whose
+  conversation counts once the job is taken and says what it says once,
+  `slagford_found_mott`), and finish what Vorst started (REACH 74). Pays the Commander's
+  Signet (accessory, +3 attack, +3 defence, +45 HP). **"Tempered"** (Hagen): both roads --
+  two drake scales from the low road's drakes (a COLLECT, spent at the turn-in) and three
+  golems out of the quarry on the high road. Pays the Slagforged Mail (armour, +15 defence,
+  +65 HP).
+- **Ilse's ironmongery** keeps the hub's counter (staples, as Eir's).
+- **The volcanic band's houses**: kiln, stone dome and tiled roof (the village's three,
+  shared and where they were) plus a shop under its sign and a timber house -- sixteen
+  columns, so the atlas stays its width and no generated volcanic floor changed.
+- **Save version 8**, one more `_became_authored()` call: `V7_AUTHORED` → `AUTHORED`.
+
+*Calls of mine, flag if wrong:* the town, the Army's raid and everyone's words (the
+schedule named the floor, nothing else); the fork as Floor 74's shape; Ignath -- a cyclops
+smith, after the old myths, rather than anything SAO put on 74 -- and its moves and last-bar
+name; both jobs gated on Floor 73, as every hub's are; two drake scales rather than three (a
+drake drops one three times in ten, and eight on the floor leave few players going round
+again); the ironmonger's shelf (the same as Eir's); the rewards' numbers.
+
 ### M7 — Save/load, polish, audio *(the save decided and built 2026-10-15; title, pause and the three modes built 2026-10-21; the menus redone classic and settings built 2026-10-22; audio built 2026-10-28)*
 Asked, the user chose: **save anywhere plus autosave** (a hardcore mode with no saving
 at all comes later), **three slots**, a loaded game resumes on **the exact spot**, and
@@ -3155,6 +3217,14 @@ Sigrun the ice-fisher wants a golem's core for the hearth and the thing in the I
 out. Rimefire the Pale Flame burns white and cold until its last bar, when it gives back
 every fire it ever took.
 
+And on the seventy-fourth there is a seventh. **Floor 74 is Slagford**, a forge town either
+side of a channel of lava, and north of it the road forks: the high road the long way round
+past a quarry, terraces and a ruined watchtower, with every puzzle on it, or the low road
+straight up a causeway over the lava fields in half the time, through the drakes. Both end
+at the Foundry, where something with one eye is still working a forge. The Army went up the
+low road a week ago and Petra, left with the packs, wants to know what is left of them;
+Hagen the smith wants drake scales from one road and the golems off the other.
+
 ```sh
 GODOT="/Applications/Godot.app/Contents/MacOS/Godot"
 "$GODOT" --path .                                           # play
@@ -3180,6 +3250,7 @@ python3 tools/gen_placeholder_art.py
 "$GODOT" --headless --path . --script res://tools/build_floor_40.gd
 "$GODOT" --headless --path . --script res://tools/build_floor_50.gd
 "$GODOT" --headless --path . --script res://tools/build_floor_60.gd
+"$GODOT" --headless --path . --script res://tools/build_floor_74.gd
 # any build_floor_NN tool with `-- --preview` prints the layout instead of writing it
 ```
 
@@ -3239,7 +3310,8 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    the swamp's milestone, a hub of causeways over open bog. **And Floor 50, Meridian
    (2026-11-17)**: the desert's milestone and the castle's one city, a grid of streets cut
    into the mesas. **And Floor 60, Tarnwick (2026-11-24)**: the ice band's milestone, a climb
-   of four benches with ice chutes home. Next: Floor 74, or M7's polish (hit-stop,
+   of four benches with ice chutes home. **And Floor 74, Slagford (2026-11-24)**: the
+   volcanic band's milestone, a fork of two roads to the Foundry. Next: Floor 80, or M7's polish (hit-stop,
    transitions, a controller).
 3. **M5.6 — Col.** Decided 2026-10-04; **first slice built 2026-10-07**: Col from
    monsters, chests (the most in sealed ones), quests and selling; shops in the town,
@@ -3249,8 +3321,9 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    villages' stock, 2026-10-28**: each band's specialities at its villages' counter. (Death Game mode landed with M7's
    title screen, 2026-10-21.)
 4. ~~Floor 40~~ **built 2026-11-12** (Brackwater, a hub). ~~Floor 50~~ **built
-   2026-11-17** (Meridian, a grid). ~~Floor 60~~ **built 2026-11-24** (Tarnwick, a climb).
-   **Floor 74 next (the volcanic band's), on the same builder** — *the old note, for the record:* **Floor 40, on the builder Floor 25 extracted** — *after* M5.5. A milestone floor is now
+   2026-11-17** (Meridian, a grid). ~~Floor 60~~ **built 2026-11-24** (Tarnwick, a climb). ~~Floor 74~~ **built
+   2026-11-24** (Slagford, a fork).
+   **Floor 80 next (the sky band's), on the same builder** — *the old note, for the record:* **Floor 40, on the builder Floor 25 extracted** — *after* M5.5. A milestone floor is now
    a layout script on `tools/authored_floor.gd`, a `FloorDefinition`, two NPCs with a quest
    each and an authored boss — Lanternfall took that from a design job to a content job, and
    the suite checks everything a hand-built floor tends to get wrong. Forty opens the swamp

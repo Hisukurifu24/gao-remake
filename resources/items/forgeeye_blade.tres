@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/forgeeye_blade.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"forgeeye_blade"
+display_name = "Forge-Eye Blade"
+description = "The last thing Ignath forged, still warm at the hilt, where\nan ember sits like an eye. It has never once needed sharpening."
+icon = ExtResource("icon")
+kind = 1
+rarity = 2
+attack_bonus = 44
+defense_bonus = 1
+speed_bonus = 1
+price = 16000

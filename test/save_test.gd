@@ -514,18 +514,20 @@ func _test_modes_in_memory() -> void:
 		var before := FloorRegistry.layout_picks(world, SaveGame.V4_AUTHORED)
 		var between := FloorRegistry.layout_picks(world, SaveGame.V5_AUTHORED)
 		var later := FloorRegistry.layout_picks(world, SaveGame.V6_AUTHORED)
+		var latest := FloorRegistry.layout_picks(world, SaveGame.V7_AUTHORED)
 		var now := FloorRegistry.layout_picks(world, FloorRegistry.AUTHORED.keys())
 		moved_floor = 0
 		kept_floor = 0
 		for n in range(41, FloorTuning.TOP_FLOOR):
 			if n in FloorRegistry.AUTHORED:
 				continue
-			# A version 4 save is migrated three times, so a floor is kept only if it
+			# A version 4 save is migrated four times, so a floor is kept only if it
 			# came out the same every time.
 			var same := true
 			for pick in ["shape", "event", "landmark"]:
 				same = same and before[pick][n] == between[pick][n] \
-						and between[pick][n] == later[pick][n] and later[pick][n] == now[pick][n]
+						and between[pick][n] == later[pick][n] and later[pick][n] == latest[pick][n] \
+						and latest[pick][n] == now[pick][n]
 			if not same and moved_floor == 0:
 				moved_floor = n
 			elif same and kept_floor == 0 and n > 41:
@@ -564,16 +566,18 @@ func _test_modes_in_memory() -> void:
 	for world in range(1, 400):
 		var before := FloorRegistry.layout_picks(world, SaveGame.V5_AUTHORED)
 		var between := FloorRegistry.layout_picks(world, SaveGame.V6_AUTHORED)
+		var later := FloorRegistry.layout_picks(world, SaveGame.V7_AUTHORED)
 		var now := FloorRegistry.layout_picks(world, FloorRegistry.AUTHORED.keys())
 		moved_floor = 0
 		kept_floor = 0
 		for n in range(51, FloorTuning.TOP_FLOOR):
 			if n in FloorRegistry.AUTHORED:
 				continue
-			# Migrated twice, so kept only if it came out the same both times.
+			# Migrated three times, so kept only if it came out the same every time.
 			var same := true
 			for pick in ["shape", "event", "landmark"]:
-				same = same and before[pick][n] == between[pick][n] and between[pick][n] == now[pick][n]
+				same = same and before[pick][n] == between[pick][n] \
+						and between[pick][n] == later[pick][n] and later[pick][n] == now[pick][n]
 			if not same and moved_floor == 0:
 				moved_floor = n
 			elif same and kept_floor == 0 and n > 51:
@@ -611,13 +615,17 @@ func _test_modes_in_memory() -> void:
 	moved_world = 0
 	for world in range(1, 400):
 		var before := FloorRegistry.layout_picks(world, SaveGame.V6_AUTHORED)
+		var between := FloorRegistry.layout_picks(world, SaveGame.V7_AUTHORED)
 		var now := FloorRegistry.layout_picks(world, FloorRegistry.AUTHORED.keys())
 		moved_floor = 0
 		kept_floor = 0
 		for n in range(61, FloorTuning.TOP_FLOOR):
+			if n in FloorRegistry.AUTHORED:
+				continue
+			# Migrated twice, so kept only if it came out the same both times.
 			var same := true
 			for pick in ["shape", "event", "landmark"]:
-				same = same and before[pick][n] == now[pick][n]
+				same = same and before[pick][n] == between[pick][n] and between[pick][n] == now[pick][n]
 			if not same and moved_floor == 0:
 				moved_floor = n
 			elif same and kept_floor == 0 and n > 61:
@@ -631,6 +639,50 @@ func _test_modes_in_memory() -> void:
 	_check(moved_world > 0 and not repicked["game"]["explored"].has("floor_%d" % moved_floor)
 			and repicked["game"]["explored"].has("floor_%d" % kept_floor),
 			"a version 6 save forgets a floor above 60 that picked again (world %d, floor %d) and keeps one that didn't (%d)" % [
+				moved_world, moved_floor, kept_floor])
+	# Version 7 generated floor 74, which is Slagford now: the same step, one more
+	# floor up -- and nothing of floor 60, hand-built in both, is touched.
+	charted = {"floor_74": "x", "floor_60": "y", "floor_%d" % classic_floor: "y"}
+	flags = {"boss_found_74": true, "puzzle_74_statues": true, "floor_74_chest_0": true,
+			"floor_74_visited": true, "floor_74_cleared": true, "boss_found_60": true,
+			"puzzle_60_vault": true, "quest_local_74_hunt_started": true}
+	authored = SaveGame._migrate({"game": {"world_seed": 12345, "explored": charted.duplicate(),
+			"walked": charted.duplicate(), "flags": flags.duplicate(), "col": 10,
+			"dropped_col": {"map": "floor_74", "x": 40.0, "y": 40.0, "amount": 25}}}, 7)
+	left = authored["game"]["flags"]
+	_check(not authored["game"]["explored"].has("floor_74")
+			and authored["game"]["explored"].has("floor_60")
+			and authored["game"]["explored"].has("floor_%d" % classic_floor)
+			and authored["game"]["col"] == 35 and authored["game"]["dropped_col"].is_empty(),
+			"a version 7 save forgets the generated floor 74, and its purse dropped there comes back")
+	_check(not left.has("boss_found_74") and not left.has("puzzle_74_statues")
+			and not left.has("floor_74_chest_0") and left.has("floor_74_visited")
+			and left.has("floor_74_cleared") and left.has("boss_found_60")
+			and left.has("puzzle_60_vault") and left.has("quest_local_74_hunt_started"),
+			"and drops what that floor set for itself, but not floor 60's (%s)" % [left.keys()])
+	moved_world = 0
+	for world in range(1, 400):
+		var before := FloorRegistry.layout_picks(world, SaveGame.V7_AUTHORED)
+		var now := FloorRegistry.layout_picks(world, FloorRegistry.AUTHORED.keys())
+		moved_floor = 0
+		kept_floor = 0
+		for n in range(75, FloorTuning.TOP_FLOOR):
+			var same := true
+			for pick in ["shape", "event", "landmark"]:
+				same = same and before[pick][n] == now[pick][n]
+			if not same and moved_floor == 0:
+				moved_floor = n
+			elif same and kept_floor == 0 and n > 75:
+				kept_floor = n
+		if moved_floor > 0 and kept_floor > 0:
+			moved_world = world
+			break
+	charted = {"floor_%d" % moved_floor: "x", "floor_%d" % kept_floor: "y"}
+	repicked = SaveGame._migrate({"game": {"world_seed": moved_world,
+			"explored": charted.duplicate(), "walked": charted.duplicate()}}, 7)
+	_check(moved_world > 0 and not repicked["game"]["explored"].has("floor_%d" % moved_floor)
+			and repicked["game"]["explored"].has("floor_%d" % kept_floor),
+			"a version 7 save forgets a floor above 74 that picked again (world %d, floor %d) and keeps one that didn't (%d)" % [
 				moved_world, moved_floor, kept_floor])
 	GameState.from_save({"mode": "nonsense"})
 	_check(GameState.mode == GameState.Mode.STANDARD, "a mode nobody knows loads as standard")

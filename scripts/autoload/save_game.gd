@@ -23,13 +23,15 @@ extends Node
 ## (a [code].fight[/code] file beside the slot), so closing the game to get out of
 ## a losing one is losing it. A marathon is never saved at all.
 
-const VERSION := 7
+const VERSION := 8
 ## The floors version 4's world built by hand. Floor 40 joined them in version 5.
 const V4_AUTHORED: Array[int] = [1, 10, 25]
 ## The floors version 5's world built by hand. Floor 50 joined them in version 6.
 const V5_AUTHORED: Array[int] = [1, 10, 25, 40]
 ## The floors version 6's world built by hand. Floor 60 joined them in version 7.
 const V6_AUTHORED: Array[int] = [1, 10, 25, 40, 50]
+## The floors version 7's world built by hand. Floor 74 joined them in version 8.
+const V7_AUTHORED: Array[int] = [1, 10, 25, 40, 50, 60]
 ## The flags a floor keeps through becoming hand-built: that it was stood on and
 ## that it was cleared. Anything else a generated floor set for itself -- a door
 ## found, a puzzle solved, a chest opened -- would turn up on the new map unearned.
@@ -299,7 +301,10 @@ func _migrate(data: Dictionary, from_version: int) -> Dictionary:
 		_became_authored(data, V5_AUTHORED, V6_AUTHORED)
 	if from_version < 7:
 		# And version 6 generated floor 60, which is Tarnwick now.
-		_became_authored(data, V6_AUTHORED, FloorRegistry.AUTHORED.keys())
+		_became_authored(data, V6_AUTHORED, V7_AUTHORED)
+	if from_version < 8:
+		# And version 7 generated floor 74, which is Slagford now.
+		_became_authored(data, V7_AUTHORED, FloorRegistry.AUTHORED.keys())
 	return data
 
 

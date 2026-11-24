@@ -590,6 +590,16 @@ const PACK_BIOMES := {
 			["TilesetFloorDetail.png", Vector2i(13, 0)],
 		],
 		"decor_density": 0.05,
+		# Slagford's (Floor 74): the village's three first, so the village below shares
+		# them, cut once, and its tiles stay where they were; then a shop under its sign
+		# and a timber house. Sixteen columns, so the atlas stays its width.
+		"houses": [
+			["TilesetHouse.png", Rect2i(29, 4, 3, 4)],
+			["TilesetHouse.png", Rect2i(23, 0, 3, 3)],
+			["TilesetHouse.png", Rect2i(12, 0, 4, 3)],
+			["TilesetHouse.png", Rect2i(16, 0, 3, 3)],
+			["TilesetHouse.png", Rect2i(26, 0, 3, 3)],
+		],
 		# The village a generated floor's camp grows into (FloorCamp). A kiln, a stone dome and a tiled roof: a forge town.
 		"village": [
 			["TilesetHouse.png", Rect2i(29, 4, 3, 4)],

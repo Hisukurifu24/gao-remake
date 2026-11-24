@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="EnemyType" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="enemy"]
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Script" path="res://scripts/resources/boss_phase.gd" id="phase"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Boss/DemonCyclop/Idle.png" id="battler_art"]
+[ext_resource type="Resource" path="res://resources/skills/enemy/hammerfall.tres" id="hammerfall"]
+[ext_resource type="Resource" path="res://resources/skills/enemy/slag_spit.tres" id="slag_spit"]
+[ext_resource type="Resource" path="res://resources/skills/enemy/white_gaze.tres" id="white_gaze"]
+[ext_resource type="Resource" path="res://resources/fx/impact.tres" id="strike_fx_res"]
+
+[sub_resource type="AtlasTexture" id="battler"]
+atlas = ExtResource("battler_art")
+region = Rect2(0, 0, 50, 50)
+
+[sub_resource type="Resource" id="bar_2"]
+script = ExtResource("phase")
+
+[sub_resource type="Resource" id="last_bar"]
+script = ExtResource("phase")
+display_name = "Ignath the White-Hot"
+skills = Array[ExtResource("skill")]([ExtResource("slag_spit"), ExtResource("white_gaze")])
+skill_bias = 0.6
+attack_scale = 1.12
+defense_scale = 0.9
+speed_scale = 1.25
+narration = PackedStringArray("Ignath's eye goes from red to orange to white, and the Foundry goes quiet but for the bellows.", "On the walls the Army's swords, hung there like trophies, all ring at once. It has stopped forging. It means to finish.")
+
+[resource]
+script = ExtResource("enemy")
+id = &"ignath"
+display_name = "Ignath the Forge-Eye"
+battler = SubResource("battler")
+idle_frames = 5
+max_hp = 34
+attack = 10
+defense = 6
+speed = 7
+poise = 46
+hp_growth = 6.4
+attack_growth = 0.97
+defense_growth = 0.78
+speed_growth = 0.3
+poise_growth = 2.2
+skill_bias = 0.5
+xp_reward = 15
+xp_growth = 5.0
+skills = Array[ExtResource("skill")]([ExtResource("hammerfall"), ExtResource("slag_spit")])
+strike_fx = ExtResource("strike_fx_res")
+phases = Array[ExtResource("phase")]([SubResource("bar_2"), SubResource("last_bar")])
+loot = Array[StringName]([&"forgeeye_blade"])
+loot_chance = 1.0

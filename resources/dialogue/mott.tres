@@ -1,0 +1,94 @@
+[gd_resource type="Resource" script_class="Dialogue" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Character/Knight/Faceset.png" id="portrait"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue.gd" id="dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="line"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="taken"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_slagford_raid_started"
+
+[sub_resource type="Resource" id="done"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_slagford_raid_done"
+
+[sub_resource type="Resource" id="not_done"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_slagford_raid_done"
+
+[sub_resource type="Resource" id="not_told"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"slagford_found_mott"
+
+[sub_resource type="Resource" id="cleared"]
+script = ExtResource("condition")
+test = 1
+number = 74
+
+[sub_resource type="Resource" id="eff_told"]
+script = ExtResource("effect")
+kind = 0
+id = &"slagford_found_mott"
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("line")
+id = &"done"
+text = "Petra's got the list now. That's what's left of a raid, it turns out: a list, and two of us by a fire, deciding we can walk again."
+conditions = Array[ExtResource("condition")]([SubResource("done")])
+next = &"end"
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("line")
+id = &"found"
+text = "Petra sent you? ...Of course she did. Twelve of us went up the low road. The commander opened that door himself. We were inside it for about one breath."
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_done"), SubResource("not_told")])
+effects = Array[ExtResource("effect")]([SubResource("eff_told")])
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("line")
+text = "Five of us got back to this fire. Three went down the high road last night. Tell Petra the commander is dead. Tell her the rest sitting down."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("line")
+text = "And if you go through that door, go slowly. It hits like a forge-hammer because it is one. And on its last legs the eye goes white."
+next = &"end"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("line")
+id = &"avenged"
+text = "The hammer's stopped. You can hear the bellows still going, with nobody working them. ...Thank you. Petra will want to hear it from you."
+conditions = Array[ExtResource("condition")]([SubResource("cleared")])
+next = &"end"
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("line")
+id = &"waiting"
+text = "Petra's waiting on you, and on the door. We'll go down when we can walk past it without running."
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_done")])
+next = &"end"
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("line")
+id = &"plain"
+text = "Sergeant Mott, of the Army. What's left of the raid on that door, which is two of us and a fire."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("line")
+text = "The thing behind it has one eye and it never blinks. Don't go in until you know you'll come out. We didn't know. We went in anyway."
+next = &"end"
+
+[resource]
+script = ExtResource("dialogue")
+id = &"mott"
+default_speaker = "Mott"
+default_portrait = ExtResource("portrait")
+lines = Array[ExtResource("line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7")])
+start = &""

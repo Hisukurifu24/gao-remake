@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/slagforged_mail.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"slagforged_mail"
+display_name = "Slagforged Mail"
+description = "Hagen's work: quarry golem-iron, quenched in the Slag Run and\nlaced with drake scale. Heavier than it looks. Not by much."
+icon = ExtResource("icon")
+kind = 2
+rarity = 2
+defense_bonus = 15
+max_hp_bonus = 65
+price = 14500

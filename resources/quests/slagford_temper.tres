@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="Quest" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_floor_73_cleared"]
+script = ExtResource("condition")
+test = 1
+number = 73
+
+[sub_resource type="Resource" id="obj_scales"]
+script = ExtResource("objective")
+id = &"scales"
+kind = 1
+target = &"drake_scale"
+required = 2
+description = "Bring Hagen two drake scales for the quench"
+
+[sub_resource type="Resource" id="obj_golems"]
+script = ExtResource("objective")
+id = &"golems"
+kind = 0
+target = &"stone_golem"
+required = 3
+description = "Clear the golems out of the obsidian quarry"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 1300
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 850
+
+[sub_resource type="Resource" id="reward_mail"]
+script = ExtResource("effect")
+kind = 3
+id = &"slagforged_mail"
+amount = 1
+
+[resource]
+script = ExtResource("quest")
+id = &"slagford_temper"
+title = "Tempered"
+giver = "Hagen"
+summary = "Hagen has a coat of mail on the anvil that wants quenching in drake scale, and the quarry he buys his obsidian from has stopped cutting since the golems came back. Two scales from the drakes on the low road, and three golems out of the quarry on the high road -- both roads, he says, and the mail is yours."
+objectives = Array[ExtResource("objective")]([SubResource("obj_scales"), SubResource("obj_golems")])
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_73_cleared")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_mail")])

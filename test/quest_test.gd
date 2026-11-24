@@ -29,6 +29,8 @@ const SLUICE := &"meridian_sluice"
 const CARAVAN := &"meridian_caravan"
 const ROPE := &"tarnwick_rope"
 const HEARTH := &"tarnwick_hearth"
+const RAID := &"slagford_raid"
+const TEMPER := &"slagford_temper"
 
 var _failures: PackedStringArray = PackedStringArray()
 var _checks := 0
@@ -79,6 +81,7 @@ func _run() -> void:
 	_test_brackwater()
 	_test_meridian()
 	_test_tarnwick()
+	_test_slagford()
 	_test_settled_floors()
 	_test_floor_events()
 	_test_door_intel()
@@ -841,6 +844,58 @@ func _test_tarnwick() -> void:
 	_check(QuestLog.is_completed(HEARTH), "Tarnwick's second job closes out")
 	_check(Inventory.count(&"golem_core") == 0, "the core goes into the lodge hearth")
 	_check(Inventory.count(&"tarnfisher_parka") == 1, "and the parka is in the bag")
+
+
+# --- floor 74, Slagford ----------------------------------------------------
+
+## Slagford's two jobs. Petra's is the raid: Mott is in the Foundry's safe zone,
+## and his conversation counts once the job is taken and says what it says once;
+## then the door. Hagen's is both roads -- scales from the low road's drakes, a
+## COLLECT spent at the turn-in, and golems from the high road's quarry.
+func _test_slagford() -> void:
+	print("\n-- floor 74, Slagford --")
+	_reset()
+
+	var petra: Dialogue = load("res://resources/dialogue/petra.tres")
+	var hagen: Dialogue = load("res://resources/dialogue/hagen.tres")
+	var mott: Dialogue = load("res://resources/dialogue/mott.tres")
+
+	_check(QuestLog.state_of(RAID) == QuestLog.State.LOCKED,
+			"Petra's job is locked until Floor 73 falls")
+	_check(not _offers(petra, "I'll go up after them."), "and she does not offer it")
+	_offers(mott, "")
+	_check(not GameState.has_flag(&"slagford_found_mott"),
+			"Mott is found by nobody who was looking")
+
+	GameState.clear_floor(73)
+	_check(_offers(petra, "I'll go up after them.") == QuestLog.can_start(RAID),
+			"Petra's offer appears exactly when the job can be started")
+	QuestLog.start(RAID)
+	_check(_offers(petra, "Still on it."), "and she asks after it once it's taken")
+	_offers(mott, "")
+	_check(GameState.has_flag(&"slagford_found_mott"), "Mott hears that Petra sent you")
+	_check(not QuestLog.is_ready(RAID), "finding the raid is not the job")
+	GameState.clear_floor(74)
+	_check(QuestLog.is_ready(RAID), "Mott and the door together are")
+	_check(_offers(petra, "Mott's alive, and the door's done."), "and Petra's report branch opens")
+	QuestLog.turn_in(RAID)
+	_check(QuestLog.is_completed(RAID), "Petra's job closes out")
+	_check(Inventory.count(&"commanders_signet") == 1, "and the signet is in the bag")
+
+	_check(_offers(hagen, "What does the mail need?") == QuestLog.can_start(TEMPER),
+			"Hagen's offer appears exactly when the job can be started")
+	QuestLog.start(TEMPER)
+	_check(_offers(hagen, "Still on it."), "and he asks after it once it's taken")
+	EventBus.item_granted.emit(&"drake_scale", 2)
+	_check(not QuestLog.is_ready(TEMPER), "the low road's scales alone are not the job")
+	for i in 3:
+		EventBus.enemy_defeated.emit(&"stone_golem")
+	_check(QuestLog.is_ready(TEMPER), "the scales and the quarry's golems together are")
+	_check(_offers(hagen, "Two scales, and the quarry's clear."), "and Hagen's report branch opens")
+	QuestLog.turn_in(TEMPER)
+	_check(QuestLog.is_completed(TEMPER), "Slagford's second job closes out")
+	_check(Inventory.count(&"drake_scale") == 0, "the scales go into the quench")
+	_check(Inventory.count(&"slagforged_mail") == 1, "and the mail is in the bag")
 
 
 # --- settled floors' jobs ---------------------------------------------------

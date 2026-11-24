@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="Quest" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_floor_73_cleared"]
+script = ExtResource("condition")
+test = 1
+number = 73
+
+[sub_resource type="Resource" id="obj_survivors"]
+script = ExtResource("objective")
+id = &"survivors"
+kind = 2
+target = &"mott"
+required = 1
+description = "Find what's left of the raid in the Foundry"
+
+[sub_resource type="Resource" id="obj_door"]
+script = ExtResource("objective")
+id = &"door"
+kind = 3
+number = 74
+required = 1
+description = "Finish what Commander Vorst started: clear Floor 74"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 1500
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 950
+
+[sub_resource type="Resource" id="reward_signet"]
+script = ExtResource("effect")
+kind = 3
+id = &"commanders_signet"
+amount = 1
+
+[resource]
+script = ExtResource("quest")
+id = &"slagford_raid"
+title = "The Raid"
+giver = "Petra"
+summary = "Commander Vorst took twelve of the Army up the low road to raid the Foundry's door without waiting for a scouting report, and left Petra in Slagford to guard the packs. Nobody has come back down the low road. She wants somebody to go up, find whoever is left of the raid, and finish what the commander started."
+objectives = Array[ExtResource("objective")]([SubResource("obj_survivors"), SubResource("obj_door")])
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_73_cleared")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_signet")])

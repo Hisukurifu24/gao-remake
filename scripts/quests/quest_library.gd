@@ -41,6 +41,9 @@ const QUESTS: PackedStringArray = [
 	# Floor 60, Tarnwick
 	"tarnwick_rope",
 	"tarnwick_hearth",
+	# Floor 74, Slagford
+	"slagford_raid",
+	"slagford_temper",
 ]
 
 static var _cache: Dictionary[StringName, Quest] = {}
