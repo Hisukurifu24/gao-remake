@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/statuses/bleed.tres" id="status"]
+[ext_resource type="Resource" path="res://resources/fx/slash_double.tres" id="fx_res"]
+
+[resource]
+script = ExtResource("skill")
+id = &"twin_fang"
+display_name = "Twin Fang"
+description = "Both blades at once, from either side, closing like a mouth."
+kind = 0
+target = 0
+power = 195
+accuracy = 84
+crit_chance = 8
+stagger = 48
+cooldown = 2
+post_motion = 1
+apply_chance = 30
+ai_weight = 1.2
+announce = "%s brings both blades in from either side!"
+applies = ExtResource("status")
+fx = ExtResource("fx_res")

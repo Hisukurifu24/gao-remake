@@ -33,6 +33,8 @@ const RAID := &"slagford_raid"
 const TEMPER := &"slagford_temper"
 const SKYBRIDGE := &"halcyon_bridge"
 const ROOKERY := &"halcyon_rookery"
+const GARNET_GUARD := &"vigil_garnet_guard"
+const LAST_WORDS := &"vigil_regent"
 
 var _failures: PackedStringArray = PackedStringArray()
 var _checks := 0
@@ -85,6 +87,7 @@ func _run() -> void:
 	_test_tarnwick()
 	_test_slagford()
 	_test_halcyon()
+	_test_vigil()
 	_test_settled_floors()
 	_test_floor_events()
 	_test_door_intel()
@@ -964,6 +967,62 @@ func _test_halcyon() -> void:
 	_check(QuestLog.is_completed(ROOKERY), "Halcyon's second job closes out")
 	_check(Inventory.count(&"bat_wing") == 0, "the wings go to the hawks")
 	_check(Inventory.count(&"falconers_cloak") == 1, "and the cloak is in the bag")
+
+
+# --- floor 90, the Vigil ---------------------------------------------------
+
+## The Vigil's two jobs. Maelis's is the Garnet Hall's four sentinels, a KILL. Vesna's
+## is the Regent's last words: a REACH of the floor itself, read from the world, so a
+## Regent beaten before the job was taken is already the job done -- and still has to
+## be told to her.
+func _test_vigil() -> void:
+	print("\n-- floor 90, the Vigil --")
+	_reset()
+
+	var maelis: Dialogue = load("res://resources/dialogue/maelis.tres")
+	var vesna: Dialogue = load("res://resources/dialogue/vesna.tres")
+
+	_check(QuestLog.state_of(GARNET_GUARD) == QuestLog.State.LOCKED,
+			"Maelis's job is locked until Floor 89 falls")
+	_check(not _offers(maelis, "What needs doing?"), "and she does not offer it")
+	_check(not _offers(vesna, "What are you writing?"), "nor does Vesna offer hers")
+
+	GameState.clear_floor(89)
+	_check(_offers(maelis, "What needs doing?") == QuestLog.can_start(GARNET_GUARD),
+			"Maelis's offer appears exactly when the job can be started")
+	_answer(maelis, "What needs doing?")
+	_check(QuestLog.is_active(GARNET_GUARD), "and taking it starts the job")
+	_check(_offers(maelis, "Still on it."), "she asks after it once it's taken")
+	for i in 3:
+		EventBus.enemy_defeated.emit(&"stone_golem")
+	_check(not QuestLog.is_ready(GARNET_GUARD), "three sentinels aren't four")
+	EventBus.enemy_defeated.emit(&"ruin_wraith")
+	_check(not QuestLog.is_ready(GARNET_GUARD), "nor is a wraith a sentinel")
+	EventBus.enemy_defeated.emit(&"stone_golem")
+	_check(QuestLog.is_ready(GARNET_GUARD), "the fourth is the job")
+	_check(_offers(maelis, "The sentinels are down."), "and Maelis's report branch opens")
+	_answer(maelis, "The sentinels are down.")
+	_check(QuestLog.is_completed(GARNET_GUARD), "Maelis's job closes out")
+	_check(Inventory.count(&"vigil_plate") == 1, "and the plate is in the bag")
+
+	_check(_offers(vesna, "What are you writing?") == QuestLog.can_start(LAST_WORDS),
+			"Vesna's offer appears exactly when the job can be started")
+	_answer(vesna, "What are you writing?")
+	_check(QuestLog.is_active(LAST_WORDS) and not QuestLog.is_ready(LAST_WORDS),
+			"her job is taken, and not done while the Regent stands")
+	GameState.clear_floor(90)
+	_check(QuestLog.is_ready(LAST_WORDS), "the Regent falling is")
+	_answer(vesna, "The Regent's fallen. It spoke.")
+	_check(QuestLog.is_completed(LAST_WORDS), "telling her closes it out")
+	_check(Inventory.count(&"archivists_brooch") == 1, "and the brooch is in the bag")
+
+	# The Regent beaten first: taking the job is finishing it, but she still hears it.
+	_reset()
+	GameState.clear_floor(89)
+	GameState.clear_floor(90)
+	QuestLog.start(LAST_WORDS)
+	_check(QuestLog.is_ready(LAST_WORDS), "a Regent beaten before the job is the job done")
+	_check(not QuestLog.is_completed(LAST_WORDS), "but not closed until Vesna is told")
 
 
 ## Runs [param dialogue] to its menu and picks [param text], then to its end.

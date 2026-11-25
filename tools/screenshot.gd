@@ -36,6 +36,7 @@ const BOSS_FIGHTS := [
 	[60, "", "rimefire"],
 	[74, "", "ignath"],
 	[80, "", "cirrath"],
+	[90, "", "kurenai"],
 	[52, "", "f52_escort"],
 ]
 ## Floors shot as open fields: the meadow, the cave, the desert, the sky and the castle.
@@ -556,7 +557,7 @@ func _to_doorstep(map: GameMap) -> BossGate:
 ## fight, at each bar and after it, and the ending it ends in.
 func _capture_phases(main: Node) -> void:
 	for fight: Array in [[1, "res://scenes/world/field.tscn", "illfang"],
-			[50, "", "khamsin"], [60, "", "rimefire"], [74, "", "ignath"], [80, "", "cirrath"], [FloorTuning.TOP_FLOOR, "", "hisukurifu"]]:
+			[50, "", "khamsin"], [60, "", "rimefire"], [74, "", "ignath"], [80, "", "cirrath"], [90, "", "kurenai"], [FloorTuning.TOP_FLOOR, "", "hisukurifu"]]:
 		var floor_number: int = fight[0]
 		var tag := "08p_%s_" % fight[2]
 		GameState.level = 150
@@ -1222,6 +1223,14 @@ func _capture_world(main: Node) -> void:
 		["res://scenes/world/floor_80.tscn", Vector2(58 * 16, 12 * 16 + 8), "04zh5_halcyon_cloudfall"],
 		["res://scenes/world/floor_80.tscn", Vector2(106 * 16, 14 * 16 + 8), "04zh6_halcyon_observatory"],
 		["res://scenes/world/floor_80.tscn", Vector2(58 * 16, 62 * 16 + 8), "04zh7_halcyon_landing"],
+		["res://scenes/world/floor_90.tscn", Vector2(56 * 16 + 8, 104 * 16 + 8), "04zv_vigil_great_gate"],
+		["res://scenes/world/floor_90.tscn", Vector2(36 * 16, 109 * 16 + 8), "04zv2_vigil_cross_street"],
+		["res://scenes/world/floor_90.tscn", Vector2(9 * 16 + 8, 34 * 16 + 8), "04zv3_vigil_chapel"],
+		["res://scenes/world/floor_90.tscn", Vector2(23 * 16, 32 * 16 + 8), "04zv4_vigil_garnet_hall"],
+		["res://scenes/world/floor_90.tscn", Vector2(39 * 16, 23 * 16 + 8), "04zv5_vigil_hall_of_mirrors"],
+		["res://scenes/world/floor_90.tscn", Vector2(73 * 16, 23 * 16 + 8), "04zv6_vigil_library"],
+		["res://scenes/world/floor_90.tscn", Vector2(102 * 16, 36 * 16 + 8), "04zv7_vigil_cistern"],
+		["res://scenes/world/floor_90.tscn", Vector2(56 * 16 + 8, 80 * 16 + 8), "04zv8_vigil_postern"],
 	]
 	for spot: Array in spots:
 		var current := world.get_child(0) if world.get_child_count() > 0 else null
@@ -1255,6 +1264,9 @@ func _capture_world(main: Node) -> void:
 			await _capture_map(main, "04zs7b_slagford_map")
 		elif spot[2] == "04zt6_tarnwick_saddle":
 			await _capture_map(main, "04zt6b_tarnwick_map")
+		elif spot[2] == "04zv8_vigil_postern":
+			await _capture_map(main, "04zv8b_vigil_map")
+			await _capture_postern(player)
 		elif spot[2] == "04zh7_halcyon_landing":
 			await _capture_map(main, "04zh7b_halcyon_map")
 			await _capture_skybridge(player)
@@ -1267,14 +1279,14 @@ func _capture_world(main: Node) -> void:
 ## long enough to scroll. Arrived at through each gate's own spawn, so the shot is
 ## what coming through one looks like.
 func _capture_gates(main: Node) -> void:
-	for floor_number in range(1, 81):
+	for floor_number in range(1, 91):
 		if floor_number > 1:
 			GameState.clear_floor(floor_number - 1)
 		GameState.visit_floor(floor_number)
 	var spots := [
 		[1, "04x_town_gate"], [10, "04x2_ashlow_gate"], [25, "04x3_lanternfall_gate"],
 		[3, "04x4_floor3_gate"], [40, "04x5_brackwater_gate"], [50, "04x6_meridian_gate"],
-		[60, "04x7_tarnwick_gate"], [74, "04x8_slagford_gate"], [80, "04x9_halcyon_gate"],
+		[60, "04x7_tarnwick_gate"], [74, "04x8_slagford_gate"], [80, "04x9_halcyon_gate"], [90, "04x10_vigil_gate"],
 	]
 	for spot: Array in spots:
 		SceneRouter.enter_floor(spot[0], &"gate")
@@ -1299,11 +1311,11 @@ func _capture_gates(main: Node) -> void:
 ## Each hub's counter -- standing at it, buying, selling -- then the purse: the
 ## bag's header, and a fall's dropped pouch on the floor and on the map.
 const SHOP_SPOTS := [[1, "Tomas", "town"], [10, "Hesk", "ashlow"], [25, "Odile", "lanternfall"],
-		[40, "Pell", "brackwater"], [50, "Zahra", "meridian"], [60, "Eir", "tarnwick"], [74, "Ilse", "slagford"], [80, "Linnet", "halcyon"]]
+		[40, "Pell", "brackwater"], [50, "Zahra", "meridian"], [60, "Eir", "tarnwick"], [74, "Ilse", "slagford"], [80, "Linnet", "halcyon"], [90, "Lisette", "vigil"]]
 
 
 func _capture_shops(main: Node) -> void:
-	for floor_number in range(1, 81):
+	for floor_number in range(1, 91):
 		if floor_number > 1:
 			GameState.clear_floor(floor_number - 1)
 		GameState.visit_floor(floor_number)
@@ -1349,7 +1361,7 @@ func _capture_shops(main: Node) -> void:
 ## door pitch, a door she sold on its floor's map, and a peddler by a safe zone's
 ## fire with their pack open.
 func _capture_forge(main: Node) -> void:
-	for floor_number in range(1, 81):
+	for floor_number in range(1, 91):
 		if floor_number > 1:
 			GameState.clear_floor(floor_number - 1)
 		GameState.visit_floor(floor_number)
@@ -2064,6 +2076,24 @@ func _capture_skybridge(player: Node2D) -> void:
 	await _wait(0.6)
 	await _capture("04zh9b_halcyon_skybridge_town_end")
 	GameState.set_flag(&"skybridge_lowered", false)
+
+
+## Floor 90's postern in the Garnet Court's wall: barred, from the Court's side,
+## then with its bar lifted, from the Court and from the Bailey looking back up
+## through it -- and barred again in the flags, so later passes find it as it was.
+func _capture_postern(player: Node2D) -> void:
+	player.global_position = Vector2(58 * 16 + 8, 81 * 16 + 8)
+	await _wait(0.4)
+	await _capture("04zv9_vigil_postern_barred")
+	GameState.set_flag(&"vigil_postern")
+	await _wait(1.0)
+	await _dismiss()
+	await _capture("04zv9b_vigil_postern_open")
+	player.global_position = Vector2(56 * 16, 91 * 16 + 8)
+	await _wait(0.6)
+	await _capture("04zv9c_vigil_postern_from_the_bailey")
+	GameState.set_flag(&"vigil_postern", false)
+	GameState.set_flag(&"vigil_postern_door", false)
 
 
 ## The map screen over whatever has been explored so far. Opened directly, since

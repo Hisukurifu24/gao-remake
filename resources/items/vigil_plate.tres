@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/vigil_plate.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"vigil_plate"
+display_name = "Vigil Plate"
+description = "Maelis's own, before she had a captain's coat to wear over\nit: the last of the good steel, edged in the Vigil's red."
+icon = ExtResource("icon")
+kind = 2
+rarity = 2
+defense_bonus = 18
+max_hp_bonus = 80
+price = 17000

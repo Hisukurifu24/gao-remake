@@ -1982,8 +1982,10 @@ func _flood_except(walls: TileMapLayer, from: Vector2i, blocked: Rect2i) -> Dict
 	return seen
 
 
-## Walking distance from [param from] to every open cell inside [param bounds].
-func _distances_within(walls: TileMapLayer, from: Vector2i, bounds: Rect2i) -> Dictionary:
+## Walking distance from [param from] to every open cell inside [param bounds],
+## going round any cell in [param blocked] as if it were wall.
+func _distances_within(walls: TileMapLayer, from: Vector2i, bounds: Rect2i,
+		blocked := {}) -> Dictionary:
 	var steps := {from: 0}
 	var queue: Array[Vector2i] = [from]
 	var head := 0
@@ -1992,7 +1994,8 @@ func _distances_within(walls: TileMapLayer, from: Vector2i, bounds: Rect2i) -> D
 		head += 1
 		for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var next: Vector2i = cell + offset
-			if steps.has(next) or not bounds.has_point(next) or walls.get_cell_source_id(next) != -1:
+			if steps.has(next) or not bounds.has_point(next) or walls.get_cell_source_id(next) != -1 \
+					or blocked.has(next):
 				continue
 			steps[next] = steps[cell] + 1
 			queue.append(next)
@@ -2138,6 +2141,8 @@ func _audit_authored(floor_number: int) -> String:
 				for shape in seal.get_node("Solid").get_children():
 					(shape as CollisionShape2D).disabled = true
 			reachable = _flood_within(walls, start, walls.get_used_rect())
+		if problem.is_empty() and first_visit and map.get_node_or_null("Postern") != null:
+			problem = _audit_postern(map as GameMap, walls, start, label)
 		if problem.is_empty() and first_visit and map.get_node_or_null("Drawbridge") != null:
 			problem = _audit_drawbridge(map as GameMap, walls, start, floor_number, label)
 			# Swept lowered, as the cracked wall is broken: a fight can follow you out
@@ -2194,6 +2199,65 @@ func _audit_authored(floor_number: int) -> String:
 	if monsters < FloorTuning.monster_count(floor_number):
 		return "floor %d carries %d monsters where the curve wants %d" % [
 				floor_number, monsters, FloorTuning.monster_count(floor_number)]
+	return ""
+
+
+## A postern barred from the inside (Floor 90's, in the Garnet Court's wall) is a
+## short cut, never the way. The walk above went through it -- its door is a node,
+## not wall -- so here the door's cells are walled: shut, its lever can still be
+## walked up to, the long way round, and the labyrinth's mouth with it. It opens on
+## its lever's flag alone, by itself. And it is a short cut: the lever is at least
+## twice the walk shut that it is open, which is also what proves nobody can reach
+## it from the barred side, and the labyrinth's mouth is nearer than it was.
+func _audit_postern(map: GameMap, walls: TileMapLayer, start: Vector2i, label: String) -> String:
+	var postern := map.get_node("Postern") as SealedDoor
+	var lever := map.get_node_or_null("PosternLever") as Waystone
+	if lever == null or lever.flag == &"":
+		return "%s's postern has no lever to lift its bar" % label
+	if not postern.opens_itself or postern.sigils != ([lever.flag] as Array[StringName]):
+		return "%s's postern doesn't open on its lever alone" % label
+	var door := Rect2i(walls.local_to_map(postern.position - Vector2(8, 8)), Vector2i(2, 2))
+	var barred := {}
+	for y in range(door.position.y, door.end.y):
+		for x in range(door.position.x, door.end.x):
+			if walls.get_cell_source_id(Vector2i(x, y)) != -1:
+				return "%s's postern stands in rock at %s" % [label, Vector2i(x, y)]
+			barred[Vector2i(x, y)] = true
+	var bounds := walls.get_used_rect()
+	var shut := _distances_within(walls, start, bounds, barred)
+	var open := _distances_within(walls, start, bounds)
+	var lever_cell := walls.local_to_map(lever.position - Vector2(0, 1))
+	var shut_lever := -1
+	var open_lever := -1
+	for step: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var near := lever_cell + step
+		if shut.has(near) and (shut_lever < 0 or shut[near] < shut_lever):
+			shut_lever = shut[near]
+		if open.has(near) and (open_lever < 0 or open[near] < open_lever):
+			open_lever = open[near]
+	if shut_lever < 0:
+		return "%s's postern lever can't be walked to the long way round" % label
+	if shut_lever < open_lever * 2:
+		return "%s's postern lever is %d steps with the door shut and %d through it: it can be lifted from the barred side" % [
+				label, shut_lever, open_lever]
+	var mouth: Rect2i = map.get_meta(&"labyrinth_mouth")
+	var shut_mouth := -1
+	var open_mouth := -1
+	for y in range(mouth.position.y, mouth.end.y):
+		for x in range(mouth.position.x, mouth.end.x):
+			var cell := Vector2i(x, y)
+			if shut.has(cell) and (shut_mouth < 0 or shut[cell] < shut_mouth):
+				shut_mouth = shut[cell]
+			if open.has(cell) and (open_mouth < 0 or open[cell] < open_mouth):
+				open_mouth = open[cell]
+	if shut_mouth < 0:
+		return "%s's labyrinth can't be walked to with the postern shut" % label
+	if open_mouth * 2 > shut_mouth:
+		return "%s's postern is no short cut: the labyrinth is %d steps shut and %d open" % [
+				label, shut_mouth, open_mouth]
+	print("       %s's postern: the labyrinth is %d steps the long way round, %d through it" % [
+			label, shut_mouth, open_mouth])
+	_open_seal(map, "Postern")
 	return ""
 
 

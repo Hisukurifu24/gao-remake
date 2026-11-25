@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="Quest" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_floor_89_cleared"]
+script = ExtResource("condition")
+test = 1
+number = 89
+
+[sub_resource type="Resource" id="obj_regent"]
+script = ExtResource("objective")
+id = &"regent"
+kind = 3
+number = 90
+description = "Beat Kurenai the Crimson Regent in the Keep, and remember what it says"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 1600
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 1100
+
+[sub_resource type="Resource" id="reward_brooch"]
+script = ExtResource("effect")
+kind = 3
+id = &"archivists_brooch"
+amount = 1
+
+[resource]
+script = ExtResource("quest")
+id = &"vigil_regent"
+title = "Last Words"
+giver = "Vesna"
+summary = "Every inscription in the Garnet Court says the palace is kept, and none of them says for whom. Kurenai the Crimson Regent keeps it, in the Keep at the middle of everything. Vesna keeps the front line's record, and she wants the Regent's last words in it: beat it, and come back and tell her what it said."
+objectives = Array[ExtResource("objective")]([SubResource("obj_regent")])
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_89_cleared")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_brooch")])

@@ -718,6 +718,16 @@ const PACK_BIOMES := {
 			["TilesetFloorDetail.png", Vector2i(13, 0)], ["TilesetFloorDetail.png", Vector2i(14, 0)],
 		],
 		"decor_density": 0.04,
+		# The Vigil's (Floor 90): the village's two first, so the village below shares
+		# them, cut once, and its tiles stay where they were; then a gabled house and a
+		# timber hall, built by the players out of the palace's own wood. Fourteen
+		# columns, so the atlas stays its width and no generated castle floor changed.
+		"houses": [
+			["TilesetHouse.png", Rect2i(12, 0, 4, 3)],
+			["TilesetHouse.png", Rect2i(16, 0, 3, 3)],
+			["TilesetHouse.png", Rect2i(26, 0, 3, 3)],
+			["TilesetHouse.png", Rect2i(29, 0, 4, 3)],
+		],
 		# The village a generated floor's camp grows into (FloorCamp). Red tile, for the Ruby Palace.
 		"village": [
 			["TilesetHouse.png", Rect2i(12, 0, 4, 3)],

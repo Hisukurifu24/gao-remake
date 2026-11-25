@@ -1,0 +1,168 @@
+[gd_resource type="Resource" script_class="Dialogue" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Character/SorcererOrange/Faceset.png" id="portrait"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue.gd" id="dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="line"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_choice.gd" id="choice"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="taken"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_vigil_regent_started"
+
+[sub_resource type="Resource" id="not_taken"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_vigil_regent_started"
+
+[sub_resource type="Resource" id="ready"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_vigil_regent_ready"
+
+[sub_resource type="Resource" id="not_ready"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_vigil_regent_ready"
+
+[sub_resource type="Resource" id="done"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_vigil_regent_done"
+
+[sub_resource type="Resource" id="not_done"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_vigil_regent_done"
+
+[sub_resource type="Resource" id="floor"]
+script = ExtResource("condition")
+test = 1
+number = 89
+
+[sub_resource type="Resource" id="eff_start"]
+script = ExtResource("effect")
+kind = 4
+id = &"vigil_regent"
+
+[sub_resource type="Resource" id="eff_turn_in"]
+script = ExtResource("effect")
+kind = 5
+id = &"vigil_regent"
+
+[sub_resource type="Resource" id="choice_report"]
+script = ExtResource("choice")
+text = "The Regent's fallen. It spoke."
+next = &"report"
+conditions = Array[ExtResource("condition")]([SubResource("ready")])
+
+[sub_resource type="Resource" id="choice_take"]
+script = ExtResource("choice")
+text = "What are you writing?"
+next = &"take"
+conditions = Array[ExtResource("condition")]([SubResource("not_taken"), SubResource("floor")])
+
+[sub_resource type="Resource" id="choice_wip"]
+script = ExtResource("choice")
+text = "Still on it."
+next = &"wip"
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_ready"), SubResource("not_done")])
+
+[sub_resource type="Resource" id="choice_about"]
+script = ExtResource("choice")
+text = "What's in the Library?"
+next = &"about"
+
+[sub_resource type="Resource" id="choice_leave"]
+script = ExtResource("choice")
+text = "Later."
+next = &""
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("line")
+id = &"done"
+text = "It's in the record now. 'Kept, until he comes down.' I don't like that it's the one thing in this palace I believe."
+conditions = Array[ExtResource("condition")]([SubResource("done")])
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("line")
+text = "Ten floors. Whatever is at the top has been waiting since the first one. It must have been."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("line")
+id = &"brief"
+text = "The Regent, in the Keep, in the middle of everything. When it falls, come back and tell me what it said. They always say something, at the end."
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_done")])
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("line")
+text = "The words, exactly. Not for me. For whoever reads the record after us."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("line")
+id = &"first"
+text = "Vesna. Archivist, by appointment of nobody. I copy down the palace's inscriptions, and I keep the front line's record, in case one day it's all anybody has of us."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("line")
+text = "Every wall in this place has writing on it. Most of it is about someone who isn't here."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("line")
+id = &"menu"
+text = "Ask, if you're asking."
+choices = Array[ExtResource("choice")]([SubResource("choice_report"), SubResource("choice_take"), SubResource("choice_wip"), SubResource("choice_about"), SubResource("choice_leave")])
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("line")
+id = &"take"
+text = "Every inscription in the Garnet Court says the same thing in a different hand: the palace is kept. Kept for whom, it never says."
+effects = Array[ExtResource("effect")]([SubResource("eff_start")])
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("line")
+text = "The Regent keeps it. When you've beaten it -- I'm writing 'when' -- come back and tell me what it said. I'll trade you something for the words."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("line")
+id = &"wip"
+text = "The Regent's still in the Keep, then, and the Keep's still in the middle. Some lines in this record don't change."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_10"]
+script = ExtResource("line")
+id = &"report"
+text = "It spoke? Tell me exactly. ...'My master waits above.' And then: 'Kept, until he comes down.'"
+effects = Array[ExtResource("effect")]([SubResource("eff_turn_in")])
+
+[sub_resource type="Resource" id="line_11"]
+script = ExtResource("line")
+text = "Thank you. Take this: the brooch the archivists wore, when there were enough of us to need a badge. I'd rather it went up than stayed down here with me."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_12"]
+script = ExtResource("line")
+id = &"about"
+text = "East side of the Garnet Court. Three braziers and a tablet that says what order to light them in. Most of the books are blank. The ones that aren't are about doors."
+
+[sub_resource type="Resource" id="line_13"]
+script = ExtResource("line")
+text = "There are a great many doors in this palace. Somebody wanted it understood that every one of them could be opened."
+next = &"menu"
+
+[resource]
+script = ExtResource("dialogue")
+id = &"vesna"
+default_speaker = "Vesna"
+default_portrait = ExtResource("portrait")
+lines = Array[ExtResource("line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10"), SubResource("line_11"), SubResource("line_12"), SubResource("line_13")])
+start = &""

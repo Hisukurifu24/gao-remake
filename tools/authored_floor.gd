@@ -29,6 +29,8 @@ const MONSTER_SCENE := "res://scenes/world/monster.tscn"
 const EXIT_SCENE := "res://scenes/world/map_exit.tscn"
 const CAMPFIRE_SCENE := "res://scenes/world/campfire.tscn"
 const TELEPORT_GATE_SCENE := "res://scenes/world/teleport_gate.tscn"
+const SEALED_DOOR_SCENE := "res://scenes/world/sealed_door.tscn"
+const LEVER_SCENE := "res://scenes/world/lever.tscn"
 ## Loaded when used, never named as a class: naming one compiles it with this
 ## script, before the autoloads exist, and with it every scene it preloads -- whose
 ## scripts then fail on [code]EventBus[/code].
@@ -70,6 +72,7 @@ const PREVIEW_MARKS := {
 	"res://scenes/world/statue.tscn": "S",
 	"res://scenes/world/statue_altar.tscn": "a",
 	"res://scenes/world/sealed_door.tscn": "D",
+	"res://scenes/world/lever.tscn": "L",
 	"res://scenes/world/cracked_wall.tscn": "x",
 }
 
@@ -534,6 +537,37 @@ func _add_drawbridge(map: Node2D, span: Rect2i, unrolls: Vector2i, flag: StringN
 	bridge.position = _world(winch_end - unrolls + Vector2i(span.size.x / 2 if unrolls.x == 0 else 0,
 			span.size.y / 2 if unrolls.y == 0 else 0))
 	_add(map, bridge)
+
+
+## A postern: a door in [param door] (a 2x2 rect of carved floor, a [SealedDoor]
+## with one hollow) barred from the side [param lever] stands on. Pulling the lever
+## sets [param flag] and the door opens itself, for good; until then the only way
+## to the far side is the long way round, which the floor test holds it to. The
+## lever must stand out of reach of anyone on the barred side -- the far side of
+## the door from it, at least three cells off.
+func _add_postern(map: Node2D, door: Rect2i, lever: Vector2i, flag: StringName,
+		place: String) -> void:
+	var seal := (load(SEALED_DOOR_SCENE) as PackedScene).instantiate()
+	seal.name = "Postern"
+	seal.position = Vector2(door.position * TILE) + Vector2(door.size * TILE) / 2.0
+	seal.set(&"display_name", "the postern")
+	seal.set(&"sigils", [flag] as Array[StringName])
+	seal.set(&"opened_flag", StringName("%s_door" % flag))
+	seal.set(&"opens_itself", true)
+	seal.set(&"described", "A postern door in the wall of %s, iron-bound and barred." % place)
+	seal.set(&"hint", "It is barred from the other side. Whoever wants it open has to go round.")
+	seal.set(&"opening_lines", PackedStringArray([
+			"The bar comes out of its brackets and the postern swings back on its hinges.",
+			"From here on it is a door like any other, both ways."]))
+	_add(map, seal)
+	var bar := (load(LEVER_SCENE) as PackedScene).instantiate()
+	bar.name = "PosternLever"
+	bar.position = _world(lever)
+	bar.set(&"flag", flag)
+	bar.set(&"all_flags", [flag] as Array[StringName])
+	bar.set(&"display_name", "the postern's bar")
+	bar.set(&"woken_line", "You heave on the lever, and somewhere in the wall the postern's bar lifts.")
+	_add(map, bar)
 
 
 ## [param entry] is one row of a floor's NPC table: [code]at[/code], [code]name[/code],

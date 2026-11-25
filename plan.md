@@ -1530,9 +1530,10 @@ takes. Now that combat exists, the answer is ~8-14 rounds for a boss and 3-6 for
 - [x] **Floor 50 — Meridian** *(asked 2026-11-17: "proceed with plan.md", Floor 50 being
   next on it; built the same day)*. The one city on the castle, halfway up, cut into the
   desert's mesas -- the fourth shape, a grid. See below.
-- [ ] The other milestone floors (each is a layout script on `tools/authored_floor.gd`,
-  a `.tres`, and its NPCs, quests and boss). 60, 74 and 80 built; 90 next, the last
-  before the top.
+- [x] The other milestone floors (each is a layout script on `tools/authored_floor.gd`,
+  a `.tres`, and its NPCs, quests and boss). 60, 74, 80 and 90 built *(90 asked
+  2026-11-25: "commit and proceed with plan.md", built the same day)* -- every floor
+  the schedule names is authored now; 100 stays generated under its authored boss.
 - [x] **Floor 100: the final boss** *(decided and built 2026-10-28)*. Asked, the user
   chose: the boss is **the developer -- "Hisukurifu"** (Heathcliff's name read out in
   Japanese, the avatar of the man who made the world), and **his lines break the fourth
@@ -2755,6 +2756,79 @@ conversation rather than at a lever; Cirrath -- the pack's dragon, put together 
 level; both jobs gated on Floor 79, as every hub's are; five bats and two wings; the
 chandler's shelf (the same as Ilse's); the rewards' numbers.
 
+#### Floor 90 — the Vigil ✅
+
+The Ruby Palace's milestone, and the front line's last town. **The Vigil** is the players'
+camp in the forecourt under the palace's great gate -- a red-roofed hall, gabled houses and
+timber halls built out of the palace's own wood, a street up the middle to the gate. Behind
+the gate is the palace itself: the **Bailey**, the **Garnet Court** and the **Regent's Ward**,
+three wards one inside the next, and in the middle the **Keep**, the labyrinth, where
+**Kurenai the Crimson Regent** keeps the palace for whoever it is kept for. Laid out by
+`tools/build_floor_90.gd`, defined by `resources/floors/floor_90.tres`, registered in
+`FloorRegistry.AUTHORED` and `Bestiary.AUTHORED_BOSSES`. Maelis, captain of the Vigil,
+wants the Garnet Hall's sentinels broken; Vesna the archivist wants the Regent's last words.
+
+As built (2026-11-25):
+
+- **Nested, where Ashlow is a loop, Lanternfall a chain, Brackwater a hub, Meridian a grid,
+  Tarnwick a climb, Slagford a fork and Halcyon a ring.** Each ward is a gallery all the way
+  round the next, and each gate in is on the far side of its ward from the last: in at the
+  Bailey's south, the Garnet Court's north, the Regent's Ward's south, the Keep's north. So
+  the way in goes half round every ward, closer each time -- and either way round, since a
+  gallery is a loop: the halls off the west half and the east half are different halls, with
+  different puzzles and chests in them. About 460 steps from the Vigil to the Keep's mouth
+  the first time.
+- **The postern**: at the bottom of the Garnet Court, beside the gate in to the Regent's Ward,
+  a two-wide passage runs straight down through the wall to the Bailey's south gallery, just
+  inside the great gate -- with a door in it barred from the Court's side. Lift the bar on
+  your way past (a lever beside it) and the door opens for good, and every walk in after the
+  first is a straight line: 140 steps. **Nothing new in the game**: the door is a
+  `SealedDoor` with one hollow and `opens_itself`, the lever the dungeon's `lever.tscn`
+  whose flag is that hollow's sigil, put down together by `_add_postern()` in the builder.
+  The floor test's new `_audit_postern` walls the door's cells, wants the lever and the
+  Keep reachable the long way, the lever at least twice the walk shut that it is open (so it
+  can't be pulled from the barred side) and the Keep's mouth at most half, then opens it for
+  the formation sweep.
+- **Five puzzles in the halls**: a wisp from the Vigil's west end round the Bailey to a shrine
+  in the Chapel; four statues in the Hall of Mirrors; braziers in the Library, lit in its
+  tablet's order; the vault under the Treasury; and a cracked wall at the back of the Gallery
+  of Kings. Floor 80 had no rock to crack; the palace has nothing but.
+- **Kurenai the Crimson Regent** is the pack's red samurai (`GiantRedSamurai`, unused until
+  now -- Karvos is its blue one), framed the same way. Three bars: *Crimson Arc* (a sweep
+  across the hall, sometimes bleeds) and *Iai Draw* (sometimes sunders); on its last bar
+  "Kurenai the Burning Regent", both blades low, *Twin Fang* (both at once, bleeds) in place
+  of the draw -- and it speaks, the first boss to: *"My master waits above. He has waited
+  longer than any of you have climbed. The palace is kept. Kept, until he comes down."* It
+  never names him (`FinalBoss.known_name()` stays "???" until floor 100). Measured against
+  the Sentinel archetype the floor would otherwise get, 16 fights a level: 3/16 at 102, 9/16
+  at 105, 8/16 at 108 (the floor's own level), 9/16 at 111, 11/16 at 114 (the level the
+  balance check fights it at, 6/8 there), 11/16 at 117 -- where the Sentinel is 14, 15, 15,
+  15, 15, 16. A touch harder at its floor's level than Cirrath was at its (7/16), easing less
+  with levels; its last bar was softened once (attack x1.12 to x1.06, Twin Fang 205 to 195)
+  from 9/16 at both 108 and 114. Drops the **Regent's Second Blade** (+52 attack).
+- **"The Garnet Guard"** (Maelis): four stone sentinels in the Garnet Hall (a KILL of four
+  golems -- the Stables' and the Gallery of Kings' count too). Pays the Vigil Plate (armour,
+  +18 defence, +80 HP). **"Last Words"** (Vesna): beat the Regent and come back and tell her
+  what it said -- a REACH of Floor 90 itself, so a Regent beaten before the job was taken is
+  the job done, still to be told. Pays the Archivist's Brooch (accessory, +3 attack, +3
+  defence, +3 speed, +50 HP).
+- **Lisette's stores** keep the hub's counter (staples, as Linnet's). The Armoury's gilded
+  chest holds the band's own Palace Guard Coat, three floors before a village sells one, and
+  drops you into the Keep; the Stables' calls the guard.
+- **The castle band's houses**: the village's two, shared and where they were, then a gabled
+  house and a timber hall -- fourteen columns, so the atlas stays its width and no generated
+  castle floor changed.
+- **Save version 10**, one more `_became_authored()` call: `V9_AUTHORED` → `AUTHORED`.
+
+*Calls of mine, flag if wrong:* the town, the wards and everyone's words (the schedule named
+the floor, nothing else); nested wards as Floor 90's shape, and the postern as its short cut,
+built from the vault's door and the dungeon's lever rather than a new piece; the first walk's
+length (about 460 steps, Halcyon's was 355 -- three half-wards is long, and the halls are
+side trips off it); Kurenai -- the red samurai, its moves, its burning last bar and that it
+is the one boss that talks about the man at the top; it being harder at its own level than
+Cirrath; a KILL and a REACH for the jobs, both gated on Floor 89 as every hub's are; the
+stores' shelf (the same as Linnet's); the rewards' numbers.
+
 ### M7 — Save/load, polish, audio *(the save decided and built 2026-10-15; title, pause and the three modes built 2026-10-21; the menus redone classic and settings built 2026-10-22; audio built 2026-10-28)*
 Asked, the user chose: **save anywhere plus autosave** (a hardcore mode with no saving
 at all comes later), **three slots**, a loaded game resumes on **the exact spot**, and
@@ -2997,7 +3071,7 @@ which it got.
 
 | | |
 |---|---|
-| **Authored** | Floors 1, 10, 25, 40, 50, 60, 74, 80, 90, 100 (schedule in `FloorTuning.is_milestone`). All but 90 and 100 exist so far (100 is a generated floor with an authored boss). |
+| **Authored** | Floors 1, 10, 25, 40, 50, 60, 74, 80, 90, 100 (schedule in `FloorTuning.is_milestone`). All of them exist (100 is a generated floor with an authored boss). |
 | **Generated** | The other ~90. Rooms joined by L-corridors, a boss room at the far end, chests, stairs down. |
 | **Biomes** | Ten bands of ten: meadow → forest → cave → ruins → swamp → desert → ice → volcanic → sky → **Ruby Palace** (90–100). |
 | **Determinism** | Seed is `hash(world_seed, floor_number)`. Floor 37 is always the same floor 37 *in that save*, so quests can reference it and bugs reproduce. |
@@ -3325,6 +3399,8 @@ python3 tools/gen_placeholder_art.py
 "$GODOT" --headless --path . --script res://tools/build_floor_50.gd
 "$GODOT" --headless --path . --script res://tools/build_floor_60.gd
 "$GODOT" --headless --path . --script res://tools/build_floor_74.gd
+"$GODOT" --headless --path . --script res://tools/build_floor_80.gd
+"$GODOT" --headless --path . --script res://tools/build_floor_90.gd
 # any build_floor_NN tool with `-- --preview` prints the layout instead of writing it
 ```
 
@@ -3387,7 +3463,9 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    of four benches with ice chutes home. **And Floor 74, Slagford (2026-11-24)**: the
    volcanic band's milestone, a fork of two roads to the Foundry. **And Floor 80, Halcyon
    (2026-11-24)**: the sky band's milestone, a ring of islands closed from the far side by a
-   drawbridge. Next: Floor 90, or M7's polish (hit-stop, transitions, a controller).
+   drawbridge. **And Floor 90, the Vigil (2026-11-25)**: the Ruby Palace's milestone, three
+   wards nested one inside the next and a postern barred from the inside -- the last of the
+   authored floors. Next: M7's polish (hit-stop, transitions, a controller).
 3. **M5.6 — Col.** Decided 2026-10-04; **first slice built 2026-10-07**: Col from
    monsters, chests (the most in sealed ones), quests and selling; shops in the town,
    Ashlow and Lanternfall; fixed prices, stock unlocked by floor; your Col drops where
@@ -3398,7 +3476,8 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
 4. ~~Floor 40~~ **built 2026-11-12** (Brackwater, a hub). ~~Floor 50~~ **built
    2026-11-17** (Meridian, a grid). ~~Floor 60~~ **built 2026-11-24** (Tarnwick, a climb). ~~Floor 74~~ **built
    2026-11-24** (Slagford, a fork). ~~Floor 80~~ **built 2026-11-24** (Halcyon, a ring closed
-   from the far side). **Floor 90 next (the Ruby Palace's), on the same builder** — *the old note, for the record:* **Floor 40, on the builder Floor 25 extracted** — *after* M5.5. A milestone floor is now
+   from the far side). ~~Floor 90~~ **built 2026-11-25** (the Vigil, nested wards). **Every
+   milestone floor is built**; M7's polish is what is left on the list. *The old note, for the record:* **Floor 40, on the builder Floor 25 extracted** — *after* M5.5. A milestone floor is now
    a layout script on `tools/authored_floor.gd`, a `FloorDefinition`, two NPCs with a quest
    each and an authored boss — Lanternfall took that from a design job to a content job, and
    the suite checks everything a hand-built floor tends to get wrong. Forty opens the swamp

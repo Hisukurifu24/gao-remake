@@ -1,0 +1,168 @@
+[gd_resource type="Resource" script_class="Dialogue" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Character/KnightGold/Faceset.png" id="portrait"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue.gd" id="dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="line"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_choice.gd" id="choice"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="taken"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_vigil_garnet_guard_started"
+
+[sub_resource type="Resource" id="not_taken"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_vigil_garnet_guard_started"
+
+[sub_resource type="Resource" id="ready"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_vigil_garnet_guard_ready"
+
+[sub_resource type="Resource" id="not_ready"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_vigil_garnet_guard_ready"
+
+[sub_resource type="Resource" id="done"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_vigil_garnet_guard_done"
+
+[sub_resource type="Resource" id="not_done"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_vigil_garnet_guard_done"
+
+[sub_resource type="Resource" id="floor"]
+script = ExtResource("condition")
+test = 1
+number = 89
+
+[sub_resource type="Resource" id="eff_start"]
+script = ExtResource("effect")
+kind = 4
+id = &"vigil_garnet_guard"
+
+[sub_resource type="Resource" id="eff_turn_in"]
+script = ExtResource("effect")
+kind = 5
+id = &"vigil_garnet_guard"
+
+[sub_resource type="Resource" id="choice_report"]
+script = ExtResource("choice")
+text = "The sentinels are down."
+next = &"report"
+conditions = Array[ExtResource("condition")]([SubResource("ready")])
+
+[sub_resource type="Resource" id="choice_take"]
+script = ExtResource("choice")
+text = "What needs doing?"
+next = &"take"
+conditions = Array[ExtResource("condition")]([SubResource("not_taken"), SubResource("floor")])
+
+[sub_resource type="Resource" id="choice_wip"]
+script = ExtResource("choice")
+text = "Still on it."
+next = &"wip"
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_ready"), SubResource("not_done")])
+
+[sub_resource type="Resource" id="choice_about"]
+script = ExtResource("choice")
+text = "Tell me about the palace."
+next = &"about"
+
+[sub_resource type="Resource" id="choice_leave"]
+script = ExtResource("choice")
+text = "Later."
+next = &""
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("line")
+id = &"done"
+text = "The Garnet Hall's quiet. First time since we came up. The relief goes through it now, and nobody counts the steps any more."
+conditions = Array[ExtResource("condition")]([SubResource("done")])
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("line")
+text = "Wear the plate up the last ten. I'd rather it went up them than hung on a peg down here."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("line")
+id = &"brief"
+text = "Four sentinels in the Garnet Hall -- the west side of the Court, as you come in at its north gate. Break them and the hall's ours."
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_done")])
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("line")
+text = "And if you pass the postern at the bottom of the Court on your way in, lift the bar. Somebody always forgets."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("line")
+id = &"first"
+text = "Maelis. I keep the Vigil: what's left of the front line, camped on the palace's doorstep, waiting for somebody to open the next door."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("line")
+text = "Ninety floors. We came up most of them in a hurry. This one doesn't let anybody hurry."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("line")
+id = &"menu"
+text = "What do you need?"
+choices = Array[ExtResource("choice")]([SubResource("choice_report"), SubResource("choice_take"), SubResource("choice_wip"), SubResource("choice_about"), SubResource("choice_leave")])
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("line")
+id = &"take"
+text = "There's a hall in the Garnet Court, the second ward in, full of stone. Four sentinels with garnets for hearts, and they turn back every party that goes through it."
+effects = Array[ExtResource("effect")]([SubResource("eff_start")])
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("line")
+text = "So our relief goes round the Court the other way, and the other way is longer. Break all four and I'll see you're paid in something better than thanks."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("line")
+id = &"wip"
+text = "Still standing, are they? They were here before any of us. I suppose they can wait for you."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_10"]
+script = ExtResource("line")
+id = &"report"
+text = "All four? ...Then the Garnet Hall's ours, and the relief takes the short side of the Court from tomorrow."
+effects = Array[ExtResource("effect")]([SubResource("eff_turn_in")])
+
+[sub_resource type="Resource" id="line_11"]
+script = ExtResource("line")
+text = "Here. Vigil Plate -- mine, before I had a captain's coat to wear over it. The last of the good steel, forged forty floors down when none of us knew how far up this went."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_12"]
+script = ExtResource("line")
+id = &"about"
+text = "Three walls, one inside the next, and every gate on the far side of its ward from the last. You go half round each ward to reach the next one, either way round."
+
+[sub_resource type="Resource" id="line_13"]
+script = ExtResource("line")
+text = "In the middle is the Keep, and the Regent is in the middle of that. Nobody's seen the middle of it and walked back out."
+next = &"menu"
+
+[resource]
+script = ExtResource("dialogue")
+id = &"maelis"
+default_speaker = "Maelis"
+default_portrait = ExtResource("portrait")
+lines = Array[ExtResource("line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10"), SubResource("line_11"), SubResource("line_12"), SubResource("line_13")])
+start = &""

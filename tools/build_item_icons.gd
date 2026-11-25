@@ -32,6 +32,7 @@ const ICONS := {
 	&"palefire_blade": "Weapons/Sword2/Sprite.png",
 	&"forgeeye_blade": "Weapons/BigSword/Sprite.png",
 	&"stormcrest_blade": "Weapons/Rapier/Sprite.png",
+	&"regents_second_blade": "Weapons/Katana/Sprite.png",
 	&"leather_coat": "",
 	&"blackwyrm_coat": "",
 	&"reeves_oilskin": "",
@@ -39,6 +40,7 @@ const ICONS := {
 	&"tarnfisher_parka": "",
 	&"slagforged_mail": "",
 	&"falconers_cloak": "",
+	&"vigil_plate": "",
 	&"guard_ring": "",
 	&"swift_charm": "Resource/feather.png",
 	&"small_potion": "Potion/WaterPot.png",
@@ -63,6 +65,7 @@ const ICONS := {
 	&"ropeleaders_band": "",
 	&"commanders_signet": "",
 	&"bridgewardens_charm": "Resource/feather.png",
+	&"archivists_brooch": "",
 	# Villages' specialities
 	&"clover_charm": "Resource/Grass.png",
 	&"meadow_honey": "Food/Honey.png",
@@ -97,6 +100,7 @@ const TINTS := {
 	&"palefire_blade": Color(0.8, 0.93, 1.0),
 	&"forgeeye_blade": Color(1.0, 0.78, 0.52),
 	&"stormcrest_blade": Color(0.72, 0.88, 1.0),
+	&"regents_second_blade": Color(1.0, 0.5, 0.48),
 	&"bridgewardens_charm": Color(0.78, 0.9, 1.0),
 }
 
@@ -190,6 +194,9 @@ var DRAWN := {
 	&"commanders_signet": [RING, {"c": "d8e0d0", "a": "8a9a80", "b": "4e5a48"}],
 	&"falconers_cloak": [_mirror(COAT_HALF),
 			{"c": "c9b28a", "a": "9a8260", "b": "6a5640", "d": "3e3226", "e": "eef4fa"}],
+	&"vigil_plate": [_mirror(COAT_HALF),
+			{"c": "d4d8dc", "a": "a2a8b0", "b": "6c727c", "d": "3a3e46", "e": "c8323a"}],
+	&"archivists_brooch": [RING, {"c": "ffb4b0", "a": "d0484a", "b": "7e1e26"}],
 	&"foremans_lantern": [LANTERN,
 			{"m": "c9944c", "d": "7a4f2e", "y": "ffd27a", "l": "fff4c8", "f": "f08a3c"}],
 }

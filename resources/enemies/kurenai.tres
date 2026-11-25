@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="EnemyType" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="enemy"]
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Script" path="res://scripts/resources/boss_phase.gd" id="phase"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Boss/GiantRedSamurai/Idle.png" id="battler_art"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Boss/GiantRedSamurai/Faceset.png" id="face"]
+[ext_resource type="Resource" path="res://resources/skills/enemy/crimson_arc.tres" id="crimson_arc"]
+[ext_resource type="Resource" path="res://resources/skills/enemy/iai_draw.tres" id="iai_draw"]
+[ext_resource type="Resource" path="res://resources/skills/enemy/twin_fang.tres" id="twin_fang"]
+[ext_resource type="Resource" path="res://resources/fx/cut.tres" id="strike_fx_res"]
+
+[sub_resource type="AtlasTexture" id="battler"]
+atlas = ExtResource("battler_art")
+region = Rect2(13, 5, 70, 40)
+
+[sub_resource type="Resource" id="bar_2"]
+script = ExtResource("phase")
+
+[sub_resource type="Resource" id="last_bar"]
+script = ExtResource("phase")
+display_name = "Kurenai the Burning Regent"
+skills = Array[ExtResource("skill")]([ExtResource("crimson_arc"), ExtResource("twin_fang")])
+skill_bias = 0.6
+attack_scale = 1.06
+defense_scale = 0.9
+speed_scale = 1.25
+narration = PackedStringArray("Kurenai steps back and drops into a stance it has not used all fight, both blades low and wide, like a door left open.", "The red of its armour goes the red of something burning. It has stopped keeping the hall. It means to keep you.")
+lines = PackedStringArray("My master waits above. He has waited longer than any of you have climbed.", "The palace is kept. Kept, until he comes down.")
+speaker = "Kurenai"
+portrait = ExtResource("face")
+
+[resource]
+script = ExtResource("enemy")
+id = &"kurenai"
+display_name = "Kurenai the Crimson Regent"
+battler = SubResource("battler")
+idle_frames = 6
+max_hp = 34
+attack = 10
+defense = 6
+speed = 7
+poise = 46
+hp_growth = 6.4
+attack_growth = 0.97
+defense_growth = 0.78
+speed_growth = 0.3
+poise_growth = 2.2
+skill_bias = 0.5
+xp_reward = 15
+xp_growth = 5.0
+skills = Array[ExtResource("skill")]([ExtResource("crimson_arc"), ExtResource("iai_draw")])
+strike_fx = ExtResource("strike_fx_res")
+phases = Array[ExtResource("phase")]([SubResource("bar_2"), SubResource("last_bar")])
+loot = Array[StringName]([&"regents_second_blade"])
+loot_chance = 1.0
