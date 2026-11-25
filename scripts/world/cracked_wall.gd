@@ -102,6 +102,7 @@ func interact(by: Node) -> void:
 		GameState.set_flag(opened_flag)
 	_puff()
 	break_open()
+	ScreenShake.kick(self, ScreenShake.HEAVY)
 	Audio.play(&"crumble")
 	Audio.play(&"solved")
 	EventBus.message_requested.emit("", PackedStringArray([

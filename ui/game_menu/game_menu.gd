@@ -131,7 +131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	get_viewport().set_input_as_handled()
-	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
+	if MenuPage.is_back(event):
 		if _pages[_tab].back():
 			Audio.play(&"cancel")
 		else:

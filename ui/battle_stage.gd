@@ -36,8 +36,6 @@ const LUNGE := 6.0
 const LUNGE_TIME := 0.09
 const FLASH := Color(2.4, 2.4, 2.4)
 const FLASH_TIME := 0.12
-const SHAKE := 2.0
-const SHAKE_TIME := 0.24
 ## Stepping into formation and the camera easing onto it. Inside the runner's
 ## opening pause (one step_delay, 0.55s), which nothing waits for.
 const INTRO_TIME := 0.35
@@ -88,7 +86,6 @@ var _emotes: Dictionary[Combatant, Sprite2D] = {}
 var _alarmed: Array[Combatant] = []
 ## Counts [constant EMOTE_HOLD]s, so a fighter wearing two statuses shows each in turn.
 var _emote_beat := 0
-var _shake: Tween = null
 var _bystanders: Array[Sprite2D] = []
 var _pointer: Sprite2D
 var _bob: Tween = null
@@ -292,14 +289,14 @@ func _land(report: CombatReport) -> void:
 		if hit.amount < 0:
 			_flash(hit.target)
 			heavy = heavy or hit.crit or hit.staggered
-	if heavy:
-		_shake_camera()
 	for touched in report.touched():
 		if not touched.is_player:
 			_refresh_bar(touched)
 			if not touched.is_alive():
 				_fall(touched)
 	_refresh_emotes()
+	if heavy:
+		_shake_camera()
 
 
 ## What [param report]'s blow looks like where it lands, or null. A monster's
@@ -691,16 +688,8 @@ func _whiteout() -> void:
 	fade.tween_callback(layer.queue_free)
 
 
-## Whole units, so the pixel grid never smears.
+## The fight's own camera, which is the current one while it lasts.
 func _shake_camera() -> void:
-	if _camera == null or not Settings.screen_shake:
+	if _camera == null:
 		return
-	if _shake != null:
-		_shake.kill()
-	_shake = create_tween()
-	var steps := 6
-	for i in steps:
-		var strength := SHAKE * (1.0 - float(i) / steps)
-		var kick := Vector2(strength if i % 2 == 0 else -strength, roundf(strength * 0.5) * (1 if i % 3 == 0 else -1))
-		_shake.tween_property(_camera, "offset", kick.round(), SHAKE_TIME / steps)
-	_shake.tween_property(_camera, "offset", Vector2.ZERO, SHAKE_TIME / steps)
+	ScreenShake.kick(self)

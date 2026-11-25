@@ -47,6 +47,7 @@ script = ExtResource("quest")
 id = &"lanternfall_breach"
 title = "The Door Under the Camp"
 giver = "Maren"
+floor_number = 25
 summary = "Lanternfall dug straight down for two years looking for iron and broke into a labyrinth door instead. The kobolds came up through the hole, and the thing behind the door sent the Army home. Maren sends nobody down there under level thirty -- the Army went at twenty-six."
 objectives = Array[ExtResource("objective")]([SubResource("obj_kobolds"), SubResource("obj_giant")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_level_30")])

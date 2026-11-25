@@ -95,7 +95,7 @@ func _credit(what: String, who: String, style: StringName) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _waiting or event.is_echo():
 		return
-	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept") \
+	if MenuPage.is_confirm(event) \
 			or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_pressed.emit()

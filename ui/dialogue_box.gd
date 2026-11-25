@@ -16,6 +16,22 @@ const CHARS_PER_SECOND := 45.0
 ## size, or halved until it fits: any other fraction draws some texels wider than
 ## others. The pack's 38 px facesets fit whole, each texel a world pixel's size.
 const FACE_ROOM := 40.0
+## The icon beside each choice, by what it leads to ([method Dialogue.mark_of]).
+## The job bubbles are the ones [QuestMark] puts over the speaker's head, so the
+## red ! over a villager is the red ! beside the line that takes their job.
+## Leaving has none.
+const MARKS := {
+	DialogueChoice.Mark.TALK: preload("res://assets/ninja_adventure/Ui/Emote/emote20.png"),
+	DialogueChoice.Mark.QUEST: QuestMark.OFFER,
+	DialogueChoice.Mark.HAND_IN: QuestMark.READY,
+	DialogueChoice.Mark.TRADE: preload("res://assets/ninja_adventure/Items/Object/MoneyBag.png"),
+	DialogueChoice.Mark.FORGE: preload("res://assets/ninja_adventure/Items/Tool/Hammer.png"),
+	DialogueChoice.Mark.FIGHT: preload("res://assets/icons/items/bronze_sword.png"),
+}
+## The room every icon gets, so the text starts in one column whichever it has.
+const MARK_ROOM := Vector2(16, 16)
+## A locked choice's icon, faded as its text is greyed.
+const MARK_LOCKED := Color(1, 1, 1, 0.4)
 
 var _choices: Array[DialogueChoice] = []
 var _selected := 0
@@ -48,25 +64,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _box.visible:
 		return
 
-	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
+	if MenuPage.is_back(event):
 		get_viewport().set_input_as_handled()
 		Audio.play(&"cancel" if DialogueRunner.leave() else &"refuse")
 		return
 
 	if _menu.visible:
-		if event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
+		if MenuPage.is_up(event):
 			get_viewport().set_input_as_handled()
 			_move_selection(-1)
-		elif event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
+		elif MenuPage.is_down(event):
 			get_viewport().set_input_as_handled()
 			_move_selection(1)
-		elif event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
+		elif MenuPage.is_confirm(event):
 			get_viewport().set_input_as_handled()
 			Audio.play(&"accept")
 			DialogueRunner.choose(_selected)
 		return
 
-	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
+	if MenuPage.is_confirm(event):
 		get_viewport().set_input_as_handled()
 		# First press completes the typewriter, the next one moves on.
 		if _is_typing():
@@ -143,17 +159,26 @@ func _show_menu() -> void:
 
 	_selected = -1
 	for i in _choices.size():
-		# Cursor, text: the cursor is its own label with its room kept on every row,
+		# Cursor, icon, text: the cursor is its own label with its room kept on every row,
 		# so the menu is as wide on its longest row as off it.
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override(&"separation", 2)
 		var cursor := Label.new()
 		cursor.theme_type_variation = &"InkLabel"
 		cursor.custom_minimum_size = Vector2(8, 0)
+		cursor.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(cursor)
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = MARK_ROOM
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		icon.texture = MARKS.get(DialogueRunner.mark_of(_choices[i]))
+		if not _choices[i].is_unlocked():
+			icon.modulate = MARK_LOCKED
+		row.add_child(icon)
 		var text := Label.new()
 		text.theme_type_variation = &"InkLabel"
 		text.text = _choices[i].label()
+		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(text)
 		_list.add_child(row)
 		if _selected < 0 and _choices[i].is_unlocked():
@@ -196,7 +221,7 @@ func _paint_selection() -> void:
 		elif i == _selected:
 			color = UiPalette.GLASS_SELECTED
 		var cursor := row.get_child(0) as Label
-		for label in [cursor, row.get_child(1)]:
+		for label in [cursor, row.get_child(2)]:
 			label.add_theme_color_override(&"font_color", color)
 		cursor.text = ">" if i == _selected else ""
 

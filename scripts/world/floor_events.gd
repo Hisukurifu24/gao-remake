@@ -219,6 +219,7 @@ static func build(id: StringName) -> Quest:
 	quest.id = id
 	quest.title = "%s, Stranded" % who["name"]
 	quest.giver = who["name"]
+	quest.floor_number = number
 	quest.summary = "%s got cornered out in the field on Floor %d and can't fight their way back alone. Get them to the camp." % [
 			who["name"], number]
 	quest.needs_turn_in = false
@@ -294,6 +295,7 @@ static func ambush_dialogue(number: int) -> Dialogue:
 	pay.hide_when_locked = false
 	pay.locked_hint = "(you haven't got it)"
 	var fight := _choice("Draw your sword.", [], [])
+	fight.mark = DialogueChoice.Mark.FIGHT
 	fight.next = &"fight"
 	demand.choices = [pay, fight] as Array[DialogueChoice]
 	talk.lines.append(demand)
@@ -327,6 +329,7 @@ static func duel_dialogue(number: int) -> Dialogue:
 	take.hide_when_locked = false
 	take.locked_hint = "(you need %d col)" % bet
 	take.next = &"go"
+	take.mark = DialogueChoice.Mark.FIGHT
 	offer.choices = [take, _choice("Not today.", [], [])] as Array[DialogueChoice]
 	talk.lines.append(offer)
 	var go := _line("The window's up. Accept it, and draw.", [])

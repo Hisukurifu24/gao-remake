@@ -30,11 +30,10 @@ enum Kind {
 	## screen picks this up and opens once the conversation closes. A smith who
 	## also has things to say: Nezha's "work on my gear".
 	OPEN_FORGE,
-	## Queues Argo's door-information pitch ([method DoorIntel.conversation]) to
-	## follow this conversation: built when asked, since what she has to sell
-	## depends on where you have been. The one effect that starts a conversation,
-	## which is still the dialogue system talking to itself.
-	SELL_INTEL,
+	## Opens Argo's maps ([FloorMaps]) once the conversation closes, by
+	## [signal EventBus.maps_requested]: a list of every cleared floor, not a menu of
+	## four, since there can be ninety.
+	SELL_MAPS,
 }
 
 @export var kind: Kind = Kind.SET_FLAG
@@ -68,8 +67,8 @@ func apply() -> void:
 			EventBus.col_granted.emit(amount)
 		Kind.TAKE_COL:
 			EventBus.col_charged.emit(amount)
-		Kind.SELL_INTEL:
-			DialogueRunner.start(DoorIntel.conversation())
+		Kind.SELL_MAPS:
+			EventBus.maps_requested.emit()
 		Kind.OPEN_FORGE:
 			var smith := ShopLibrary.get_smith(id) if id != &"" else null
 			if smith != null:

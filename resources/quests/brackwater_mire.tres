@@ -47,6 +47,7 @@ script = ExtResource("quest")
 id = &"brackwater_mire"
 title = "The Fen Rising"
 giver = "Oskar"
+floor_number = 40
 summary = "Every spring the fen comes up a hand's width, and every spring Brackwater raises its stilts to match. This year it came up a forearm. The lizardmen have taken the outer causeways, and Oskar the reeve says the water is not rising on its own: something at the bottom of the labyrinth has started to breathe."
 objectives = Array[ExtResource("objective")]([SubResource("obj_lizardmen"), SubResource("obj_sovereign")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_39_cleared")])

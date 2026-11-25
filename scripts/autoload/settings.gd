@@ -17,8 +17,16 @@ extends Node
 ## menu. Giving an action a key another one has swaps the two, so no action is ever
 ## left with nothing. Everything else in the game reads actions, and whatever names
 ## a key on screen asks [method key_name].
+##
+## A pad works beside the keyboard, on buttons that never move ([constant PAD]):
+## the stick and the D-pad walk and steer the menus, A is interact and confirm, B
+## backs out, Y is Items, Select the map, Start the menu, the shoulders change tab.
+## Which of the two was used last is [member pad], and everything that names a
+## key draws that one's.
 
 signal changed
+## The player put the pad down for the keyboard, or picked it up.
+signal device_changed(pad: bool)
 
 const PATH := "user://settings.cfg"
 const SECTION := "settings"
@@ -30,6 +38,26 @@ const BINDINGS := [
 	[&"interact", "Interact"], [&"inventory", "Items"], [&"journal", "Quests"],
 	[&"map", "Map"], [&"quick_save", "Quick save"], [&"quick_load", "Back to the save"],
 ]
+## The pad's buttons, added to the actions as the game starts and never moved: no
+## pad needs a page of its own, and a fixed layout can't be left without a way
+## back. Walking is on the D-pad here and the left stick in [constant STICK]. The
+## journal has no button: the shoulders reach it from the menu. [method MenuPage.is_key]
+## gives the menus' own keys their buttons ([constant KeyHints.PAD_FOR]).
+const PAD := {
+	&"move_up": JOY_BUTTON_DPAD_UP, &"move_down": JOY_BUTTON_DPAD_DOWN,
+	&"move_left": JOY_BUTTON_DPAD_LEFT, &"move_right": JOY_BUTTON_DPAD_RIGHT,
+	&"interact": JOY_BUTTON_A, &"inventory": JOY_BUTTON_Y, &"map": JOY_BUTTON_BACK,
+	&"pause": JOY_BUTTON_START, &"ui_accept": JOY_BUTTON_A, &"ui_cancel": JOY_BUTTON_B,
+}
+## The left stick: [axis, which way] for each way to walk.
+const STICK := {
+	&"move_up": [JOY_AXIS_LEFT_Y, -1.0], &"move_down": [JOY_AXIS_LEFT_Y, 1.0],
+	&"move_left": [JOY_AXIS_LEFT_X, -1.0], &"move_right": [JOY_AXIS_LEFT_X, 1.0],
+}
+## How far a stick has to go to count as the pad being in hand, and the mouse.
+const PAD_DEADZONE := 0.5
+const MOUSE_NUDGE := 6.0
+
 ## Keys that keep the one job they have, whatever the page says.
 const FIXED_KEYS: Array[Key] = [KEY_ESCAPE, KEY_ENTER, KEY_SPACE, KEY_TAB,
 		KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]
@@ -66,9 +94,13 @@ var layout := func(key: Key) -> Key:
 ## Action -> the physical key it is on now, and what the project ships.
 var _keys := {}
 var _default_keys := {}
+## Whether the pad was the last thing used, rather than the keyboard or mouse.
+var pad := false
 
 
 func _ready() -> void:
+	_add_pad()
+	get_tree().root.window_input.connect(_on_window_input)
 	for binding: Array in BINDINGS:
 		_default_keys[binding[0]] = _shipped_key(binding[0])
 	_keys = _default_keys.duplicate()
@@ -151,14 +183,72 @@ func apply_audio() -> void:
 
 # --- the keys --------------------------------------------------------------
 
+## Puts the pad's buttons and the stick on the actions, after their keys.
+func _add_pad() -> void:
+	for action: StringName in PAD:
+		var button := InputEventJoypadButton.new()
+		button.button_index = PAD[action]
+		InputMap.action_add_event(action, button)
+	for action: StringName in STICK:
+		var stick := InputEventJoypadMotion.new()
+		stick.axis = STICK[action][0]
+		stick.axis_value = STICK[action][1]
+		InputMap.action_add_event(action, stick)
+
+
+## The pad when a button is pressed or a stick pushed, the keyboard when a key is
+## pressed or the mouse used -- heard before anything handles it, as [IdleWatch]
+## hears it.
+func _on_window_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		if (event as InputEventJoypadButton).pressed:
+			set_pad(true)
+	elif event is InputEventJoypadMotion:
+		if absf((event as InputEventJoypadMotion).axis_value) >= PAD_DEADZONE:
+			set_pad(true)
+	elif event is InputEventKey or event is InputEventMouseButton:
+		if event.is_pressed():
+			set_pad(false)
+	elif event is InputEventMouseMotion:
+		if (event as InputEventMouseMotion).relative.length() >= MOUSE_NUDGE:
+			set_pad(false)
+
+
+## Which hand is on the game: what every key line draws. Tests set it outright.
+func set_pad(on: bool) -> void:
+	if on == pad:
+		return
+	pad = on
+	device_changed.emit(pad)
+
+
+## The pad's button for [param action], or -1 if it has none.
+func pad_button(action: StringName) -> int:
+	for event in InputMap.action_get_events(action):
+		if event is InputEventJoypadButton:
+			return (event as InputEventJoypadButton).button_index
+	return -1
+
+
 ## The physical key [param action] is on now.
 func key_of(action: StringName) -> Key:
 	return _keys.get(action, KEY_NONE)
 
 
-## [param action]'s key as [KeyHints] spells it. A key stays where it is on the
-## board whatever the layout, so what it is called comes from the layout.
+## [param action]'s key as [KeyHints] spells it -- the pad's button for it, with
+## the pad in hand, where it has one. A key stays where it is on the board whatever
+## the layout, so what it is called comes from the layout.
 func key_name(action: StringName) -> String:
+	if pad:
+		var button := KeyHints.pad_name(pad_button(action))
+		if not button.is_empty():
+			return button
+	return keyboard_name(action)
+
+
+## [param action]'s key on the keyboard, whichever hand is on the game: what the
+## Keys page shows.
+func keyboard_name(action: StringName) -> String:
 	return label_of(key_of(action))
 
 

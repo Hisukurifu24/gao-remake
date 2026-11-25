@@ -52,6 +52,10 @@ var _awaiting := false
 ## is not answering before the loop is listening.
 var _pending: CombatAction = null
 var _rng := RandomNumberGenerator.new()
+## What falls when a fight is won. Dice of its own, so tuning a drop rate never
+## moves a measured win rate: the fight's rolls are the same whatever the loot
+## table says.
+var _loot_rng := RandomNumberGenerator.new()
 ## A first-strike duel still being fought as one ([member Encounter.first_strike]),
 ## and the HP each side yields at: half of what it came in with.
 var _duel := false
@@ -108,6 +112,7 @@ func can_flee() -> bool:
 ## so the same fight plays out the same way twice.
 func set_seed(value: int) -> void:
 	_rng.seed = value
+	_loot_rng.seed = hash([value, &"loot"])
 
 
 # --- running a fight -------------------------------------------------------
@@ -635,14 +640,19 @@ func _end(result: CombatResult) -> void:
 		for enemy in _enemies:
 			result.xp += enemy.xp_reward
 			result.col += enemy.col_reward
-			if not enemy.loot.is_empty() and _rng.randf() < enemy.loot_chance:
-				result.loot.append(enemy.loot[_rng.randi() % enemy.loot.size()])
+			if not enemy.loot.is_empty() and _loot_rng.randf() < enemy.loot_chance:
+				result.loot.append(enemy.loot[_loot_rng.randi() % enemy.loot.size()])
 		if result.xp > 0:
 			GameState.grant_xp(result.xp)
 		if result.col > 0:
 			EventBus.col_granted.emit(result.col)
-		for item_id in result.loot:
-			EventBus.item_granted.emit(item_id, 1)
+		# A monster on the map spills its drops on the ground for the player to pick
+		# up ([LootDrop]), and whoever started the fight puts them down. Everything
+		# else goes straight into the bag.
+		result.dropped = _encounter.loot_on_ground and not result.loot.is_empty()
+		if not result.dropped:
+			for item_id in result.loot:
+				EventBus.item_granted.emit(item_id, 1)
 
 	_actor = null
 	_awaiting = false

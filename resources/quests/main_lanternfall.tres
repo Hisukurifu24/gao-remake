@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Quest" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_before"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_main_ashlow_done"
+
+[sub_resource type="Resource" id="obj_climb"]
+script = ExtResource("objective")
+id = &"climb"
+kind = 3
+number = 24
+required = 14
+
+[sub_resource type="Resource" id="obj_milestone"]
+script = ExtResource("objective")
+id = &"milestone"
+kind = 3
+number = 25
+description = "Clear Floor 25, Lanternfall"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 600
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 400
+
+[sub_resource type="Resource" id="reward_item"]
+script = ExtResource("effect")
+kind = 3
+id = &"health_potion"
+amount = 4
+
+[resource]
+script = ExtResource("quest")
+id = &"main_lanternfall"
+title = "Lanterns Underground"
+summary = "Past Ashlow the castle goes underground. The clearers' next camp is Lanternfall, a mining town on the twenty-fifth floor where the lamps never go out -- and where the last raid that went down its galleries never came back up."
+objectives = Array[ExtResource("objective")]([SubResource("obj_climb"), SubResource("obj_milestone")])
+main = true
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_before")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_item")])
+needs_turn_in = false

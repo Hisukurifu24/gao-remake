@@ -30,4 +30,4 @@ xp_reward = 13
 xp_growth = 4.8
 skills = Array[ExtResource("skill")]([ExtResource("guard_break")])
 loot = Array[StringName]([&"lizard_scale"])
-loot_chance = 0.3
+loot_chance = 0.65

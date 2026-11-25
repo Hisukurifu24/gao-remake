@@ -169,9 +169,10 @@ func hints() -> Array:
 				said.append(["Space", "equip"])
 			elif stack != null and stack.item.is_consumable() and stack.item.usable_in_field:
 				said.append(["Space", "use"])
-			if stack != null and stack.item.kind != Item.Kind.KEY and not menu.call(&"is_tab_key", KEY_X):
+			if stack != null and stack.item.kind != Item.Kind.KEY \
+					and (Settings.pad or not menu.call(&"is_tab_key", KEY_X)):
 				said.append(["X", "drop"])
-	if not menu.call(&"is_tab_key", KEY_R):
+	if Settings.pad or not menu.call(&"is_tab_key", KEY_R):
 		said.append(["R", "sort"])
 	return said
 

@@ -103,6 +103,7 @@ func interact(by: Node) -> void:
 		Trap.ALARM:
 			_say(found, "The lid clicks. An alarm shrieks through the floor, and something answers it.")
 			Audio.play(&"alarm")
+			ScreenShake.kick(self)
 			_sound_alarm(by as Node2D)
 		Trap.TELEPORT:
 			_say(found, "The lid clicks. The floor flares white under your feet --")
@@ -236,7 +237,7 @@ func _teleport(by: Node2D) -> void:
 		by.global_position = (get_parent() as Node2D).to_global(trap_target)
 		var camera := by.get_node_or_null("Camera2D") as Camera2D
 		if camera:
-			camera.reset_smoothing())
+			camera.reset_smoothing(), SceneRouter.LIGHT_TIME, SceneRouter.Style.LIGHT)
 	_say("You are somewhere else, deeper in, and it is dark.")
 
 

@@ -36,6 +36,9 @@ enum Opening {
 ## either way: the duel is off, and the fight goes on to the end. Null for an
 ## honest duel.
 @export var betrayal: Skill
+## What it drops is left on the ground ([member CombatResult.dropped]) for the
+## caller to put down, not put in the bag. A [Monster] on the map asks for it.
+@export var loot_on_ground := false
 
 @export_group("Presentation")
 ## Renames the first enemy. Generated bosses get their name from

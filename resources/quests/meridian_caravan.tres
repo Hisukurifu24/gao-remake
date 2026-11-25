@@ -47,6 +47,7 @@ script = ExtResource("quest")
 id = &"meridian_caravan"
 title = "The Last Caravan"
 giver = "Yusra"
+floor_number = 50
 summary = "Meridian's last caravan has been packed for three seasons, and three seasons running the wind has come up out of the dunes the morning it was to leave and buried the road. Yusra wants boar hide for new water skins -- and the wind at the bottom of the Undercity put out for good."
 objectives = Array[ExtResource("objective")]([SubResource("obj_hides"), SubResource("obj_wind")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_49_cleared")])

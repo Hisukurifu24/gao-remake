@@ -194,9 +194,9 @@ func _show_page(next: Page) -> void:
 	_window.offset_bottom = _window.offset_top + 1.0
 
 
-## The key the pages confirm on, as the keycap shows it.
-func _confirm_key() -> String:
-	return Settings.key_name(&"interact")
+## The action the pages confirm on: [KeyHints] draws whatever key or button it is on.
+func _confirm_key() -> StringName:
+	return &"interact"
 
 
 ## Del and X, less either a player has moved one of the keys this page reads first
@@ -314,7 +314,7 @@ func _paint_detail() -> void:
 		Page.LOAD:
 			var n := _cards.index + 1
 			if _confirming == _cards.index:
-				text = "Press Del again to delete slot %d for good." % n
+				text = "Press %s again to delete slot %d for good." % [KeyHints.word("Del"), n]
 			elif not SaveGame.exists(n):
 				text = "An empty slot. Start a new game to fill it."
 			else:
@@ -322,7 +322,7 @@ func _paint_detail() -> void:
 		Page.NEW_SLOT:
 			var n := _cards.index + 1
 			if _confirming == _cards.index:
-				text = "Press %s again: slot %d's save will be overwritten." % [_confirm_key(), n]
+				text = "Press %s again: slot %d's save will be overwritten." % [KeyHints.word(_confirm_key()), n]
 			elif SaveGame.exists(n):
 				text = "This slot has a save in it."
 			else:
@@ -500,7 +500,7 @@ func _input(event: InputEvent) -> void:
 		_key_held_over = false
 	elif key != null and key.echo and _key_held_over:
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause"):
+	elif MenuPage.is_back(event):
 		get_viewport().set_input_as_handled()
 		_back()
 
@@ -512,14 +512,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Coming back from the game, the title is up before the fade has finished.
 	if SceneRouter.is_busy():
 		return
-	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause"):
+	if MenuPage.is_back(event):
 		_back()
 		return
-	var up := event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up")
-	var down := event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down")
-	var left := event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left")
-	var right := event.is_action_pressed(&"move_right") or event.is_action_pressed(&"ui_right")
-	var confirm := event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept")
+	var up := MenuPage.is_up(event)
+	var down := MenuPage.is_down(event)
+	var left := MenuPage.is_left(event)
+	var right := MenuPage.is_right(event)
+	var confirm := MenuPage.is_confirm(event)
 	match _page:
 		Page.MAIN, Page.SETTINGS:
 			var menu := list()
@@ -541,14 +541,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_cards.move(-1 if up else 1)
 			elif confirm:
 				_cards.choose()
-			elif _is_key(event, KEY_DELETE) or _is_key(event, KEY_X):
+			elif MenuPage.is_key(event, KEY_DELETE) or MenuPage.is_key(event, KEY_X):
 				delete_selected()
-
-
-func _is_key(event: InputEvent, key: Key) -> bool:
-	var pressed := event as InputEventKey
-	return pressed != null and pressed.pressed and not pressed.echo \
-			and pressed.physical_keycode == key
 
 
 # --- building --------------------------------------------------------------

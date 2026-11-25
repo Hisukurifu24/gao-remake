@@ -79,7 +79,7 @@ func _key_rows() -> Array[Dictionary]:
 		if i == _waiting:
 			rows.append({"text": binding[1], "note": "press a key"})
 		else:
-			rows.append({"text": binding[1], "cap": Settings.key_name(binding[0])})
+			rows.append({"text": binding[1], "cap": Settings.keyboard_name(binding[0])})
 	rows.append({"text": "Reset keys", "enabled": not Settings.keys_are_default()})
 	rows.append({"text": "Back"})
 	return rows
@@ -96,10 +96,10 @@ func describe(at: int) -> String:
 		1: return "The window's size: each pixel of the game drawn this many times." \
 				if not Settings.fullscreen else "Fullscreen fills the screen."
 		2: return "How fast conversations write themselves out."
-		3: return "Whether a critical hit or a stagger shakes the camera."
+		3: return "Whether heavy blows and falling walls shake the camera."
 		4: return "How loud the music plays."
 		5: return "How loud everything else is: blows, chests, menus, fanfares."
-		6: return "Which key does what."
+		6: return "Which key does what. A pad's buttons stay as they are."
 	return "Settings are saved as you change them."
 
 
@@ -114,7 +114,7 @@ func _describe_key(at: int) -> String:
 
 ## The key line for the page, in [KeyHints]' form, on a screen that confirms on
 ## [param confirm].
-func hints(confirm: String) -> Array:
+func hints(confirm: Variant) -> Array:
 	if is_waiting():
 		return [["Esc", "leave it"]]
 	if _on_keys:
@@ -217,6 +217,13 @@ func _on_key_chosen(at: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	if _waiting < 0:
+		return
+	# The keys page moves keyboard keys only: any button on the pad leaves the row
+	# as it was, as Esc does, so a player on the pad is never stuck waiting.
+	if event is InputEventJoypadButton and event.is_pressed():
+		get_viewport().set_input_as_handled()
+		Audio.play(&"cancel")
+		_finish("")
 		return
 	var pressed := event as InputEventKey
 	if pressed == null or not pressed.pressed or pressed.echo:

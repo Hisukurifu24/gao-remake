@@ -32,5 +32,5 @@ xp_reward = 7
 xp_growth = 3.6
 skills = Array[ExtResource("skill")]([ExtResource("venom_bite")])
 loot = Array[StringName]([&"nepent_ovule"])
-loot_chance = 0.5
+loot_chance = 0.75
 strike_fx = ExtResource("strike_fx_res")

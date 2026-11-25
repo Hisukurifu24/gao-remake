@@ -21,10 +21,10 @@ A 2D top-down RPG built in **Godot 4.7**, set in a *Sword Art Online*–inspired
 | **M3** — Inventory & items | ✅ | Stacking bag, equipment, consumables in and out of battle |
 | **M4** — Turn-based combat | ✅ | Turn loop, skills, statuses, stagger, AI, measured balance |
 | **M5** — Quests & progression | ✅ | `QuestLog`, four objective kinds, turn-in, journal and tracker |
-| **M6** — World depth | ◐ | The 100-floor spine, wall autotiling, and authored Floors 10 and 25 are in; seven milestone floors are not |
-| **M7** — Save/load, polish, audio | ⬜ | |
+| **M6** — World depth | ◐ | The 100-floor spine, floor variety (shapes, modifiers, events, landmarks, room shapes, camps and villages), all nine milestone floors; a party of two is not in |
+| **M7** — Save/load, polish, audio | ✅ | Three slots and autosave, three modes, title and tabbed menu, settings and keys, music and sound, shake, transitions, a pad, quest bubbles and choice icons |
 
-Art is programmer-generated placeholder throughout — deliberately, until the systems settle. See [`plan.md`](plan.md) for the full roadmap, including what was deferred and why.
+Art and sound are the Ninja Adventure pack (CC0), the UI frames Kenney's (CC0), the font Exo 2 (OFL). See [`plan.md`](plan.md) for the full roadmap, including what was deferred and why.
 
 ---
 
@@ -43,18 +43,20 @@ There is no build step — Godot imports assets and runs scenes directly. `.godo
 
 ### Controls
 
-| | |
-|---|---|
-| **WASD** / arrows | Move |
-| **E** | Interact — talk, open chests, take exits, start a boss fight |
-| **E** / arrows | Advance dialogue, pick a choice |
-| **I** / Tab | Open and close the bag |
-| **E** / **Q** / **R** | In the bag: use or equip, drop, sort |
-| Mouse | In the bag: hover to inspect, right-click or double-click to use or equip, drag to move, equip, unequip or discard |
-| **J** | Open the quest journal |
-| **E** | In the journal: track the selected quest |
+| | Keyboard | Pad |
+|---|---|---|
+| Move | **WASD** / arrows | left stick / D-pad |
+| Interact — talk, open chests, take exits, challenge a boss | **E** / Space / Enter | **A** |
+| Advance dialogue, pick a choice, confirm | **E** / Space / Enter, arrows | **A**, D-pad / stick |
+| Back out, walk off a conversation | **Esc** | **B** |
+| The game menu (Status) | **Esc** | **Start** |
+| Items / Quests / Map | **I** or Tab / **J** / **M** | **Y** / — / **Select** |
+| Change tab in the menu | **Q** / **E** | **LB** / **RB** |
+| In the bag: drop, sort | **X**, **R** | **X**, **R3** |
+| Save, back to the save | **F5**, **F9** | the menu's System tab |
+| Mouse | hover, click and drag in the menus; drag stacks in the bag | |
 
-Settings → Keys moves any of these but Esc, Enter, Space, Tab and the arrows, which always do what they do here.
+Settings → Keys moves any key but Esc, Enter, Space, Tab and the arrows, which always do what they do here. The pad's buttons don't move. Every key line on screen draws whichever was used last.
 
 ---
 

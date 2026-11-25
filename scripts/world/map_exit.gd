@@ -33,4 +33,4 @@ func _travel() -> void:
 	if target_map.is_empty():
 		push_warning("MapExit '%s' has no target_map." % name)
 		return
-	SceneRouter.change_map(target_map, target_spawn)
+	SceneRouter.change_map(target_map, target_spawn, SceneRouter.WIPE_TIME, SceneRouter.Style.WIPE)

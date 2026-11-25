@@ -38,6 +38,7 @@ script = ExtResource("quest")
 id = &"vigil_regent"
 title = "Last Words"
 giver = "Vesna"
+floor_number = 90
 summary = "Every inscription in the Garnet Court says the palace is kept, and none of them says for whom. Kurenai the Crimson Regent keeps it, in the Keep at the middle of everything. Vesna keeps the front line's record, and she wants the Regent's last words in it: beat it, and come back and tell her what it said."
 objectives = Array[ExtResource("objective")]([SubResource("obj_regent")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_89_cleared")])

@@ -39,6 +39,7 @@ script = ExtResource("quest")
 id = &"vigil_garnet_guard"
 title = "The Garnet Guard"
 giver = "Maelis"
+floor_number = 90
 summary = "The Garnet Hall, on the Garnet Court's west side, is held by four stone sentinels with garnets for hearts, and every relief the Vigil sends to the inner wards goes the long way round the Court to keep clear of them. Maelis wants all four broken."
 objectives = Array[ExtResource("objective")]([SubResource("obj_sentinels")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_89_cleared")])

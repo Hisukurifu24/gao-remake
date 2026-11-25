@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Quest" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_before"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_main_lanternfall_done"
+
+[sub_resource type="Resource" id="obj_climb"]
+script = ExtResource("objective")
+id = &"climb"
+kind = 3
+number = 39
+required = 14
+
+[sub_resource type="Resource" id="obj_milestone"]
+script = ExtResource("objective")
+id = &"milestone"
+kind = 3
+number = 40
+description = "Clear Floor 40, Brackwater"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 900
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 600
+
+[sub_resource type="Resource" id="reward_item"]
+script = ExtResource("effect")
+kind = 3
+id = &"health_potion"
+amount = 5
+
+[resource]
+script = ExtResource("quest")
+id = &"main_brackwater"
+title = "Into the Fen"
+summary = "The tunnels give out onto a swamp. Brackwater, a stilt village on the one dry island of the fortieth floor, is where the front line is drying its boots. The fen between here and there rises at night."
+objectives = Array[ExtResource("objective")]([SubResource("obj_climb"), SubResource("obj_milestone")])
+main = true
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_before")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_item")])
+needs_turn_in = false

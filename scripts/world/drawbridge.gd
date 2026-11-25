@@ -62,8 +62,10 @@ func lower(unroll: bool) -> void:
 	for row in rows:
 		_open(row)
 		Audio.play(&"stone")
+		ScreenShake.kick(self, ScreenShake.LIGHT)
 		await get_tree().create_timer(step).timeout
 	Audio.play(&"unseal")
+	ScreenShake.kick(self, ScreenShake.HEAVY)
 
 
 ## The span's cells in rows across the way it unrolls, the winch's end first.

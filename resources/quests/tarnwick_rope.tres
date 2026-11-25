@@ -47,6 +47,7 @@ script = ExtResource("quest")
 id = &"tarnwick_rope"
 title = "The Rope Team"
 giver = "Brynja"
+floor_number = 60
 summary = "Haldor's rope team went up to the saddle to re-set the fixed lines over the Icefall, and the wolves came up the benches behind them. That was nine days ago. Brynja wants somebody to climb all four benches, find them, and thin the wolves enough that Haldor will bring his team down past them."
 objectives = Array[ExtResource("objective")]([SubResource("obj_team"), SubResource("obj_wolves")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_59_cleared")])

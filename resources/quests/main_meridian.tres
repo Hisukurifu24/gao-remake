@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Quest" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_before"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_main_brackwater_done"
+
+[sub_resource type="Resource" id="obj_climb"]
+script = ExtResource("objective")
+id = &"climb"
+kind = 3
+number = 49
+required = 9
+
+[sub_resource type="Resource" id="obj_milestone"]
+script = ExtResource("objective")
+id = &"milestone"
+kind = 3
+number = 50
+description = "Clear Floor 50, Meridian"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 1100
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 750
+
+[sub_resource type="Resource" id="reward_item"]
+script = ExtResource("effect")
+kind = 3
+id = &"royal_elixir"
+amount = 1
+
+[resource]
+script = ExtResource("quest")
+id = &"main_meridian"
+title = "Halfway Up"
+summary = "Fifty floors. Halfway. Meridian, the one city on the castle, is cut into the desert's mesas there -- and everybody who has made it this far says the same thing about it: you do not know how much you missed a street until you see one."
+objectives = Array[ExtResource("objective")]([SubResource("obj_climb"), SubResource("obj_milestone")])
+main = true
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_before")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_item")])
+needs_turn_in = false

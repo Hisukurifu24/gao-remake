@@ -18,6 +18,7 @@ extends Node
 ##     "$GODOT" --path . res://tools/screenshot.tscn -- --title     # the title screen and its pages
 ##     "$GODOT" --path . res://tools/screenshot.tscn -- --menu      # the game menu's tabs
 ##     "$GODOT" --path . res://tools/screenshot.tscn -- --idle      # marathon's idle logout
+##     "$GODOT" --path . res://tools/screenshot.tscn -- --talk      # quest bubbles over heads, choice icons
 ##
 ## Dev aid for checking how a change actually looks without sitting through the
 ## game. Needs a real window, so it can't run with --headless.
@@ -178,6 +179,16 @@ func _ready() -> void:
 		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
 		get_tree().quit()
 		return
+	if "--talk" in OS.get_cmdline_user_args():
+		await _capture_talk(main)
+		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
+		get_tree().quit()
+		return
+	if "--polish" in OS.get_cmdline_user_args():
+		await _capture_polish(main)
+		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
+		get_tree().quit()
+		return
 	if "--world" in OS.get_cmdline_user_args():
 		await _capture_world(main)
 		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
@@ -309,7 +320,7 @@ func _choice_index(prefix: String) -> int:
 func _capture_inventory(main: Node) -> void:
 	Inventory.add_id(&"small_potion", 4)
 	for id in [&"health_potion", &"antidote", &"whetstone", &"boar_hide",
-			&"wolf_fang", &"nepent_ovule", &"map_floor_2", &"anneal_blade",
+			&"wolf_fang", &"nepent_ovule", &"raid_tag", &"anneal_blade",
 			&"blackwyrm_coat", &"swift_charm", &"bronze_sword"]:
 		Inventory.add_id(id, 1)
 	Inventory.equip(ItemLibrary.get_item(&"anneal_blade"))
@@ -1358,7 +1369,7 @@ func _capture_shops(main: Node) -> void:
 
 
 ## The rest of M5.6's sinks: Nezha's forge on a worn blade (and a failure), Argo's
-## door pitch, a door she sold on its floor's map, and a peddler by a safe zone's
+## map stall, a floor she sold charted on its map, and a peddler by a safe zone's
 ## fire with their pack open.
 func _capture_forge(main: Node) -> void:
 	for floor_number in range(1, 91):
@@ -1389,24 +1400,22 @@ func _capture_forge(main: Node) -> void:
 	forge.call(&"close")
 	await _frames(2)
 
-	# Argo's pitch: floors 2 to 30 stood on, none of their doors found.
-	DialogueRunner.start(DoorIntel.conversation())
-	await _typed(main)
-	while DialogueRunner.is_running() and not DialogueRunner.is_choosing():
-		DialogueRunner.advance()
-		await _typed(main)
-	await _capture("04v_argo_doors")
-	DialogueRunner.choose(0)
-	await _typed(main)
-	await _capture("04v_argo_sold")
-	while DialogueRunner.is_running():
-		DialogueRunner.advance()
-		await _frames(2)
+	# Argo's map stall: every cleared floor, floor 30's map bought.
 	var sold := 30
+	var stall := main.get_node("GateMenu")
+	stall.call(&"open_maps")
+	await _wait(0.2)
+	await _capture("04v_argo_maps")
+	stall.call(&"_select", FloorMaps.offers().find(sold))
+	stall.set(&"_deaf_until", 0.0)
+	stall.call(&"buy")
+	await _capture("04v_argo_sold")
+	stall.call(&"close")
+	await _frames(2)
 	SceneRouter.enter_floor(sold, &"gate")
 	await _arrived(sold)
 	await _wait(0.3)
-	await _capture_map(main, "04v_argo_door_on_map")
+	await _capture_map(main, "04v_argo_map_on_floor")
 
 	# The first floor with a peddler by its fire.
 	for floor_number in range(2, 31):
@@ -2182,3 +2191,114 @@ func _capture(shot_name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
 	image.save_png("%s/%s.png" % [SHOTS, shot_name])
+
+
+## M7's polish, slowed down to be seen: the wipe closing over the town and opening
+## on the floor above it, the floor's card, the teleport's light taking the player
+## and letting them go, and the key lines with a pad in hand.
+func _capture_polish(main: Node) -> void:
+	GameState.clear_floor(1)
+	GameState.clear_floor(2)
+	GameState.visit_floor(3)
+	var slow := 1.6
+	var town := SceneRouter.current_map()
+	(town.get_node("Player") as Player).facing = Vector2.UP
+	var town_id := town.get_instance_id()
+	SceneRouter.enter_floor(3, &"default", slow, 1, SceneRouter.Style.WIPE)
+	await _wait(slow * 0.55)
+	await _capture("10a_wipe_closing")
+	await _until(func() -> bool:
+		var map := SceneRouter.current_map()
+		return map != null and map.get_instance_id() != town_id, 10.0)
+	await _wait(slow * 0.45)
+	await _capture("10b_wipe_opening")
+	await _arrived(3)
+	await _wait(1.0)
+	await _capture("10c_floor_card")
+	SceneRouter.enter_floor(1, &"gate", slow, 1, SceneRouter.Style.LIGHT)
+	await _wait(slow * 0.6)
+	await _capture("10d_light_taking")
+	await _until(func() -> bool:
+		var map := SceneRouter.current_map() as GameMap
+		return map != null and map.floor_number == 1, 10.0)
+	await _wait(slow * 0.35)
+	await _capture("10e_light_letting_go")
+	var map := await _arrived(1)
+
+	Settings.set_pad(true)
+	var player := map.get_node("Player") as Player
+	var argo := map.get_node("Argo") as Node2D
+	player.global_position = argo.global_position + Vector2(0, 20)
+	player.facing = Vector2.UP
+	await _wait(0.3)
+	await _capture("10f_pad_prompt")
+	var menu := main.get_node("GameMenu")
+	menu.call(&"open", 1)
+	await _wait(0.3)
+	await _capture("10g_pad_items")
+	menu.call(&"open", 4)
+	menu.call(&"show_tab", 4)
+	await _wait(0.3)
+	await _capture("10h_pad_system")
+	menu.call(&"close")
+	main.get_node("GateMenu").call(&"open", 1)
+	await _wait(0.3)
+	await _capture("10i_pad_gate")
+	main.get_node("GateMenu").call(&"close")
+	Settings.set_pad(false)
+	await _frames(2)
+
+
+## What a speaker has for you and where a choice leads: Argo's red ! over her
+## head, her menu with a job, a sale and talk marked apart, the dark ? while the
+## errand is underway and the red ? once it is done, her report marked to hand in,
+## Nezha's forge, and an ambush's toll against its fight.
+func _capture_talk(main: Node) -> void:
+	var town := SceneRouter.current_map()
+	var player: Node2D = town.get_node("Player")
+	var argo: Node2D = town.get_node("Argo")
+	var nezha: Node2D = town.get_node("Nezha")
+	GameState.set_flag(&"met_argo")
+	player.global_position = argo.global_position + Vector2(-28, 22)
+	player.set(&"facing", Vector2.UP)
+	await _frames(30)
+	await _capture("11a_mark_offer")
+	await _talk_to_menu(main, argo)
+	await _capture("11b_choices_offer")
+	DialogueRunner.cancel()
+	QuestLog.start(&"argo_first_errand")
+	await _frames(30)
+	await _capture("11c_mark_underway")
+	for _i in 3:
+		EventBus.enemy_defeated.emit(&"frenzy_boar")
+	EventBus.dialogue_finished.emit(&"nezha")
+	await _frames(30)
+	await _capture("11d_mark_ready")
+	await _talk_to_menu(main, argo)
+	await _capture("11e_choices_hand_in")
+	DialogueRunner.cancel()
+	await _talk_to_menu(main, nezha)
+	await _capture("11f_choices_forge")
+	DialogueRunner.cancel()
+	await _frames(4)
+	DialogueRunner.start(FloorEvents.ambush_dialogue(5))
+	await _advance_to_menu(main)
+	await _capture("11g_choices_ambush")
+	DialogueRunner.cancel()
+	await _frames(4)
+
+
+func _talk_to_menu(main: Node, npc: Node2D) -> void:
+	await _frames(4)
+	npc.call(&"interact", SceneRouter.current_map().get_node("Player"))
+	await _advance_to_menu(main)
+
+
+func _advance_to_menu(main: Node) -> void:
+	await _typed(main)
+	for _i in 20:
+		if DialogueRunner.is_choosing() or not DialogueRunner.is_running():
+			break
+		DialogueRunner.advance()
+		await _typed(main)
+	await _frames(4)

@@ -183,6 +183,8 @@ func _engage(opening: Encounter.Opening) -> void:
 	encounter.is_boss = boss
 	# Its own name, which is its kind's unless it is someone -- a warden.
 	encounter.display_name = display_name
+	# What it carries spills where it falls, for you to pick up.
+	encounter.loot_on_ground = true
 	_stage(encounter)
 	var result: CombatResult = await CombatManager.start(encounter)
 	_fighting = false
@@ -192,6 +194,14 @@ func _engage(opening: Encounter.Opening) -> void:
 	if result.victory:
 		if defeat_flag != &"":
 			GameState.set_flag(defeat_flag)
+		var map := get_parent() as GameMap
+		if result.dropped:
+			if map != null:
+				map.drop_loot(result.loot, position)
+			else:
+				# Nowhere to drop it (a test's bare monster): the bag, as before.
+				for item_id in result.loot:
+					EventBus.item_granted.emit(item_id, 1)
 		queue_free()
 		return
 	if not result.fled:

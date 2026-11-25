@@ -39,6 +39,7 @@ script = ExtResource("quest")
 id = &"halcyon_bridge"
 title = "The Long Way Round"
 giver = "Wren"
+floor_number = 80
 summary = "The Skybridge from Halcyon to the Landing is drawn up on the far side, and its winch takes two to turn. Wren's brother Bram went the long way round the islands to work it a fortnight ago and has not come back. Go round after him, find him at the winch, and come home the short way."
 objectives = Array[ExtResource("objective")]([SubResource("obj_winch")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_79_cleared")])

@@ -32,5 +32,5 @@ xp_reward = 9
 xp_growth = 4.0
 skills = Array[ExtResource("skill")]([ExtResource("gore")])
 loot = Array[StringName]([&"boar_hide"])
-loot_chance = 0.35
+loot_chance = 0.65
 strike_fx = ExtResource("strike_fx_res")

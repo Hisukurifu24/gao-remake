@@ -223,6 +223,11 @@ func _run() -> void:
 	var floor_two := world_root.get_child(0)
 	_check(floor_two.get(&"map_id") == &"floor_2", "the cleared gate ascends to floor 2")
 	_check(GameState.current_floor == 2, "GameState follows the ascent")
+	var card := str(main.get_node("Hud").call(&"headline"))
+	_check(card.begins_with("Floor 2\n") and floor_two.get(&"region") in card,
+			"and the castle names the floor you arrive on, and where it is (%s)" % card.c_escape())
+	_check(not SceneRouter.get_node("TransitionLayer/Fade").visible,
+			"and the wipe up the stairs has opened the screen all the way")
 	_check(floor_two.get_node_or_null("BossGate") != null, "a generated floor has a boss gate")
 	_check(floor_two.get_node_or_null("StairsDown") != null, "a generated floor has stairs down")
 
@@ -242,6 +247,7 @@ func _run() -> void:
 	await _test_traps(floor_two, floor_two_player as Player)
 	await _test_roaming(floor_two, floor_two_player as Player)
 	await _test_fallen_purse(main, floor_two as GameMap, floor_two_player as Player)
+	await _test_loot_drop(floor_two as GameMap, floor_two_player as Player)
 	await _test_teleport(main, world_root)
 	await _test_puzzles(world_root)
 	await _test_village(world_root)
@@ -1016,7 +1022,7 @@ func _test_modifiers(main: Node, world_root: Node2D) -> void:
 	await _until_unlocked()
 	var map := world_root.get_child(0) as GameMap
 	var player := map.get_node("Player") as Player
-	_check(hud.call(&"headline") == "Rainstorm" and "Rainstorm" in map.region,
+	_check("Rainstorm" in str(hud.call(&"headline")) and "Rainstorm" in map.region,
 			"arriving on a storm floor puts its name up over the map, and on the map screen")
 	var storm := map.get_node_or_null("Weather") as Weather
 	_check(storm != null and storm.kind == &"rain" and storm.is_processing()
@@ -1058,7 +1064,7 @@ func _test_modifiers(main: Node, world_root: Node2D) -> void:
 	for child in map.get_children():
 		if child is Monster and String(child.name).begins_with("Swarm"):
 			swarm += 1
-	_check(hud.call(&"headline") == "Infested" and swarm == FloorTuning.infested_count(2)
+	_check("Infested" in str(hud.call(&"headline")) and swarm == FloorTuning.infested_count(2)
 			and map.get_node_or_null("Weather") == null,
 			"an infested floor says so too, and carries half as many monsters again (%d more)" % swarm)
 
@@ -1731,6 +1737,68 @@ func _test_fallen_purse(main: Node, map: GameMap, player: Player) -> void:
 	GameState.heal_to_full()
 	# The box just closed, and interaction stays deaf for a beat after one does.
 	await get_tree().create_timer(Player.INTERACT_GRACE + 0.1).timeout
+
+
+## A beaten monster's drop falls on the ground, not into the bag, and goes in
+## when you walk over it -- unless the bag is full, when it waits.
+func _test_loot_drop(map: GameMap, player: Player) -> void:
+	for child in map.get_children():
+		if child is Monster:
+			child.queue_free()
+	await _physics(2)
+	var attack := GameState.attack
+	GameState.attack = 400
+	GameState.heal_to_full()
+	var carrier := _spawn_monster(map, player.global_position + Vector2(20, 0))
+	carrier.enemy = carrier.enemy.duplicate()
+	carrier.enemy.loot_chance = 1.0
+	var item_id: StringName = carrier.enemy.loot[0]
+	var held := Inventory.count(item_id)
+	# Earlier fights on this floor may have left theirs lying about: sweep them
+	# up, so none drifts into the bag and muddies the count.
+	for child in map.get_children():
+		if child is LootDrop:
+			child.queue_free()
+	carrier._engage(Encounter.Opening.PARTY_FIRST)
+	await _auto_battle()
+	GameState.attack = attack
+	# Well out of its reach, or it drifts to you before anything can look at it.
+	var stood := player.global_position
+	player.global_position = stood + Vector2(0, 400)
+	await _close_dialogue()
+	_check(Inventory.count(item_id) == held, "a beaten monster's drop doesn't go straight in the bag")
+	var drops: Array[LootDrop] = []
+	for child in map.get_children():
+		if child is LootDrop and not child.is_queued_for_deletion():
+			drops.append(child)
+	_check(drops.size() == 1 and drops[0].item_id == item_id,
+			"it lies on the ground where the monster fell (%d)" % drops.size())
+	if drops.size() != 1:
+		return
+	var drop := drops[0]
+	for _i in 300:
+		if drop.landed:
+			break
+		await _idle()
+	_check(drop.landed and map.can_stand_at(drop.position), "landing on open ground")
+
+	# A full bag leaves it there.
+	var bag := Inventory.to_save()
+	# Nothing in it the drop could stack onto.
+	Inventory.clear()
+	while not Inventory.is_full():
+		Inventory.add_id(&"leather_coat", 1)
+	_check(not drop.pick_up() and is_instance_valid(drop) and not drop.is_queued_for_deletion(),
+			"with the bag full it stays on the ground")
+	Inventory.from_save(bag)
+
+	player.global_position = map.to_global(drop.position) + Vector2(12, 0)
+	for _i in 300:
+		if not is_instance_valid(drop) or drop.is_queued_for_deletion():
+			break
+		await _idle()
+	_check(Inventory.count(item_id) == held + 1, "walking up to it picks it up (%d, had %d)" % [Inventory.count(item_id), held])
+	player.global_position = stood
 
 
 func _spawn_monster(map: Node2D, at: Vector2) -> Monster:

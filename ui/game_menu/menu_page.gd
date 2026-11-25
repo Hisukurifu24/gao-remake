@@ -50,20 +50,68 @@ func hints_only() -> bool:
 	return false
 
 
+## A stick held over sends a stream of motion, every one of it past the deadzone:
+## read as presses, the cursor would run off the end of the list. So a stick is one
+## step a push, counted where it crosses [constant STICK_PUSH] and not again until
+## it comes back under [constant STICK_REST]. Every screen asks these four, never
+## the actions, so the rule holds everywhere at once.
+const STICK_PUSH := 0.5
+const STICK_REST := 0.3
+
+## Which way each axis of the left stick is pushed now: -1, 0 or 1.
+static var _stick := {}
+## The motion [method _stick_step] last read, and the step it found, so the four
+## questions asked of one event get one answer.
+static var _stick_event: InputEvent = null
+static var _stick_found := Vector2i.ZERO
+
+
 static func is_up(event: InputEvent) -> bool:
-	return event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up")
+	return _way(event, &"move_up", &"ui_up", Vector2i.UP)
 
 
 static func is_down(event: InputEvent) -> bool:
-	return event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down")
+	return _way(event, &"move_down", &"ui_down", Vector2i.DOWN)
 
 
 static func is_left(event: InputEvent) -> bool:
-	return event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left")
+	return _way(event, &"move_left", &"ui_left", Vector2i.LEFT)
 
 
 static func is_right(event: InputEvent) -> bool:
-	return event.is_action_pressed(&"move_right") or event.is_action_pressed(&"ui_right")
+	return _way(event, &"move_right", &"ui_right", Vector2i.RIGHT)
+
+
+## Esc, or the pad's B -- and Start, which opens the menu and so closes it.
+static func is_back(event: InputEvent) -> bool:
+	return event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel")
+
+
+static func _way(event: InputEvent, move: StringName, ui: StringName, way: Vector2i) -> bool:
+	if event is InputEventJoypadMotion:
+		return _stick_step(event as InputEventJoypadMotion) == way
+	return event.is_action_pressed(move) or event.is_action_pressed(ui)
+
+
+## The step [param motion] makes, if it pushes the left stick over: none for the
+## stream while it is held, or for any other stick.
+static func _stick_step(motion: InputEventJoypadMotion) -> Vector2i:
+	if motion == _stick_event:
+		return _stick_found
+	_stick_event = motion
+	_stick_found = Vector2i.ZERO
+	if motion.axis != JOY_AXIS_LEFT_X and motion.axis != JOY_AXIS_LEFT_Y:
+		return _stick_found
+	var was: int = _stick.get(motion.axis, 0)
+	var now := was
+	if absf(motion.axis_value) >= STICK_PUSH:
+		now = 1 if motion.axis_value > 0.0 else -1
+	elif absf(motion.axis_value) < STICK_REST:
+		now = 0
+	_stick[motion.axis] = now
+	if now != 0 and now != was:
+		_stick_found = Vector2i(now, 0) if motion.axis == JOY_AXIS_LEFT_X else Vector2i(0, now)
+	return _stick_found
 
 
 ## Space and Enter -- and E too, on a screen that isn't the game menu: inside it,
@@ -74,8 +122,12 @@ static func is_confirm(event: InputEvent) -> bool:
 
 ## A key read straight off the keyboard, for the few that exist only on one page
 ## (drop, sort): two more project-wide actions for keys nothing else uses is a
-## worse trade than this.
+## worse trade than this. The pad's button for the same job counts as the key
+## ([constant KeyHints.PAD_FOR]): LB and RB are Q and E, X is drop.
 static func is_key(event: InputEvent, key: Key) -> bool:
+	var button := event as InputEventJoypadButton
+	if button != null:
+		return button.pressed and KeyHints.PAD_FOR.get(key, -1) == button.button_index
 	var pressed := event as InputEventKey
 	return pressed != null and pressed.pressed and not pressed.echo \
 			and pressed.physical_keycode == key

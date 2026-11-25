@@ -85,13 +85,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _phase in [Phase.HIDDEN, Phase.BUSY]:
 		return
 
-	if event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
+	if MenuPage.is_up(event):
 		get_viewport().set_input_as_handled()
 		_move_selection(-1)
-	elif event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
+	elif MenuPage.is_down(event):
 		get_viewport().set_input_as_handled()
 		_move_selection(1)
-	elif event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
+	elif MenuPage.is_confirm(event):
 		get_viewport().set_input_as_handled()
 		Audio.play(&"accept")
 		_confirm()

@@ -38,6 +38,9 @@ const SOUNDS := {
 
 	# --- the world -------------------------------------------------------------
 	&"coin": {"files": ["Sounds/Bonus/Coin3.wav"], "db": -8.0},
+	## A monster's drop landing on the ground ([LootDrop]), and picked up.
+	&"loot_drop": {"files": ["Sounds/Jump & Bounce/Bounce4.wav"], "db": -10.0, "spread": 0.08},
+	&"pickup": {"files": ["Sounds/Bonus/Bonus2.wav"], "db": -8.0, "spread": 0.05},
 	&"chest": {"files": ["Sounds/Bonus/Bonus.wav"], "db": -6.0},
 	&"chest_gilded": {"files": ["Sounds/Bonus/Gold1.wav"], "db": -6.0},
 	&"heal": {"files": ["Sounds/Magic & Skill/Heal2.wav"], "db": -6.0},

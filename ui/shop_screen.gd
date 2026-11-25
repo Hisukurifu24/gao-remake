@@ -38,6 +38,9 @@ var _news := ""
 
 
 func _ready() -> void:
+	Settings.device_changed.connect(func(_pad: bool) -> void:
+		if visible:
+			_paint_hints())
 	visible = false
 	EventBus.shop_requested.connect(_on_shop_requested)
 	EventBus.col_changed.connect(func(_col: int) -> void:
@@ -76,7 +79,7 @@ func open(shop: Shop) -> void:
 	_open = true
 	visible = true
 	_shop = shop
-	_hints.text = "[%s] trade   [<] [>] buy / sell   [Esc] close" % Settings.key_name(&"interact")
+	_paint_hints()
 	_title.text = shop.label()
 	_greeting.text = "%s: \"%s\"" % [shop.keeper, shop.greeting] if not shop.keeper.is_empty() \
 			else shop.greeting
@@ -165,15 +168,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		Audio.play(&"close")
 		close()
-	elif event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
+	elif MenuPage.is_up(event):
 		_select(_index - 1)
-	elif event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
+	elif MenuPage.is_down(event):
 		_select(_index + 1)
-	elif event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left") \
-			or event.is_action_pressed(&"move_right") or event.is_action_pressed(&"ui_right"):
+	elif MenuPage.is_left(event) \
+			or MenuPage.is_right(event):
 		Audio.play(&"tab")
 		_set_mode(Mode.SELL if _mode == Mode.BUY else Mode.BUY)
-	elif event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
+	elif MenuPage.is_confirm(event):
 		trade()
 
 
@@ -277,3 +280,9 @@ func _detail_line() -> String:
 			return why
 	var what := item.summary()
 	return what if not what.is_empty() else item.kind_name()
+
+
+## The key line, in the hand the player is using: [KeyHints.word] spells the pad's
+## buttons where it has them.
+func _paint_hints() -> void:
+	_hints.text = "[%s] trade   [<] [>] buy / sell   [%s] close" % [KeyHints.word(&"interact"), KeyHints.word("Esc")]

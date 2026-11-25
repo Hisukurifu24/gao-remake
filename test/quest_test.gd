@@ -90,8 +90,10 @@ func _run() -> void:
 	_test_vigil()
 	_test_settled_floors()
 	_test_floor_events()
-	_test_door_intel()
+	_test_floor_maps()
 	_test_journal_ordering()
+	_test_main_line()
+	_test_gate_marks()
 
 
 # --- content ---------------------------------------------------------------
@@ -532,19 +534,27 @@ func _test_flags_and_dialogue() -> void:
 	_check(_offers(argo, "Got any work for me?"), "Argo offers the errand")
 	_check(not _offers(argo, "The fields are handled."), "and does not offer to take it back yet")
 	_check(not _offers(argo, "Still working on it."), "nor asks how it is going")
+	_check(QuestMark.state_for(argo) == QuestMark.State.OFFER, "a red ! over her head says so")
+	_check(argo.mark_of(_choice_named(argo, "Got any work for me?")) == DialogueChoice.Mark.QUEST
+			and argo.mark_of(_choice_named(argo, "The fields are handled.")) == DialogueChoice.Mark.HAND_IN
+			and argo.mark_of(_choice_named(argo, "Still working on it.")) == DialogueChoice.Mark.TALK,
+			"and her menu marks the offer, the report and the small talk apart")
 
 	QuestLog.start(ERRAND)
 	_check(not _offers(argo, "Got any work for me?"), "once taken the offer is gone")
 	_check(_offers(argo, "Still working on it."), "and she asks how it is going instead")
+	_check(QuestMark.state_for(argo) == QuestMark.State.UNDERWAY, "a dark ? while it is underway")
 
 	_finish_errand_objectives()
 	_check(_offers(argo, "The fields are handled."), "with it done she will take the report")
 	_check(not _offers(argo, "Still working on it."), "and stops asking")
+	_check(QuestMark.state_for(argo) == QuestMark.State.READY, "a red ? once it can be handed in")
 
 	QuestLog.turn_in(ERRAND)
 	_check(not _offers(argo, "The fields are handled."), "reported once is reported")
 	_check(_offers(argo, "Anything bigger than boars?"),
 			"and the follow-up is on offer")
+	_check(QuestMark.state_for(argo) == QuestMark.State.OFFER, "and the ! is back for it")
 
 	# The one failure mode of gating quests in dialogue: a choice offered for a
 	# quest the log would refuse. Every offer in Argo's menu has to be startable
@@ -1094,7 +1104,9 @@ func _test_settled_floors() -> void:
 		var giver := LocalQuests.giver_dialogue(id)
 		_check(QuestLog.state_of(id) == QuestLog.State.LOCKED and not _offers(giver, "I'll do it."),
 				"floor %d's %s job is locked, and not offered, until it settles" % [n, kind])
+		_check(QuestMark.state_for(giver) == QuestMark.State.NONE, "with nothing over the settler's head")
 		GameState.clear_floor(n + LocalQuests.SETTLE_AFTER)
+		_check(QuestMark.state_for(giver) == QuestMark.State.OFFER, "then a ! over it")
 		_check(_offers(giver, "I'll do it.") == QuestLog.can_start(id) and QuestLog.can_start(id),
 				"and offered exactly when it can be taken, once floor %d is cleared" % [n + LocalQuests.SETTLE_AFTER])
 		_pick(giver, "I'll do it.")
@@ -1108,7 +1120,11 @@ func _test_settled_floors() -> void:
 			"gather":
 				Inventory.add_id(objective.target, objective.required)
 			"lost":
+				_check(QuestMark.state_for(LocalQuests.lost_dialogue(n)) == QuestMark.State.READY,
+						"the lost player has a ? over them while the job wants them found")
 				_offers(LocalQuests.lost_dialogue(n), "")
+				_check(QuestMark.state_for(LocalQuests.lost_dialogue(n)) == QuestMark.State.NONE,
+						"and none once they are")
 		_check(QuestLog.is_ready(id), "doing it makes it ready (%s)" % objective.label())
 		var level_before := GameState.level
 		var xp_before := GameState.xp
@@ -1184,8 +1200,10 @@ func _test_floor_events() -> void:
 	var found := FloorEvents.escort_dialogue(n)
 	_check(_offers(found, "Stay close.") and QuestLog.can_start(id),
 			"floor %d's stranded player asks you to take them home, and you can" % n)
+	_check(QuestMark.state_for(found) == QuestMark.State.OFFER, "with a ! over their head")
 	_pick(found, "Stay close.")
 	_check(QuestLog.is_active(id), "saying yes puts the job in the journal")
+	_check(QuestMark.state_for(found) == QuestMark.State.NONE, "and none once they follow")
 	var col_before := GameState.col()
 	var quest := QuestLibrary.get_quest(id)
 	DialogueRunner.start(FloorEvents.home_dialogue(n))
@@ -1287,99 +1305,75 @@ func _pick(dialogue: Dialogue, text: String) -> void:
 
 ## What she sells, at what price, through her real menu and the conversation it
 ## queues -- and that a bought door is charted when its floor is next built.
-func _test_door_intel() -> void:
-	print("\n-- Argo's door information --")
+func _test_floor_maps() -> void:
+	print("\n-- Argo's maps --")
 	_reset()
 	GameState._visited_floors.clear()
-	GameState.visit_floor(1)
-	_check(DoorIntel.offers().is_empty() and DoorIntel.conversation().lines.size() == 1
-			and DoorIntel.conversation().lines[0].choices.is_empty(),
-			"with only floor 1 stood on she has nothing to sell, and says so")
-	for n in [2, 3, 4, 5]:
+	GameState._explored.clear()
+	_check(FloorMaps.offers().is_empty(), "with nothing cleared she has no map to sell")
+	for n in [1, 2, 3, 4, 5]:
 		GameState.visit_floor(n)
-	GameState.clear_floor(1)
-	GameState.clear_floor(2)
-	GameState.set_flag(BossGate.found_flag(3))
-	# An arena's door is never hidden, so she has nothing to sell on an open field.
-	FloorGenerator.shape_override = FloorDefinition.Shape.OPEN_FIELD
-	_check(DoorIntel.offers().is_empty(), "she sells no door on an open field, where it stands in plain view")
-	# Nor on a dungeon, whose door stands lit on its top level.
-	FloorGenerator.shape_override = FloorDefinition.Shape.DUNGEON
-	_check(DoorIntel.offers().is_empty(), "nor on a dungeon, whose door stands lit at the top")
-	# The rest is about labyrinths: whichever floors this world made open fields.
-	FloorGenerator.shape_override = FloorDefinition.Shape.CLASSIC
-	_check(DoorIntel.offers() == [5, 4],
-			"she sells doors you have stood near and not found, highest first (%s)" % [DoorIntel.offers()])
-	_check(DoorIntel.price(5) == FloorTuning.kill_col(5) * FloorTuning.monster_count(5)
-			and DoorIntel.price(50) > DoorIntel.price(5),
-			"a door costs a floor's hunting: %d col on floor 5, %d on 50" % [DoorIntel.price(5),
-			DoorIntel.price(50)])
+	for n in [1, 2, 3, 4]:
+		GameState.clear_floor(n)
+	_check(FloorMaps.offers() == [1, 2, 3, 4],
+			"she sells every cleared floor's map, not the front line's (%s)" % [FloorMaps.offers()])
+	_check(FloorMaps.refusal(5) == "Not until it's cleared.", "the front line is refused, and says why")
+	_check(FloorMaps.price(4) == FloorTuning.kill_col(4) * FloorTuning.monster_count(4) / 2
+			and FloorMaps.price(50) > FloorMaps.price(4),
+			"a map costs half a floor's hunting: %d col on floor 4, %d on 50" % [FloorMaps.price(4),
+			FloorMaps.price(50)])
 
 	var argo: Dialogue = load("res://resources/dialogue/argo.tres")
 	GameState.set_flag(&"met_argo")
-	_check(_offers(argo, "Know where any doors are?"), "her menu asks about doors once Illfang is down")
-	var price := DoorIntel.price(5)
-	_check(not _intel_choice(argo, 5, false), "broke, floor 5's door is offered and locked")
-	EventBus.col_granted.emit(price + 7)
-	_check(_intel_choice(argo, 5, true), "with the Col, it can be bought")
-	_check(GameState.col() == 7 and GameState.has_flag(BossGate.found_flag(5)),
-			"buying it takes the price and marks the door found")
-	_check(DoorIntel.offers() == [4], "and it is off her list")
+	_check(_offers(argo, "Sell me a map."), "her menu sells maps once Illfang is down")
+	_check(argo.mark_of(_choice_named(argo, "Sell me a map.")) == DialogueChoice.Mark.TRADE,
+			"marked as a trade")
 
-	# The bought door's room is on the map the next time the floor is built --
-	# and the labyrinth in front of it is not.
-	var map := FloorRegistry.build_floor(5) as GameMap
+	var price := FloorMaps.price(4)
+	_check(FloorMaps.refusal(4) == "Not enough col." and not FloorMaps.buy(4)
+			and not FloorMaps.is_owned(4), "broke, floor 4's map is refused")
+	EventBus.col_granted.emit(price + 7)
+	_check(FloorMaps.buy(4), "with the Col, it can be bought")
+	_check(GameState.col() == 7 and FloorMaps.is_owned(4), "buying it takes the price and it is yours")
+	_check(FloorMaps.offers() == [1, 2, 3], "and it is off her list")
+	_check(not FloorMaps.buy(4), "and can't be bought twice")
+
+	# The bought floor is charted whole the next time it is built: the labyrinth's
+	# mouth, its door, everything -- and nothing is walked.
+	FloorGenerator.shape_override = FloorDefinition.Shape.CLASSIC
+	var map := FloorRegistry.build_floor(4) as GameMap
 	add_child(map)
-	var gate := map.get_node_or_null("BossGate") as BossGate
 	var seen := GameState.explored_cells(map.map_id)
 	var walls := map.get_node("Walls") as TileMapLayer
+	var gate := map.get_node_or_null("BossGate") as BossGate
 	var door := walls.local_to_map(walls.to_local(gate.global_position)) if gate != null else Vector2i.ZERO
 	var mouth: Vector2i = (map.get_meta(&"labyrinth_mouth", Rect2i()) as Rect2i).get_center()
-	_check(gate != null and gate.revealed and seen.has(door),
-			"on floor 5 the door stands and its room is charted")
-	_check(not seen.has(mouth), "but the way through the labyrinth is not")
+	var open := 0
+	var missed := 0
+	var used := walls.get_used_rect()
+	for y in range(used.position.y, used.end.y):
+		for x in range(used.position.x, used.end.x):
+			if map.can_stand_at(walls.map_to_local(Vector2i(x, y))):
+				open += 1
+				if not seen.has(Vector2i(x, y)):
+					missed += 1
+	_check(open > 0 and missed == 0, "on floor 4 every open cell is charted (%d of %d missed)" % [missed, open])
+	_check(seen.has(door) and seen.has(mouth), "the door and the labyrinth's mouth among them")
+	_check(GameState.walked_cells(map.map_id).size() <= 200,
+			"charted is seen, not walked (%d walked)" % GameState.walked_cells(map.map_id).size())
 	map.free()
+
+	var unbought := FloorRegistry.build_floor(3) as GameMap
+	add_child(unbought)
+	var mouth3: Vector2i = (unbought.get_meta(&"labyrinth_mouth", Rect2i()) as Rect2i).get_center()
+	_check(not GameState.explored_cells(unbought.map_id).has(mouth3),
+			"a floor whose map you didn't buy charts nothing")
+	unbought.free()
 	FloorGenerator.shape_override = -1
 	GameState._explored.clear()
+	GameState._walked.clear()
 	GameState._visited_floors.clear()
 	_reset()
-
-
-## Opens Argo's menu, asks about doors, and in the pitch it queues picks floor
-## [param floor_number]'s door if [param buy] -- else just reports whether it was
-## there and unlocked. Returns whether that choice was offered and unlocked.
-func _intel_choice(argo: Dialogue, floor_number: int, buy: bool) -> bool:
-	DialogueRunner.start(argo)
-	for i in 12:
-		if DialogueRunner.is_choosing():
-			break
-		DialogueRunner.advance()
-	var menu := DialogueRunner.offered_choices()
-	for i in menu.size():
-		if menu[i].text == "Know where any doors are?":
-			DialogueRunner.choose(i)
-	var unlocked := false
-	var wanted := "Floor %d's door. (%d col)" % [floor_number, DoorIntel.price(floor_number)]
-	for i in 12:
-		if not DialogueRunner.is_running():
-			break
-		if DialogueRunner.is_choosing():
-			var offered := DialogueRunner.offered_choices()
-			for j in offered.size():
-				if offered[j].text == wanted and offered[j].is_unlocked():
-					unlocked = true
-					if buy:
-						DialogueRunner.choose(j)
-			break
-		DialogueRunner.advance()
-	for i in 12:
-		if not DialogueRunner.is_running():
-			break
-		if DialogueRunner.is_choosing():
-			DialogueRunner.cancel()
-		else:
-			DialogueRunner.advance()
-	return unlocked
 
 
 # --- the journal's view ---------------------------------------------------
@@ -1422,6 +1416,87 @@ func _test_journal_ordering() -> void:
 	QuestLog.turn_in(ERRAND)
 	_check(QuestLog.tracked().quest.id == BLADE,
 			"turning in the tracked quest falls back to another live one")
+
+
+func _test_main_line() -> void:
+	print("\n-- the main line --")
+	_reset()
+	_check(QuestLog.active_count() == 0, "nothing of the main line before Illfang falls")
+	GameState.clear_floor(1)
+	_check(QuestLog.is_active(&"main_ashlow"), "Illfang down, the first leg starts by itself")
+	_check(QuestLog.tracked().quest.id == &"main_ashlow", "and is tracked")
+	var quest := QuestLibrary.get_quest(&"main_ashlow")
+	var climb := quest.objective(&"climb")
+	var progress := QuestLog.progress_for(&"main_ashlow")
+	_check(climb.label() == "Clear floors 2-9", "its climb names the floors (%s)" % climb.label())
+	GameState.clear_floor(2)
+	GameState.clear_floor(3)
+	_check(progress.of(climb) == 2, "and counts them as they fall (%d)" % progress.of(climb))
+	_check(climb.progress_text(progress.of(climb)).ends_with("2/8"),
+			"shown as a count (%s)" % climb.progress_text(progress.of(climb)))
+	for n in range(4, 10):
+		GameState.clear_floor(n)
+	_check(QuestLog.is_active(&"main_ashlow"), "the climb done, the milestone still stands")
+	var xp_before := GameState.xp + GameState.level * 100000
+	GameState.clear_floor(10)
+	_check(QuestLog.is_completed(&"main_ashlow"), "clearing the milestone finishes the leg")
+	_check(GameState.xp + GameState.level * 100000 > xp_before, "and pays out with nobody to report to")
+	_check(QuestLog.is_active(&"main_lanternfall"), "and the next leg starts at once")
+
+	# A save from before the main line, or a player who climbed past it.
+	_reset()
+	for n in range(1, 51):
+		GameState._cleared_floors[n] = true
+	QuestLog.resume_main_line()
+	for id: StringName in [&"main_ashlow", &"main_lanternfall", &"main_brackwater", &"main_meridian"]:
+		_check(QuestLog.is_completed(id), "a player on floor 51 runs straight through %s" % id)
+	_check(QuestLog.is_active(&"main_tarnwick"), "and lands on the leg they are on")
+	QuestLog.resume_main_line()
+	_check(QuestLog.active_count() == 1, "resuming twice starts nothing twice")
+
+	_reset()
+	for n in range(1, 100):
+		GameState._cleared_floors[n] = true
+	QuestLog.resume_main_line()
+	_check(QuestLog.is_completed(&"main_summit"), "the last leg ends at floor 99 -- the fight is its own")
+	_check(QuestLog.active_count() == 0, "and nothing is left of the line")
+
+	# Main before side, in the journal.
+	_reset()
+	GameState.level = 2
+	QuestLog.start(BLADE)
+	GameState.clear_floor(1)
+	var order := _active_ids()
+	_check(order == [&"main_ashlow", BLADE], "the main line lists before side jobs (%s)" % [order])
+
+
+func _test_gate_marks() -> void:
+	print("\n-- a teleport gate's marks --")
+	_reset()
+	_check(QuestMark.floor_state(1) == QuestMark.State.OFFER, "floor 1 has a job on offer from the start")
+	_check(QuestMark.floor_state(10) == QuestMark.State.NONE, "Ashlow has none before floor 9 is cleared")
+	GameState.clear_floor(9)
+	_check(QuestMark.floor_state(10) == QuestMark.State.OFFER, "and one once it is")
+	GameState.level = 2
+	QuestLog.start(ERRAND)
+	QuestLog.start(BLADE)
+	_check(QuestMark.floor_state(1) == QuestMark.State.NONE, "floor 1 with every job taken has nothing")
+	Inventory.add_id(&"boar_hide", 3)
+	Inventory.add_id(&"nepent_ovule", 2)
+	_check(QuestMark.floor_state(1) == QuestMark.State.READY, "and a job to hand in once one is ready")
+	_check(QuestMark.texture_for(QuestMark.State.READY) != null, "drawn as the bubble over a head")
+	_check(QuestMark.texture_for(QuestMark.State.NONE) == null, "and nothing for nothing")
+
+	# A settled floor's village offers its jobs.
+	_reset()
+	var n := 0
+	for candidate in range(3, 40):
+		if LocalQuests.settles(candidate) and not FloorEvents.owns(FloorEvents.escort_quest(candidate)):
+			n = candidate
+			break
+	_check(QuestMark.floor_state(n) == QuestMark.State.NONE, "an unsettled camp on floor %d has nothing" % n)
+	GameState._cleared_floors[n + LocalQuests.SETTLE_AFTER] = true
+	_check(QuestMark.floor_state(n) == QuestMark.State.OFFER, "settled, its village has jobs")
 
 
 # --- helpers ---------------------------------------------------------------
@@ -1499,6 +1574,15 @@ func _fill_bag() -> void:
 ## [signal EventBus.dialogue_finished] like any other talk -- which is correct,
 ## and which a TALK objective watching this NPC will act on. Ask in the order the
 ## player would.
+## The choice in [param dialogue] whose text is [param text], wherever it is.
+func _choice_named(dialogue: Dialogue, text: String) -> DialogueChoice:
+	for line in dialogue.lines:
+		for choice in line.choices:
+			if choice.text == text:
+				return choice
+	return DialogueChoice.new()
+
+
 func _offers(dialogue: Dialogue, text: String) -> bool:
 	DialogueRunner.start(dialogue)
 	for i in 12:

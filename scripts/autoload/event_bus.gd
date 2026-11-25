@@ -65,6 +65,9 @@ signal shop_requested(shop: Shop)
 ## the forge screen is its only listener, and opens once any conversation that
 ## asked for it has closed.
 signal forge_requested(smith: Smith)
+## The player asked Argo for a floor's map ([FloorMaps]). A request: the gate's
+## list opens in her shop's mode once the conversation that asked has closed.
+signal maps_requested()
 
 # --- Combat (M4) ---
 ## A fight is about to start where the player stands, and this is where

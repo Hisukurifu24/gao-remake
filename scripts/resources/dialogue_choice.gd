@@ -2,10 +2,19 @@ class_name DialogueChoice
 extends Resource
 ## One branch offered at the bottom of a dialogue line.
 
+## What picking the choice leads to, drawn beside it in the menu so a job, the
+## forge or a fight never hides behind a line of talk. [constant AUTO] reads it off
+## what the choice and the lines after it do ([method Dialogue.mark_of]); a choice
+## whose consequence comes after the box closes -- a duel accepted, a sword drawn
+## -- names it.
+enum Mark { AUTO, TALK, QUEST, HAND_IN, TRADE, FORGE, FIGHT, LEAVE }
+
 ## Shown in the choice menu.
 @export var text := ""
 ## Id of the [DialogueLine] to jump to. Empty ends the conversation.
 @export var next: StringName = &""
+## The icon beside it; see [enum Mark].
+@export var mark := Mark.AUTO
 
 @export_group("Availability")
 ## All must pass for the choice to be offered. Empty means always available.

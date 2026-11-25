@@ -44,6 +44,7 @@ script = ExtResource("quest")
 id = &"ashlow_wolves"
 title = "Past the Tree Line"
 giver = "Rue"
+floor_number = 10
 summary = "Ashlow fells timber, or it would if the pack in the glades let anyone reach the tree line. Rue wants four of them down -- not the whole pack, just enough that the rest remember to be afraid."
 objectives = Array[ExtResource("objective")]([SubResource("obj_wolves")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_9_cleared")])

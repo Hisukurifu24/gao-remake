@@ -22,6 +22,16 @@ class_name QuestLibrary
 const QUEST_PATH := "res://resources/quests/%s.tres"
 
 const QUESTS: PackedStringArray = [
+	# The main line: the climb, milestone to milestone
+	"main_ashlow",
+	"main_lanternfall",
+	"main_brackwater",
+	"main_meridian",
+	"main_tarnwick",
+	"main_slagford",
+	"main_halcyon",
+	"main_vigil",
+	"main_summit",
 	# Floor 1, Town of Beginnings
 	"argo_first_errand",
 	"nezha_first_blade",
@@ -50,6 +60,15 @@ const QUESTS: PackedStringArray = [
 	# Floor 90, the Vigil
 	"vigil_garnet_guard",
 	"vigil_regent",
+]
+
+## The climb, milestone to milestone, in order. Nobody hands these out: [QuestLog]
+## starts the first once Illfang falls, and each the moment the one before it is
+## done ([method QuestLog.resume_main_line]) -- a player already past a milestone
+## runs straight through it. Each one's prerequisite is the last one done.
+const MAIN_LINE: Array[StringName] = [
+	&"main_ashlow", &"main_lanternfall", &"main_brackwater", &"main_meridian",
+	&"main_tarnwick", &"main_slagford", &"main_halcyon", &"main_vigil", &"main_summit",
 ]
 
 static var _cache: Dictionary[StringName, Quest] = {}

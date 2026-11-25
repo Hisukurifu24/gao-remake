@@ -24,7 +24,8 @@ enum Kind {
 	KILL,     ## Defeat [member target] (an [EnemyType] id) [member required] times.
 	COLLECT,  ## Hold [member required] of [member target] (an [Item] id) in the bag.
 	TALK,     ## Finish a conversation with [member target] (a [Dialogue] id).
-	REACH,    ## Clear floor [member number].
+	REACH,    ## Clear floor [member number] -- or, with [member required] over 1, that
+	          ## many floors up to and including it, counted as they fall.
 }
 
 ## Dialogue is the one target kind with no library to ask -- nothing else in the
@@ -64,6 +65,8 @@ func label() -> String:
 		Kind.TALK:
 			return "Speak with %s" % _target_label(String(target))
 		Kind.REACH:
+			if required > 1:
+				return "Clear floors %d-%d" % [first_floor(), number]
 			return "Clear floor %d" % number
 	return String(id)
 
@@ -90,7 +93,11 @@ func current_state() -> int:
 		Kind.COLLECT:
 			return mini(Inventory.count(target), required)
 		Kind.REACH:
-			return required if GameState.is_floor_cleared(number) else 0
+			var cleared := 0
+			for floor_number in range(first_floor(), number + 1):
+				if GameState.is_floor_cleared(floor_number):
+					cleared += 1
+			return cleared
 	return 0
 
 
@@ -116,8 +123,14 @@ func target_is_valid() -> bool:
 			return target != &"" and (ResourceLoader.exists(DIALOGUE_PATH % target)
 					or LocalQuests.is_conversation(target) or FloorEvents.is_conversation(target))
 		Kind.REACH:
-			return number >= 1 and number <= FloorTuning.TOP_FLOOR
+			return first_floor() >= 1 and number <= FloorTuning.TOP_FLOOR
 	return false
+
+
+## The lowest floor a REACH objective counts: [member number] itself, or the
+## first of the [member required] floors that end on it.
+func first_floor() -> int:
+	return number - maxi(1, required) + 1
 
 
 func kind_name() -> String:

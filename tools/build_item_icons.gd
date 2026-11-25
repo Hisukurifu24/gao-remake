@@ -56,7 +56,6 @@ const ICONS := {
 	&"drake_scale": "Resource/GemRed.png",
 	&"golem_core": "Resource/Rock.png",
 	&"spirit_ash": "Resource/GemPurple.png",
-	&"map_floor_2": "Scroll/Scroll.png",
 	&"raid_tag": "Other/Stamp.png",
 	&"dorrans_letter": "Other/Letter.png",
 	&"warden_seal": "Other/Letter3.png",

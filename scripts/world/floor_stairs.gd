@@ -16,9 +16,11 @@ func interact(by: Node) -> void:
 	if target_floor < 1:
 		return
 	if target_level < 1:
-		SceneRouter.enter_floor(target_floor, &"from_above")
+		SceneRouter.enter_floor(target_floor, &"from_above", SceneRouter.WIPE_TIME, 1,
+				SceneRouter.Style.WIPE)
 	else:
-		SceneRouter.enter_floor(target_floor, target_spawn, SceneRouter.FADE_TIME, target_level)
+		SceneRouter.enter_floor(target_floor, target_spawn, SceneRouter.WIPE_TIME, target_level,
+				SceneRouter.Style.WIPE)
 
 
 func get_prompt() -> String:

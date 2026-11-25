@@ -47,6 +47,7 @@ script = ExtResource("quest")
 id = &"nezha_first_blade"
 title = "An Edge Worth the Climb"
 giver = "Nezha"
+floor_number = 1
 summary = "The smith by the well will put an edge on your blade, but he needs something to work with -- and he will not waste one on somebody who has never been in a fight. Hide for the grip, nepent oil for the stone."
 objectives = Array[ExtResource("objective")]([SubResource("obj_hides"), SubResource("obj_ovules")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_level_2")])

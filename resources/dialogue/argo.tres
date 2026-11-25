@@ -66,12 +66,6 @@ script = ExtResource("condition")
 test = 0
 flag = &"quest_argo_illfang_ready"
 
-[sub_resource type="Resource" id="eff_give_map"]
-script = ExtResource("effect")
-kind = 3
-id = &"map_floor_2"
-amount = 1
-
 [sub_resource type="Resource" id="eff_start_errand"]
 script = ExtResource("effect")
 kind = 4
@@ -133,24 +127,18 @@ text = "What do you know about Nezha?"
 next = &"nezha"
 conditions = Array[ExtResource("condition")]([SubResource("cond_met_nezha")])
 
-[sub_resource type="Resource" id="choice_map"]
-script = ExtResource("choice")
-text = "Sell me a map of Floor Two."
-next = &"map"
-conditions = Array[ExtResource("condition")]([SubResource("cond_floor_1_cleared")])
-hide_when_locked = false
-locked_hint = "(not until Illfang falls)"
-
-[sub_resource type="Resource" id="eff_sell_intel"]
+[sub_resource type="Resource" id="eff_sell_maps"]
 script = ExtResource("effect")
 kind = 9
 
 [sub_resource type="Resource" id="choice_doors"]
 script = ExtResource("choice")
-text = "Know where any doors are?"
-next = &"end"
+text = "Sell me a map."
+next = &"maps"
 conditions = Array[ExtResource("condition")]([SubResource("cond_floor_1_cleared")])
-effects = Array[ExtResource("effect")]([SubResource("eff_sell_intel")])
+hide_when_locked = false
+locked_hint = "(not until Illfang falls)"
+effects = Array[ExtResource("effect")]([SubResource("eff_sell_maps")])
 
 [sub_resource type="Resource" id="choice_leave"]
 script = ExtResource("choice")
@@ -178,7 +166,7 @@ next = &"menu"
 script = ExtResource("line")
 id = &"menu"
 text = "So. What're you after?"
-choices = Array[ExtResource("choice")]([SubResource("choice_errand_report"), SubResource("choice_illfang_report"), SubResource("choice_errand"), SubResource("choice_errand_wip"), SubResource("choice_illfang"), SubResource("choice_boss"), SubResource("choice_nezha"), SubResource("choice_map"), SubResource("choice_doors"), SubResource("choice_leave")])
+choices = Array[ExtResource("choice")]([SubResource("choice_errand_report"), SubResource("choice_illfang_report"), SubResource("choice_errand"), SubResource("choice_errand_wip"), SubResource("choice_illfang"), SubResource("choice_boss"), SubResource("choice_nezha"), SubResource("choice_doors"), SubResource("choice_leave")])
 
 [sub_resource type="Resource" id="line_boss"]
 script = ExtResource("line")
@@ -200,12 +188,11 @@ script = ExtResource("line")
 text = "That one's free too. Don't say I never gave you anything."
 next = &"menu"
 
-[sub_resource type="Resource" id="line_map"]
+[sub_resource type="Resource" id="line_maps"]
 script = ExtResource("line")
-id = &"map"
-text = "Floor Two, mapped and priced. Yours -- I'll bill you when you can pay."
-effects = Array[ExtResource("effect")]([SubResource("eff_give_map")])
-next = &"menu"
+id = &"maps"
+text = "Maps of every floor the clearers are done with -- chests, side rooms, the lot. The front line you find yourself."
+next = &"end"
 
 [sub_resource type="Resource" id="line_errand"]
 script = ExtResource("line")
@@ -266,5 +253,5 @@ script = ExtResource("dialogue")
 id = &"argo"
 default_speaker = "Argo"
 default_portrait = ExtResource("portrait")
-lines = Array[ExtResource("line")]([SubResource("line_greet_return"), SubResource("line_greet_first"), SubResource("line_greet_first_2"), SubResource("line_menu"), SubResource("line_boss"), SubResource("line_boss_2"), SubResource("line_nezha"), SubResource("line_nezha_2"), SubResource("line_map"), SubResource("line_errand"), SubResource("line_errand_2"), SubResource("line_errand_3"), SubResource("line_errand_wip"), SubResource("line_errand_report"), SubResource("line_errand_report_2"), SubResource("line_illfang_offer"), SubResource("line_illfang_offer_2"), SubResource("line_illfang_report"), SubResource("line_illfang_report_2")])
+lines = Array[ExtResource("line")]([SubResource("line_greet_return"), SubResource("line_greet_first"), SubResource("line_greet_first_2"), SubResource("line_menu"), SubResource("line_boss"), SubResource("line_boss_2"), SubResource("line_nezha"), SubResource("line_nezha_2"), SubResource("line_maps"), SubResource("line_errand"), SubResource("line_errand_2"), SubResource("line_errand_3"), SubResource("line_errand_wip"), SubResource("line_errand_report"), SubResource("line_errand_report_2"), SubResource("line_illfang_offer"), SubResource("line_illfang_offer_2"), SubResource("line_illfang_report"), SubResource("line_illfang_report_2")])
 start = &""

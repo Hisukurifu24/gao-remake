@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Quest" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_before"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_main_tarnwick_done"
+
+[sub_resource type="Resource" id="obj_climb"]
+script = ExtResource("objective")
+id = &"climb"
+kind = 3
+number = 73
+required = 13
+
+[sub_resource type="Resource" id="obj_milestone"]
+script = ExtResource("objective")
+id = &"milestone"
+kind = 3
+number = 74
+description = "Clear Floor 74, Slagford"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 1600
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 1100
+
+[sub_resource type="Resource" id="reward_item"]
+script = ExtResource("effect")
+kind = 3
+id = &"royal_elixir"
+amount = 2
+
+[resource]
+script = ExtResource("quest")
+id = &"main_slagford"
+title = "Through the Fire"
+summary = "Fourteen floors of ice and then fire. Slagford, a forge town astride a river of lava on the seventy-fourth floor, is where the Army's raid went up -- and where what is left of it came back down."
+objectives = Array[ExtResource("objective")]([SubResource("obj_climb"), SubResource("obj_milestone")])
+main = true
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_before")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_item")])
+needs_turn_in = false

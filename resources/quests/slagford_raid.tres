@@ -47,6 +47,7 @@ script = ExtResource("quest")
 id = &"slagford_raid"
 title = "The Raid"
 giver = "Petra"
+floor_number = 74
 summary = "Commander Vorst took twelve of the Army up the low road to raid the Foundry's door without waiting for a scouting report, and left Petra in Slagford to guard the packs. Nobody has come back down the low road. She wants somebody to go up, find whoever is left of the raid, and finish what the commander started."
 objectives = Array[ExtResource("objective")]([SubResource("obj_survivors"), SubResource("obj_door")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_73_cleared")])

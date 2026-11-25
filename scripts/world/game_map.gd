@@ -108,6 +108,8 @@ func _ready() -> void:
 		add_child(_darkness)
 	if tracks:
 		_chart_found_doors()
+		# Argo's map of the floor, if you bought it: the whole of it, seen.
+		FloorMaps.chart(self)
 	set_physics_process(tracks)
 	set_process(_darkness != null)
 	var pile := GameState.dropped_col()
@@ -209,6 +211,37 @@ func _nearest_ground(at: Vector2) -> Vector2:
 				seen[cell + step] = true
 				queue.append(cell + step)
 	return at
+
+
+## Spills [param items] (ids) out of [param at] (map-local), where a monster fell:
+## each a [LootDrop] that hops out to a spot of open ground round it and waits to
+## be walked over. Not saved, like the monster that dropped them -- leave the map
+## and they are gone.
+func drop_loot(items: Array[StringName], at: Vector2) -> Array[LootDrop]:
+	var drops: Array[LootDrop] = []
+	if _walls != null and not can_stand_at(at):
+		at = _nearest_ground(at)
+	for i in items.size():
+		var drop := LootDrop.new()
+		drop.item_id = items[i]
+		drop.position = at
+		drop.landing = _landing_for(at, i, items.size())
+		add_child(drop)
+		drops.append(drop)
+	return drops
+
+
+## Where the [param index]-th of [param count] drops lands: round [param from] on a
+## small ring, a little turned at random, on ground a body can stand on -- or
+## [param from] itself if the ring is all wall.
+func _landing_for(from: Vector2, index: int, count: int) -> Vector2:
+	var turn := randf() * TAU
+	for attempt in 4:
+		var angle := turn + TAU * float(index) / float(maxi(1, count)) + attempt * PI * 0.5
+		var spot := from + Vector2.from_angle(angle) * LootDrop.SCATTER
+		if _walls == null or can_stand_at(spot):
+			return spot
+	return from
 
 
 ## Fog of war: whatever the player can see from the cell they are standing in is

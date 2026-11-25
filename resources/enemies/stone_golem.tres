@@ -31,5 +31,5 @@ xp_reward = 15
 xp_growth = 5.2
 skills = Array[ExtResource("skill")]([ExtResource("slam")])
 loot = Array[StringName]([&"golem_core"])
-loot_chance = 0.25
+loot_chance = 0.5
 strike_fx = ExtResource("strike_fx_res")

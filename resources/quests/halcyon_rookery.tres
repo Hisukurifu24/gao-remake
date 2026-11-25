@@ -47,6 +47,7 @@ script = ExtResource("quest")
 id = &"halcyon_rookery"
 title = "The Rookery"
 giver = "Ysolde"
+floor_number = 80
 summary = "Halcyon's hawks roost on the Rookery, an island the long way round, and the bats have driven them off it. Ysolde wants five of the bats gone and two of their wings brought back, so the hawks learn what to hunt. The cloak she wore before her hawks did is yours for it."
 objectives = Array[ExtResource("objective")]([SubResource("obj_bats"), SubResource("obj_wings")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_79_cleared")])

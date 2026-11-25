@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Quest" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_before"]
+script = ExtResource("condition")
+test = 1
+number = 1
+
+[sub_resource type="Resource" id="obj_climb"]
+script = ExtResource("objective")
+id = &"climb"
+kind = 3
+number = 9
+required = 8
+
+[sub_resource type="Resource" id="obj_milestone"]
+script = ExtResource("objective")
+id = &"milestone"
+kind = 3
+number = 10
+description = "Clear Floor 10, Ashlow Wood"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 300
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 200
+
+[sub_resource type="Resource" id="reward_item"]
+script = ExtResource("effect")
+kind = 3
+id = &"health_potion"
+amount = 3
+
+[resource]
+script = ExtResource("quest")
+id = &"main_ashlow"
+title = "The Front Line"
+summary = "Illfang is dead and the stairs are open. Argo's word is that the clearers mean to hold the line at Ashlow, a village in the woods of the tenth floor -- eight floors of nobody's map between here and there. Climb."
+objectives = Array[ExtResource("objective")]([SubResource("obj_climb"), SubResource("obj_milestone")])
+main = true
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_before")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_item")])
+needs_turn_in = false

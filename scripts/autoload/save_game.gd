@@ -222,6 +222,9 @@ func restore(data: Dictionary) -> void:
 	GameState.from_save(data["game"])
 	QuestLog.from_save(data["quests"])
 	Inventory.from_save(data["inventory"])
+	# A save from before the main line, or past where it stopped: put the leg the
+	# player is on in the journal. Last, so its rewards land in the bag just loaded.
+	QuestLog.resume_main_line()
 	var place: Dictionary = data["place"]
 	var facing: Array = place.get("facing", [0, 1]) if place.get("facing") is Array else [0, 1]
 	await SceneRouter.resume(str(place.get("map", "")),

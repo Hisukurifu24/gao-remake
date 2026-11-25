@@ -47,6 +47,7 @@ script = ExtResource("quest")
 id = &"slagford_temper"
 title = "Tempered"
 giver = "Hagen"
+floor_number = 74
 summary = "Hagen has a coat of mail on the anvil that wants quenching in drake scale, and the quarry he buys his obsidian from has stopped cutting since the golems came back. Two scales from the drakes on the low road, and three golems out of the quarry on the high road -- both roads, he says, and the mail is yours."
 objectives = Array[ExtResource("objective")]([SubResource("obj_scales"), SubResource("obj_golems")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_73_cleared")])

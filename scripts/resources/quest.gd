@@ -29,6 +29,12 @@ extends Resource
 @export_multiline var summary := ""
 
 @export var objectives: Array[QuestObjective] = []
+## Part of the main line: the climb itself, milestone to milestone
+## ([constant QuestLibrary.MAIN_LINE]). Listed first in the journal.
+@export var main := false
+## The floor its giver stands on, where a teleport gate's list marks a job on
+## offer or one to hand in. 0 for a job with nobody to go back to.
+@export var floor_number := 0
 
 @export_group("Availability")
 ## All must pass before [method QuestLog.start] will accept this quest. Gate the

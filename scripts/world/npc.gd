@@ -41,6 +41,8 @@ const APPEAR_TIME := 0.6
 func _ready() -> void:
 	if sprite_sheet != null:
 		($Sprite2D as Sprite2D).texture = sprite_sheet
+	# What they have for you, over their head.
+	add_child(QuestMark.new(self))
 	if is_hidden():
 		_set_present(false)
 		EventBus.flag_changed.connect(_on_flag_changed)

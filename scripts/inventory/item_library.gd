@@ -31,7 +31,7 @@ const ITEMS: PackedStringArray = [
 	"boar_hide", "wolf_fang", "bat_wing", "nepent_ovule", "kobold_fang",
 	"lizard_scale", "drake_scale", "golem_core", "spirit_ash",
 	# Key items
-	"map_floor_2", "raid_tag", "dorrans_letter",
+	"raid_tag", "dorrans_letter",
 	# Villages' specialities -- each band's own, sold only at its villages' counter
 	# (ShopLibrary.village_shop), a wearable sidegrade and a consumable apiece
 	"clover_charm", "meadow_honey", "wolfskin_cloak", "bark_tonic", "delvers_pick",

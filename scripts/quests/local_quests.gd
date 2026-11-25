@@ -151,6 +151,7 @@ static func build(id: StringName) -> Quest:
 	quest.id = id
 	quest.title = (job["title"] as String).format(words)
 	quest.giver = job["giver"]
+	quest.floor_number = floor_number
 	quest.summary = (job["pitch"] as String).format(words)
 	var prerequisites: Array[DialogueCondition] = [_cleared(floor_number + SETTLE_AFTER)]
 	quest.prerequisites = prerequisites

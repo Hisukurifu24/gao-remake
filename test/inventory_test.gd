@@ -164,9 +164,6 @@ func _test_content() -> void:
 	_check(ShopLibrary.all().size() == ShopLibrary.SHOPS.size() and shop_errors.is_empty(),
 			"every shop loads and every ware is a priced item (%s)" % shop_errors)
 
-	_check(ItemLibrary.exists(&"map_floor_2"),
-			"the item Argo sells exists (dialogue's only GIVE_ITEM)")
-
 	var consumables := 0
 	for item in ItemLibrary.all():
 		if item.is_consumable() and not item.has_effect():
@@ -274,10 +271,10 @@ func _test_removal() -> void:
 	_check(Inventory.is_empty(), "removing everything empties the bag")
 
 	# Key items are the one thing the drop key refuses.
-	Inventory.add_id(&"map_floor_2")
+	Inventory.add_id(&"raid_tag")
 	var key_stack := Inventory.stacks()[0]
 	_check(not Inventory.drop_stack(key_stack), "a key item cannot be dropped")
-	_check(Inventory.has(&"map_floor_2"), "and is still there afterwards")
+	_check(Inventory.has(&"raid_tag"), "and is still there afterwards")
 
 	Inventory.add_id(&"boar_hide", 4)
 	var hide_stack := Inventory.stacks()[1]
@@ -357,14 +354,14 @@ func _test_granting() -> void:
 	_check(_added.is_empty(), "granting a nonexistent id adds nothing")
 	_check(Inventory.used_slots() == 1, "and leaves the bag as it was")
 
-	# The real path, end to end: a dialogue effect handing over Argo's map.
+	# The real path, end to end: a dialogue effect handing over a key item.
 	_reset()
 	var effect := DialogueEffect.new()
 	effect.kind = DialogueEffect.Kind.GIVE_ITEM
-	effect.id = &"map_floor_2"
+	effect.id = &"raid_tag"
 	effect.amount = 1
 	effect.apply()
-	_check(Inventory.has(&"map_floor_2"), "a dialogue GIVE_ITEM effect fills the bag")
+	_check(Inventory.has(&"raid_tag"), "a dialogue GIVE_ITEM effect fills the bag")
 
 
 # --- consumables -----------------------------------------------------------
@@ -716,6 +713,10 @@ func _test_shops() -> void:
 			"on floor 1 the outfitter shelves potions, not a floor-%d charm" % charm.shop_floor)
 	for n in range(1, charm.shop_floor):
 		GameState.clear_floor(n)
+	# The climb past floor 10 finished the main line's first leg, which pays.
+	QuestLog.clear()
+	Inventory.clear()
+	GameState.reset_col()
 	_check(charm in shop.stock(), "and shelves the charm once floor %d is reached" % charm.shop_floor)
 	_check(shop.refusal(charm) == "Not enough col." and not shop.buy(charm)
 			and not Inventory.has(&"swift_charm"), "a buyer with no Col is refused")
@@ -739,14 +740,14 @@ func _test_shops() -> void:
 	Inventory.clear()
 	GameState.reset_col()
 	Inventory.add_id(&"boar_hide", 3)
-	Inventory.add_id(&"map_floor_2", 1)
+	Inventory.add_id(&"raid_tag", 1)
 	var hide := ItemLibrary.get_item(&"boar_hide")
 	var offered := shop.sellable().map(func(s: ItemStack) -> StringName: return s.item.id)
-	_check(&"boar_hide" in offered and &"map_floor_2" not in offered,
+	_check(&"boar_hide" in offered and &"raid_tag" not in offered,
 			"the counter buys hides but never a key item")
 	_check(shop.sell(hide) and Inventory.count(&"boar_hide") == 2
 			and GameState.col() == hide.sell_price(), "selling one pays half its price")
-	_check(not shop.sell(ItemLibrary.get_item(&"map_floor_2")) and Inventory.has(&"map_floor_2"),
+	_check(not shop.sell(ItemLibrary.get_item(&"raid_tag")) and Inventory.has(&"raid_tag"),
 			"and refuses the key item outright")
 	Inventory.add_id(&"bronze_sword", 1)
 	Inventory.equip(ItemLibrary.get_item(&"bronze_sword"))

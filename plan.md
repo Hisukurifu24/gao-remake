@@ -130,7 +130,8 @@ loop, not gaps in it. Nothing here blocks M5.
   breaking it should *also* grant the breaker a bonus turn. A few lines in
   `CombatManager._take_turn`, and the cheapest depth on this list.
 - [x] **Juice**: screen shake, flash-on-hit, a lunge on the attacker — landed with
-  M5.5 §5's battle screen. Hit-stop deliberately not (see there).
+  M5.5 §5's battle screen. Hit-stop deliberately not (see there) -- tried in M7's polish
+  (2026-11-25) as the game stopping rather than the view, and taken out the same day.
 - [ ] **Speed-up / auto-repeat for trash.** Hold to fast-forward, repeat the last
   action. `CombatManager.step_delay` is already the one knob for pacing.
 - [x] Combat SFX and music -- built with the rest of M7's audio (2026-10-28).
@@ -1451,7 +1452,8 @@ already chosen, so no new decision was asked for; the numbers are mine, flagged 
   the odds, ←/→ puts extras in, **E** works it -- deaf for `Player.INTERACT_GRACE`
   after opening, since the press that closed Nezha's box is still being mashed and E
   here spends Col. `Npc.smith` opens a forge directly, for a smith with nothing to say.
-- [x] **Argo sells doors** (`DoorIntel`, `scripts/quests/door_intel.gd`): "Know where
+- [x] ~~**Argo sells doors**~~ *(replaced 2026-11-25 by maps of cleared floors -- see the
+  playtest notes under M7)* (`DoorIntel`, `scripts/quests/door_intel.gd`): "Know where
   any doors are?" (once Illfang is down) queues a pitch built in code -- a new
   `DialogueEffect.SELL_INTEL` -- offering the four highest floors you have stood on
   whose door you haven't found or cleared, never floor 1. Each is a plain choice gated
@@ -2829,7 +2831,7 @@ is the one boss that talks about the man at the top; it being harder at its own 
 Cirrath; a KILL and a REACH for the jobs, both gated on Floor 89 as every hub's are; the
 stores' shelf (the same as Linnet's); the rewards' numbers.
 
-### M7 — Save/load, polish, audio *(the save decided and built 2026-10-15; title, pause and the three modes built 2026-10-21; the menus redone classic and settings built 2026-10-22; audio built 2026-10-28)*
+### M7 — Save/load, polish, audio *(the save decided and built 2026-10-15; title, pause and the three modes built 2026-10-21; the menus redone classic and settings built 2026-10-22; audio built 2026-10-28; shake, transitions and a pad 2026-11-25; quest bubbles and choice icons 2026-11-25)*
 Asked, the user chose: **save anywhere plus autosave** (a hardcore mode with no saving
 at all comes later), **three slots**, a loaded game resumes on **the exact spot**, and
 the first slice is **the save/load core and its tests** -- no menus yet.
@@ -3058,7 +3060,134 @@ the first slice is **the save/load core and its tests** -- no menus yet.
   after it). Mostly the monster gives chase and hasn't reached the player 240 physics
   frames later, sometimes it never notices. Not yet known whether that is the test's
   random floor 2 and wandering monster, or a monster that really can't reach you.
-- [ ] Screen shake beyond the fight's, hit-stop, transitions; controller support.
+- [x] **Polish: shake, transitions, a pad** (and a hit-stop, since taken out) *(asked 2026-11-25: "commit and
+  proceed with plan.md", this being the last open line of M7; built the same day)*.
+  - **Shake beyond the fight's** (`ScreenShake`, `ui/screen_shake.gd`): one jolt for
+    whichever camera is drawing, in whole units, off with the setting. The fight uses
+    it for crits, staggers and bars breaking, as before; the world now for a boss
+    landing out of its door, a cracked wall falling in, a seal breaking, the Skybridge
+    unrolling (a tremor a row, a thud as it lands) and a trapped chest's alarm.
+  - ~~**Hit-stop**~~ **taken out the same day, after playtest** ("hit stop sucks, doesnt
+    even work properly, it never ends"): a crit or stagger held the whole game
+    (`Engine.time_scale` 0.02) for 70-140 ms. It could stick: the stop was let go by a
+    timer counting the engine's frame steps, checked against the wall clock, and a timer
+    that landed a few ms early by that clock took itself for a shorter stop inside a longer
+    one and left the world frozen with nothing left to thaw it. Not fixed, removed -- the
+    shake and the flash carry a heavy blow, and M5.5 had already found a view-only stop
+    reads as lag. Don't bring one back without a playtest asking for it.
+  - **Transitions** (`SceneRouter.Style`): a door, a field's edge and stairs close and
+    open the screen in diamonds running the way you walk (`WIPE`,
+    `ui/transition_wipe.gdshader`); a gate and a teleport trap are the castle's light,
+    the player going white in it and coming out of it (`LIGHT`); a boss putting you down
+    is a slow blackout (`DEFEAT_FADE`); loads, new games and the title keep the plain fade.
+  - **The floor's card**: arriving on a floor other than the one you were on puts up
+    "Floor 23", where it is, and its modifier's line under it -- every gate, every climb,
+    and once after a load. The HUD's headline, which only modifiers used.
+  - **A pad** (`Settings.PAD`, `STICK`): stick and D-pad walk and steer, A interacts and
+    confirms, B backs out, Start is the menu, Y Items, Select the map, LB/RB the tabs, X
+    drops (and deletes a slot), R3 sorts. Fixed, added to the actions as the game starts.
+    The menus' own keys get their buttons from one table (`KeyHints.PAD_FOR`), which
+    both `MenuPage.is_key()` and the key lines read. **Whichever was used last is
+    drawn** (`Settings.pad`, heard off the window as `IdleWatch` hears it): every key
+    line, the prompt and the shop, gate and forge lines redraw with the pack's pad
+    buttons the moment the pad is picked up, and back. A hint may name an action
+    (`&"interact"`), drawn as whatever it is on now. **The stick is a step a push** in
+    every menu (`MenuPage.is_up()` & co., which every screen now asks): read as presses,
+    the stream a held stick sends ran the cursor off the list -- it did already, since
+    Godot's `ui_*` carry the stick.
+  - **Tests**: the save test grew from 212 to 272 checks -- the pad's buttons on their
+    actions and drawn, a moved key leaving its button, the hand followed (a drifting
+    stick and a bumped mouse not counting), every line on the pad, the game menu worked
+    by buttons alone and its line redrawn under it, the stick held and pushed again, the
+    Keys page let go by a button -- and that the player's own settings file is never
+    written, which the pad section's first draft did (one key moved, the rest put back to
+    defaults; caught by a screenshot, fixed, and the file repaired).
+    The smoke test reads the floor's card on the climb to floor 2, the wipe opened all the
+    way. `tools/screenshot.gd -- --polish` shoots
+    the wipe both ways, the card, the light both ways and the pad's lines.
+  - *Calls of mine, flag if wrong:* an Xbox layout, since the pack draws one; **the
+    journal has no button** (Start, then the shoulders) -- B was free but backing out
+    of nothing is safer than opening something; **sort on R3**, where nobody looks, as
+    the face buttons are taken; the pad can't be rebound, and the Keys page is the
+    keyboard's; no hold-to-repeat on the D-pad or stick; the card on every floor change (not only the first
+    visit); no transition into a fight -- the camera easing in is that.
+- [x] **Quest bubbles and choice icons** *(asked 2026-11-25: "I also want icons on dialog
+  choices so they are more clear if they lead to a system feature like a shop, to a quest,
+  or just some dialog. Should we also put the classic !!, ! and ? above characters that
+  have quest?"; built the same day)*.
+  - **Over a speaker's head** (`QuestMark`, `scripts/world/quest_mark.gd`, on every
+    `Npc`): the pack's own emote bubbles -- a red `!` for a job on offer, a red `?` for one
+    to hand in or a job that wants a word with them (a TALK objective: the lost player in
+    the labyrinth), a dark `?` for one taken from them and not finished. Read off the
+    speaker's conversation -- the jobs its effects start and take back
+    (`Dialogue.quests()`) -- against `QuestLog`, so nobody is marked by hand: Argo, the
+    milestone givers, every settler and every stranded player get theirs the same way.
+    Redrawn on the quest log, flags, floors cleared and levels; bobs a pixel.
+  - **Beside a choice** (`DialogueChoice.Mark`, drawn by the box): the same red `!` and
+    `?` for taking and handing in a job, a money bag where Col or an item changes hands
+    (a sale, Argo's doors, a toll), a hammer for the forge, a sword for a fight, a
+    speech bubble for more talk, and nothing for leaving. `Dialogue.mark_of()` reads it
+    off the effects of the choice and the lines it runs through to the next menu, so the
+    `.tres` files are untouched; a choice whose consequence comes after the box closes
+    names its own (`mark`: the duel's accept and the ambush's sword).
+  - **Tests**: the dialogue test reads the marks off Brynja, Nezha, Argo, a duel and an
+    ambush; the quest test holds the bubble over Argo through her errand (`!`, dark `?`,
+    red `?`, `!` again), over a settler before and after their floor settles, over a lost
+    player while they are wanted, and over a stranded player until they follow.
+    `tools/screenshot.gd -- --talk` shoots each.
+  - *Calls of mine, flag if wrong:* **no `!!`** -- there is no main-story quest to give it
+    to, and a second `!` that means the same thing louder is a cue with no meaning; the
+    dark `?` (a job underway with them) is on every giver whose job you hold, which is the
+    classic but may be clutter; a gift counts as trade; leaving has no icon.
+
+### Playtest notes (2026-11-25)
+
+- [x] **Drops were too rare** -- Nezha's first job (3 boar hides, 2 ovules) took a
+  dozen kills. A material now drops 65% of the time (was 25-35%), an ovule 75%
+  (was 50%), a golem core 50% (was 25%). Loot rolls on its own dice
+  (`CombatManager._loot_rng`), so a drop rate tuned never moves a measured win rate.
+  More hides to sell is more Col; the economy check counts kills only, so it holds.
+- [x] **Drops fall on the ground** (`LootDrop`, `scripts/world/loot_drop.gd`). A
+  `Monster` asks for it (`Encounter.loot_on_ground`): the runner leaves the roll in
+  `CombatResult.loot` with `dropped` set, and the monster has `GameMap.drop_loot()`
+  spill one per item -- a hop out of the body onto open ground, a bounce, a bob, a
+  drift to you once you are close, and "+ Boar Hide" floating up as it goes in. A
+  full bag leaves it lying there (it says so once, and tries again when the bag
+  changes). Not saved: gone when you leave the map, like the monster. Bosses, the
+  ambush and the duel still pay into the bag. The victory line names what fell.
+- [x] **A main quest line** -- after Illfang, nothing said where to go. Nine legs
+  (`QuestLibrary.MAIN_LINE`), one per milestone: "Clear floors 2-9" then "Clear Floor
+  10, Ashlow Wood", and on to Lanternfall, Brackwater, Meridian, Tarnwick, Slagford,
+  Halcyon, the Vigil, and floors 91-99 (the last fight is its own). Nobody hands them
+  out: `QuestLog.resume_main_line()` starts the first once floor 1 is cleared and
+  each as the last is done, on every floor cleared and after a load -- a save from
+  before them, or a player past a milestone, runs straight through to the leg they
+  are on. `Quest.main` lists them first in the journal ("Main quest"); Argo's two are
+  main too. A REACH objective with `required` over 1 now counts that many floors up
+  to its `number` ("Clear floors 2-9  3/8").
+- [x] **The teleport gate's list says which floors have something for you**: the
+  quest bubbles (a red `!` for a job on offer, a red `?` for one to hand in) beside
+  each floor, and a word on the detail line. `QuestMark.floor_state(n)` reads
+  `Quest.floor_number` (the giver's floor, set on every shipped quest and by
+  `LocalQuests`/`FloorEvents` on theirs) without building the floor.
+- [x] **Argo's map was useless and broken.** "Sell me a map of Floor Two" handed over a
+  key item (`map_floor_2`) that did nothing -- an M2 placeholder never wired up -- and
+  "Know where any doors are?" charged a floor's hunting to mark one boss room in the
+  dark. Both are gone (and the item with them). **She sells the map of any cleared
+  floor** (`FloorMaps`), decided 2026-11-25: for going back for the chests, puzzles,
+  cracked walls and village jobs you walked past. The teleport gate's list opens as
+  her stall (a price on each floor, half its hunting); a bought floor charts itself
+  whole on **M** every time it is built, labyrinth and all, seen but not walked. The
+  front line is never for sale.
+- [ ] **Combat UI wants more love** -- not specified yet; the next playtest should
+  say what (the command menu, the plates, the target cursor, the log). Candidates
+  already on the list: the menu ring under *Suggestions*, timed hits' input window.
+- [ ] **More variety in sword skills** -- today `SkillLibrary.for_level()` hands
+  out a fixed list by level. Ties into what M4 deferred: damage types and
+  weaknesses (decide first -- they touch `Skill`, `EnemyType` and `CombatMath` at
+  once), skill trees / weapon styles, charge-ups and combo chains, statuses with
+  more shapes than damage-over-time. Saved for later, after this round.
+
 
 ---
 
@@ -3138,7 +3267,7 @@ what M4 actually landed; the rest are still open and cross-referenced from
 - ◐ **Cooking/consumables buffs** — the Whetstone is the shape of it: a battle-only item that buys three turns of `+30%` attack. *Pre-battle buffs are impossible until statuses can live outside a fight — they currently ride on `Combatant`, which is why a field-use item can only heal.*
 
 **Presence & polish (cheap, huge payoff)**
-- ◐ **Juice:** floating damage numbers (crits bigger and oranger), a lunge on the attacker, flash-on-hit and screen shake on crits and staggers are in (M5.5 §5). *Particle bursts are still open; hit-stop was weighed and left out.*
+- ◐ **Juice:** floating damage numbers (crits bigger and oranger), a lunge on the attacker, flash-on-hit and screen shake on crits and staggers are in (M5.5 §5). *Particle bursts are still open. Hit-stop, weighed and left out then, was tried in M7's polish (2026-11-25) as the whole game stopping, and taken out the same day: it could stick frozen, and the playtest wanted it gone.*
 - ◐ **Diegetic MMO UI** — the green/amber/red cursor colour is in and shared by the HUD and the combat screen. *The menu ring and full in-fiction framing are open.*
 - ◐ **NPC schedules / reactive dialogue** — reactive is in and got a second layer with M5: Argo and Nezha now change what they offer based on which quests you hold, how far into them you are, and whether you have reported back, on top of the met/cleared-floor conditions from M2. *Schedules — NPCs being somewhere different at a different hour — are still open, and want a clock first.*
 
@@ -3465,7 +3594,9 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    (2026-11-24)**: the sky band's milestone, a ring of islands closed from the far side by a
    drawbridge. **And Floor 90, the Vigil (2026-11-25)**: the Ruby Palace's milestone, three
    wards nested one inside the next and a postern barred from the inside -- the last of the
-   authored floors. Next: M7's polish (hit-stop, transitions, a controller).
+   authored floors. **And M7's polish (2026-11-25)**: shake beyond the fight's,
+   transitions and a floor's card, and a pad -- the last open line of M7. What is left is
+   the design list: a party of two, damage types, the stagger's bonus turn, timed hits.
 3. **M5.6 — Col.** Decided 2026-10-04; **first slice built 2026-10-07**: Col from
    monsters, chests (the most in sealed ones), quests and selling; shops in the town,
    Ashlow and Lanternfall; fixed prices, stock unlocked by floor; your Col drops where
@@ -3477,7 +3608,7 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    2026-11-17** (Meridian, a grid). ~~Floor 60~~ **built 2026-11-24** (Tarnwick, a climb). ~~Floor 74~~ **built
    2026-11-24** (Slagford, a fork). ~~Floor 80~~ **built 2026-11-24** (Halcyon, a ring closed
    from the far side). ~~Floor 90~~ **built 2026-11-25** (the Vigil, nested wards). **Every
-   milestone floor is built**; M7's polish is what is left on the list. *The old note, for the record:* **Floor 40, on the builder Floor 25 extracted** — *after* M5.5. A milestone floor is now
+   milestone floor is built**; M7's polish was the last of the list (2026-11-25). *The old note, for the record:* **Floor 40, on the builder Floor 25 extracted** — *after* M5.5. A milestone floor is now
    a layout script on `tools/authored_floor.gd`, a `FloorDefinition`, two NPCs with a quest
    each and an authored boss — Lanternfall took that from a design job to a content job, and
    the suite checks everything a hand-built floor tends to get wrong. Forty opens the swamp
@@ -3488,7 +3619,7 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    menu and the three modes (standard, Hardcore, Marathon -- named so 2026-10-23) built 2026-10-21; the
    menus redone classic (a tabbed game menu, a paged title) and settings built
    2026-10-22; audio and the volume settings 2026-10-28; name entry and key settings
-   2026-10-30.** Left on M7: the rest of the polish (transitions, hit-stop, controller). *The old note, for the record:*
+   2026-10-30.** M7's polish -- shake, transitions, a pad -- **built 2026-11-25**: M7 is done. *The old note, for the record:*
    **M7 save/load is the one thing getting more expensive with every milestone.**
    M5.6 added the purse (`GameState._col`), the dropped pile (`_dropped_col`) and
    every gear stack's `plus` -- worn ones too, since a slot now holds the stack.

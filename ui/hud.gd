@@ -38,6 +38,11 @@ var _headline: VBoxContainer = null
 var _headline_title: Label = null
 var _headline_line: Label = null
 var _headline_fade: Tween = null
+## The floor the last arrival card was for: a card goes up only on a floor other
+## than the one you were on. 0 after the title, so a loaded game gets one.
+var _carded_floor := 0
+## The modifier the map arriving announced, [title, line], for the card to carry.
+var _announced := ["", ""]
 ## The player in the fight on now; null on the map.
 var _fighter: Combatant = null
 
@@ -45,11 +50,15 @@ var _fighter: Combatant = null
 func _ready() -> void:
 	_prompt.hide()
 	Settings.changed.connect(_paint_key)
+	Settings.device_changed.connect(func(_pad: bool) -> void: _paint_key())
 	_paint_key()
 	EventBus.interact_target_changed.connect(_on_interact_target_changed)
 	EventBus.dialogue_started.connect(_on_dialogue_started)
 	EventBus.dialogue_finished.connect(_on_dialogue_finished)
-	EventBus.input_lock_changed.connect(func(_locked: bool) -> void: _refresh())
+	EventBus.input_lock_changed.connect(func(locked: bool) -> void:
+		# A menu or a box over the map hides the headline, which would show through it.
+		_headline.visible = not locked
+		_refresh())
 	EventBus.hp_changed.connect(_on_hp_changed)
 	EventBus.leveled_up.connect(_on_leveled_up)
 	CombatManager.combat_began.connect(_on_combat_began)
@@ -62,6 +71,8 @@ func _ready() -> void:
 	# does: the Status tab already says everything the plate would.
 	EventBus.game_menu_toggled.connect(func(open: bool) -> void: _vitals.visible = not open)
 	EventBus.floor_announced.connect(_on_floor_announced)
+	SceneRouter.floor_entered.connect(_on_floor_entered)
+	EventBus.title_requested.connect(func(_notice: String) -> void: _carded_floor = 0)
 	_build_saved_note()
 	_build_headline()
 	_refresh_vitals()
@@ -105,8 +116,32 @@ func _build_headline() -> void:
 
 
 ## The headline of a floor with a modifier, faded in once the map is up. A map
-## with none puts out whatever the last one left up.
+## with none puts out whatever the last one left up. On a floor other than the
+## one you were on, the arrival card that follows carries it.
 func _on_floor_announced(title: String, line: String) -> void:
+	_announced = [title, line]
+	_show_headline(title, line)
+
+
+## The arrival card, on a floor other than the one you were on: its number, where
+## it is, and the modifier's line if it has one -- the castle telling you where
+## you are, as SAO's does when the gate lets you out.
+func _on_floor_entered(floor_number: int) -> void:
+	if floor_number == _carded_floor:
+		return
+	_carded_floor = floor_number
+	var map := SceneRouter.current_map()
+	var lines := PackedStringArray()
+	var region := str(map.get(&"region")) if map != null and map.get(&"region") != null else ""
+	if not region.is_empty():
+		lines.append(region)
+	if not str(_announced[1]).is_empty():
+		lines.append(_announced[1])
+	_announced = ["", ""]
+	_show_headline("Floor %d" % floor_number, "\n".join(lines))
+
+
+func _show_headline(title: String, line: String) -> void:
 	if _headline_fade != null:
 		_headline_fade.kill()
 		_headline_fade = null
@@ -123,9 +158,13 @@ func _on_floor_announced(title: String, line: String) -> void:
 	_headline_fade.tween_property(_headline, "modulate:a", 0.0, HEADLINE_FADE * 2.0)
 
 
-## What the headline says while it is up, or empty -- for the tests.
+## What the headline says while it is up, its lines after its title, or empty --
+## for the tests.
 func headline() -> String:
-	return _headline_title.text if _headline_fade != null and _headline_fade.is_running() else ""
+	if _headline_fade == null or not _headline_fade.is_running():
+		return ""
+	return _headline_title.text if _headline_line.text.is_empty() \
+			else "%s\n%s" % [_headline_title.text, _headline_line.text]
 
 
 func _on_game_saved(_slot: int, _auto: bool) -> void:

@@ -270,7 +270,10 @@ func _quest_targets() -> Array[Node]:
 				continue
 			if objective.kind == QuestObjective.Kind.TALK:
 				talk_to.append(objective.target)
-			elif objective.kind == QuestObjective.Kind.REACH and objective.number == _map.floor_number:
+			elif objective.kind == QuestObjective.Kind.REACH \
+					and _map.floor_number >= objective.first_floor() \
+					and _map.floor_number <= objective.number \
+					and not GameState.is_floor_cleared(_map.floor_number):
 				clear_floor = true
 	for child in _map.get_children():
 		if child is Npc:

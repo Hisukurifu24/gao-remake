@@ -275,6 +275,8 @@ func _state_line(id: StringName, quest: Quest) -> String:
 			state = "finished"
 		QuestLog.State.ACTIVE:
 			state = "in progress"
+	if quest.main:
+		who = "Main quest" if who.is_empty() else "%s, main quest" % who
 	if who.is_empty():
 		return state
 	return "%s -- %s" % [who, state] if not state.is_empty() else who

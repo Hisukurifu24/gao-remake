@@ -77,3 +77,60 @@ static func from_lines(speaker: String, texts: PackedStringArray) -> Dialogue:
 		line.text = text
 		dialogue.lines.append(line)
 	return dialogue
+
+
+## What picking [param choice] leads to, for its icon: its own
+## [member DialogueChoice.mark], or, left on AUTO, read off the effects of the
+## choice and of the lines it runs through before the next menu -- a job handed
+## in or taken, the forge, Col or an item changing hands -- or else more talk, or, if it goes
+## straight to the end, leaving.
+func mark_of(choice: DialogueChoice) -> DialogueChoice.Mark:
+	if choice.mark != DialogueChoice.Mark.AUTO:
+		return choice.mark
+	var kinds: Array[DialogueEffect.Kind] = []
+	for effect in choice.effects:
+		if effect != null:
+			kinds.append(effect.kind)
+	var index := index_of(choice.next)
+	var said := false
+	var walked := 0
+	while index >= 0 and index < lines.size() and walked <= lines.size():
+		var line := lines[index]
+		if line == null:
+			break
+		said = true
+		for effect in line.effects:
+			if effect != null:
+				kinds.append(effect.kind)
+		if not line.choices.is_empty() or line.next == DialogueLine.END:
+			break
+		index = index + 1 if line.next == &"" else index_of(line.next)
+		walked += 1
+	if DialogueEffect.Kind.TURN_IN_QUEST in kinds:
+		return DialogueChoice.Mark.HAND_IN
+	if DialogueEffect.Kind.START_QUEST in kinds:
+		return DialogueChoice.Mark.QUEST
+	if DialogueEffect.Kind.OPEN_FORGE in kinds:
+		return DialogueChoice.Mark.FORGE
+	if kinds.any(func(kind: DialogueEffect.Kind) -> bool: return kind in [DialogueEffect.Kind.SELL_MAPS,
+			DialogueEffect.Kind.TAKE_COL, DialogueEffect.Kind.GIVE_COL, DialogueEffect.Kind.GIVE_ITEM]):
+		return DialogueChoice.Mark.TRADE
+	return DialogueChoice.Mark.TALK if said else DialogueChoice.Mark.LEAVE
+
+
+## Every quest an effect anywhere in this conversation does [param kind] to --
+## [code]START_QUEST[/code] for the jobs it offers, [code]TURN_IN_QUEST[/code] for
+## the ones it takes back. What [QuestMark] reads over a speaker's head.
+func quests(kind: DialogueEffect.Kind) -> Array[StringName]:
+	var found: Array[StringName] = []
+	for line in lines:
+		if line == null:
+			continue
+		var effects: Array[DialogueEffect] = line.effects.duplicate()
+		for choice in line.choices:
+			if choice != null:
+				effects.append_array(choice.effects)
+		for effect in effects:
+			if effect != null and effect.kind == kind and effect.id != &"" and not found.has(effect.id):
+				found.append(effect.id)
+	return found

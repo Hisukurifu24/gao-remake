@@ -110,6 +110,7 @@ func progress_for(id: StringName) -> QuestProgress:
 ## can hand in.
 func active_quests() -> Array[QuestProgress]:
 	var ready: Array[QuestProgress] = []
+	var main: Array[QuestProgress] = []
 	var running: Array[QuestProgress] = []
 	for id in _order:
 		var progress: QuestProgress = _active.get(id, null)
@@ -117,9 +118,11 @@ func active_quests() -> Array[QuestProgress]:
 			continue
 		if progress.is_complete():
 			ready.append(progress)
+		elif progress.quest.main:
+			main.append(progress)
 		else:
 			running.append(progress)
-	return ready + running
+	return ready + main + running
 
 
 func completed_quests() -> Array[Quest]:
@@ -260,7 +263,25 @@ func turn_in(id: StringName) -> bool:
 
 	EventBus.quest_completed.emit(id)
 	EventBus.quest_log_changed.emit()
+	# One leg of the climb done starts the next.
+	if quest.main:
+		resume_main_line()
 	return true
+
+
+## Puts the next leg of the main line in the journal, if the climb has one for the
+## player and none is underway: the first once Illfang falls, then each as the
+## last is done. A leg whose floors are already behind the player completes on
+## the way in and starts the one after, so a player who climbed ahead of it -- or
+## a save from before the main line existed -- lands on the leg they are on.
+## Called on every floor cleared, every main-line quest done, and after a load.
+func resume_main_line() -> void:
+	for id in QuestLibrary.MAIN_LINE:
+		if _completed.has(id):
+			continue
+		if not _active.has(id):
+			start(id)
+		return
 
 
 func clear() -> void:
@@ -404,6 +425,7 @@ func _on_dialogue_finished(dialogue_id: StringName) -> void:
 
 func _on_floor_cleared(_floor_number: int) -> void:
 	_refresh_all_state_based()
+	resume_main_line()
 
 
 func _on_inventory_changed() -> void:

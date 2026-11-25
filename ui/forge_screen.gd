@@ -39,6 +39,9 @@ var _deaf_until := 0.0
 
 
 func _ready() -> void:
+	Settings.device_changed.connect(func(_pad: bool) -> void:
+		if visible:
+			_paint_hints())
 	visible = false
 	EventBus.forge_requested.connect(_on_forge_requested)
 	EventBus.col_changed.connect(func(_col: int) -> void:
@@ -78,7 +81,7 @@ func open(smith: Smith) -> void:
 	_open = true
 	visible = true
 	_smith = smith
-	_hints.text = "[%s] work it   [<] [>] fewer / more materials   [Esc] leave" % Settings.key_name(&"interact")
+	_paint_hints()
 	_title.text = smith.label()
 	_greeting.text = "%s: \"%s\"" % [smith.keeper, smith.greeting] if not smith.keeper.is_empty() \
 			else smith.greeting
@@ -181,15 +184,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		Audio.play(&"close")
 		close()
-	elif event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
+	elif MenuPage.is_up(event):
 		_select(_index - 1)
-	elif event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
+	elif MenuPage.is_down(event):
 		_select(_index + 1)
-	elif event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left"):
+	elif MenuPage.is_left(event):
 		set_extra(_extra - 1)
-	elif event.is_action_pressed(&"move_right") or event.is_action_pressed(&"ui_right"):
+	elif MenuPage.is_right(event):
 		set_extra(_extra + 1)
-	elif event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
+	elif MenuPage.is_confirm(event):
 		if _seconds() >= _deaf_until:
 			work()
 
@@ -315,3 +318,9 @@ func _detail_color() -> Color:
 	if stack != null and not Smith.refusal(stack, _extra).is_empty():
 		return UiPalette.LOCKED
 	return UiPalette.TEXT
+
+
+## The key line, in the hand the player is using: [KeyHints.word] spells the pad's
+## buttons where it has them.
+func _paint_hints() -> void:
+	_hints.text = "[%s] work it   [<] [>] fewer / more materials   [%s] leave" % [KeyHints.word(&"interact"), KeyHints.word("Esc")]

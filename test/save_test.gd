@@ -23,6 +23,8 @@ var _fight_result: CombatResult = null
 ## The idle watch's clock, wound by hand: nobody waits five minutes for a test.
 var _now := 1000.0
 var _main: Node = null
+## Every [signal Settings.device_changed] heard: which hand.
+var _hands: Array[bool] = []
 
 
 func _ready() -> void:
@@ -44,6 +46,8 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	# The player's own settings file, as it stood: no check here may write it.
+	var settings_before := _stamp(Settings.PATH)
 	_test_codec()
 	_test_every_field_is_listed()
 	_test_old_and_broken_saves_in_memory()
@@ -71,12 +75,15 @@ func _run() -> void:
 	await _test_autosave()
 	await _test_game_menu()
 	await _test_keys()
+	await _test_pad()
 	await _test_new_game()
 	await _test_marathon()
 	await _test_idle_logout()
 	await _test_game_cleared()
 	await _test_hardcore()
 	await _test_title_screen()
+	_check(_stamp(Settings.PATH) == settings_before and Settings.path == Settings.PATH,
+			"the player's own settings file was never written (every check used its own)")
 
 
 # --- SaveCodec --------------------------------------------------------------
@@ -1382,7 +1389,8 @@ func _test_keys() -> void:
 		if key == KEY_NONE or not Settings.refusal(key).is_empty():
 			loose.append("%s can't have the key it ships with" % binding[0])
 		for event in InputMap.action_get_events(binding[0]).slice(1):
-			if not Settings.FIXED_KEYS.has((event as InputEventKey).physical_keycode):
+			# The pad's buttons and stick never move either: see _test_pad.
+			if event is InputEventKey and not Settings.FIXED_KEYS.has((event as InputEventKey).physical_keycode):
 				loose.append("%s has a second key that isn't fixed" % binding[0])
 	_check(loose.is_empty(), "every action's first key can move, and only that one can (%s)" % ", ".join(loose))
 
@@ -1763,3 +1771,168 @@ func _idle(frames := 1) -> void:
 func _physics(frames := 1) -> void:
 	for _i in frames:
 		await get_tree().physics_frame
+
+
+## A pad beside the keyboard: its buttons on the actions and never moving, the hand
+## in use followed by every key line and the prompt, the game menu worked by
+## buttons alone, the stick one step a push however long it is held, and the Keys
+## page let go of by any button.
+func _test_pad() -> void:
+	var menu := _main.get_node("GameMenu")
+	# Never the player's own file: a key moved here is written as it moves.
+	Settings.path = TEST_DIR.path_join("settings.cfg")
+	Settings.reset()
+	Settings.set_pad(false)
+	var missing: PackedStringArray = []
+	for action: StringName in Settings.PAD:
+		var press := InputEventJoypadButton.new()
+		press.button_index = Settings.PAD[action]
+		press.pressed = true
+		if not press.is_action_pressed(action):
+			missing.append(action)
+	for action: StringName in Settings.STICK:
+		var push := InputEventJoypadMotion.new()
+		push.axis = Settings.STICK[action][0]
+		push.axis_value = Settings.STICK[action][1]
+		if not push.is_action_pressed(action):
+			missing.append("%s's stick" % action)
+	_check(missing.is_empty(), "the pad's buttons and the stick are on their actions (%s)" % ", ".join(missing))
+	var undrawn: PackedStringArray = []
+	for button: int in KeyHints.PAD_FOR.values() + Settings.PAD.values():
+		if KeyHints.texture_for(KeyHints.pad_name(button)) == null:
+			undrawn.append(str(button))
+	_check(undrawn.is_empty(), "and every button a key line can name is one the pack draws (%s)" % ", ".join(undrawn))
+	Settings.bind(&"interact", KEY_F)
+	_check(Settings.pad_button(&"interact") == JOY_BUTTON_A and Settings.key_of(&"interact") == KEY_F,
+			"moving a key leaves the pad's button where it was")
+	Settings.reset()
+
+	# Which hand is on the game, heard off the window before anything handles it.
+	_hands.clear()
+	Settings.device_changed.connect(_on_hand_changed)
+	var nudge := InputEventJoypadMotion.new()
+	nudge.axis = JOY_AXIS_LEFT_X
+	nudge.axis_value = 0.2
+	Input.parse_input_event(nudge)
+	await _idle(1)
+	_check(not Settings.pad, "a stick drifting under the deadzone doesn't count as the pad")
+	await _tap_button(JOY_BUTTON_X)
+	_check(Settings.pad and _hands == [true], "a button pressed puts the pad in hand")
+	var mouse := InputEventMouseMotion.new()
+	mouse.relative = Vector2(2, 1)
+	Input.parse_input_event(mouse)
+	await _idle(1)
+	_check(Settings.pad, "and a mouse bumped a pixel or two doesn't take it out")
+	await _tap_key(KEY_SHIFT)
+	_check(not Settings.pad and _hands == [true, false], "a key pressed is the keyboard again")
+	Settings.device_changed.disconnect(_on_hand_changed)
+
+	# What the screens say with the pad in hand.
+	Settings.set_pad(true)
+	_check(Settings.key_name(&"interact") == "Pad A" and Settings.key_name(&"journal") == "J"
+			and Settings.keyboard_name(&"interact") == "E",
+			"interact is A on the pad, the journal (no button) keeps its key, and the Keys page keeps the keyboard's")
+	var prompt := _main.get_node("Hud/InteractPrompt/Row/Key") as TextureRect
+	_check(prompt.texture == KeyHints.texture_for("Pad A"), "the prompt's cap is the pad's A")
+	_check(KeyHints.shown("Space") == "Pad A" and KeyHints.shown("Del") == "Pad X"
+			and KeyHints.shown("Click") == "" and KeyHints.word("Esc") == "B",
+			"a key named outright is the pad's button for its job, and the mouse's has none")
+	var gate := _main.get_node("GateMenu")
+	gate.call(&"open", 1)
+	var said := String(gate.get_node("Hints").text)
+	_check(said.begins_with("[A] travel") and said.contains("[B] close"), "the gate's line too (%s)" % said)
+	gate.call(&"close")
+
+	# The game menu, by buttons alone.
+	await _tap_button(JOY_BUTTON_START)
+	_check(menu.call(&"is_open") and menu.call(&"tab") == 0, "Start opens the menu on Status")
+	said = menu.call(&"hint_text")
+	_check(said.contains("[Pad LB] [Pad RB] tab") and said.contains("[Pad B] close"),
+			"its key line draws the pad's buttons (%s)" % said)
+	await _tap_button(JOY_BUTTON_RIGHT_SHOULDER)
+	_check(menu.call(&"tab") == 1, "RB is the next tab")
+	await _tap_button(JOY_BUTTON_LEFT_SHOULDER)
+	_check(menu.call(&"tab") == 0, "and LB the one before")
+	await _tap_button(JOY_BUTTON_Y)
+	_check(menu.call(&"tab") == 1, "Y goes to Items")
+	said = menu.call(&"hint_text")
+	_check(said.contains("[Pad R3] sort"), "where the line offers the stick's click for sorting (%s)" % said)
+	Settings.set_pad(false)
+	said = menu.call(&"hint_text")
+	_check(said.contains("[Q] [E] tab") and said.contains("[R] sort"),
+			"put the pad down and the line is the keyboard's again, the menu still open (%s)" % said)
+	Settings.set_pad(true)
+	await _tap_button(JOY_BUTTON_Y)
+	_check(not menu.call(&"is_open"), "and Y closes Items, as its own button")
+	await _tap_button(JOY_BUTTON_BACK)
+	_check(menu.call(&"is_open") and menu.call(&"tab") == 3, "Select opens the map")
+	await _tap_button(JOY_BUTTON_B)
+	_check(not menu.call(&"is_open"), "and B closes it")
+
+	# The stick, held over.
+	menu.call(&"open", 4)
+	var system: Node = menu.call(&"page", 4)
+	var rows: MenuList = system.call(&"list")
+	rows.select(0)
+	for value in [0.6, 0.8, 0.95, 0.9]:
+		await _stick(JOY_AXIS_LEFT_Y, value)
+	_check(rows.index == 1, "a stick held down is one step, however long it is held (%d)" % rows.index)
+	await _stick(JOY_AXIS_LEFT_Y, 0.1)
+	await _stick(JOY_AXIS_LEFT_Y, 0.7)
+	_check(rows.index == 2, "and let back and pushed again, another")
+	await _stick(JOY_AXIS_LEFT_Y, 0.0)
+	await _stick(JOY_AXIS_LEFT_Y, -0.7)
+	await _stick(JOY_AXIS_LEFT_Y, 0.0)
+	_check(rows.index == 1, "and up is up")
+
+	# The Keys page waits for a keyboard key; any button lets it go.
+	rows.select(3)
+	rows.choose()
+	var list: SettingsList = system.call(&"list")
+	list.select(SettingsList.ROWS.find(&"keys"))
+	list.choose()
+	await _idle(2)
+	list.select(4)
+	list.choose()
+	_check(list.is_waiting(), "(setup) a key row waits")
+	await _tap_button(JOY_BUTTON_A)
+	_check(not list.is_waiting() and Settings.keys_are_default() and menu.call(&"is_open"),
+			"a button on the pad leaves the key as it was, the menu open")
+	list.leave_keys()
+	menu.call(&"close")
+	Settings.set_pad(false)
+	Settings.reset()
+	DirAccess.remove_absolute(Settings.path)
+	Settings.path = Settings.PATH
+
+
+func _on_hand_changed(pad: bool) -> void:
+	_hands.append(pad)
+
+
+func _tap_button(button: JoyButton) -> void:
+	var press := InputEventJoypadButton.new()
+	press.button_index = button
+	press.pressed = true
+	Input.parse_input_event(press)
+	await _idle(2)
+	var release := press.duplicate() as InputEventJoypadButton
+	release.pressed = false
+	Input.parse_input_event(release)
+	await _idle(2)
+
+
+func _stick(axis: JoyAxis, value: float) -> void:
+	var motion := InputEventJoypadMotion.new()
+	motion.axis = axis
+	motion.axis_value = value
+	Input.parse_input_event(motion)
+	await _idle(1)
+
+
+## When [param path] was last written, and how long it is: 0s for no file.
+func _stamp(path: String) -> Vector2i:
+	if not FileAccess.file_exists(path):
+		return Vector2i.ZERO
+	var file := FileAccess.open(path, FileAccess.READ)
+	return Vector2i(FileAccess.get_modified_time(path), file.get_length() if file != null else 0)

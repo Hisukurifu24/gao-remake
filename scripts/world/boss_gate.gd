@@ -212,6 +212,8 @@ func _step_out(encounter: Encounter) -> void:
 		out.tween_property(figure, "position", field.enemy_spots[i], STEP_OUT_TIME) \
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await out.finished
+	# It lands.
+	ScreenShake.kick(self, ScreenShake.HEAVY)
 	GameState.pop_input_lock()
 	EventBus.battle_staged.emit(field)
 
@@ -295,7 +297,7 @@ func _revive(defeated: bool) -> void:
 	if spilled > 0:
 		lines.append("Your purse is not with you. %d col is lying at the door." % spilled)
 	EventBus.message_requested.emit("", lines)
-	SceneRouter.enter_floor(floor_number, &"default")
+	SceneRouter.enter_floor(floor_number, &"default", SceneRouter.DEFEAT_FADE)
 
 
 func _ascend() -> void:
@@ -305,7 +307,8 @@ func _ascend() -> void:
 			"The game is cleared. The hall where Hisukurifu waited is empty now.",
 		]))
 		return
-	SceneRouter.enter_floor(floor_number + 1, &"from_below")
+	SceneRouter.enter_floor(floor_number + 1, &"from_below", SceneRouter.WIPE_TIME, 1,
+			SceneRouter.Style.WIPE)
 
 
 func _boss_label() -> String:

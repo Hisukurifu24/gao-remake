@@ -64,6 +64,14 @@ func offered_choices() -> Array[DialogueChoice]:
 	return _offered
 
 
+## What [param choice], on offer in the open conversation, leads to: the icon the
+## box draws beside it ([method Dialogue.mark_of]).
+func mark_of(choice: DialogueChoice) -> DialogueChoice.Mark:
+	if _active == null:
+		return choice.mark
+	return _active.mark_of(choice)
+
+
 ## Runs [param dialogue] to completion. A conversation started while another is
 ## open is queued rather than dropped, so a chest opening on the same frame as a
 ## goodbye still gets its say.

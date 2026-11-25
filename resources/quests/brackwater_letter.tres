@@ -39,6 +39,7 @@ script = ExtResource("quest")
 id = &"brackwater_letter"
 title = "A Name on the Wall"
 giver = "Isolde"
+floor_number = 40
 summary = "Isolde's brother Tamsin went down the castle to join the Army, and the last anyone in Brackwater heard, the Army had gone through a door on Floor 25 and come back short. Nobody has told her whether he was one of the short. The gate goes all the way down now. Dorran, at Lanternfall, would know."
 objectives = Array[ExtResource("objective")]([SubResource("obj_letter")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_39_cleared")])

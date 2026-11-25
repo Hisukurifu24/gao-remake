@@ -55,6 +55,7 @@ script = ExtResource("quest")
 id = &"meridian_sluice"
 title = "The Whole of Noon"
 giver = "Hadiya"
+floor_number = 50
 summary = "Hadiya keeps the cistern under Meridian, and the wind off the dunes silts it with sand faster than rain can fill it. At noon she opens the sluice and flushes it out through the streets -- and every month the bazaar, the dyers and the east gate forget, and stand in it. Somebody has to tell them, and she has a key to hold."
 objectives = Array[ExtResource("objective")]([SubResource("obj_bazaar"), SubResource("obj_dyers"), SubResource("obj_gate")])
 prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_49_cleared")])

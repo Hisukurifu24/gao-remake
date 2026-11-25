@@ -22,6 +22,8 @@ var _speakers_seen: PackedStringArray = PackedStringArray()
 var _started: Array[StringName] = []
 var _finished: Array[StringName] = []
 var _items: Array[StringName] = []
+## How many times Argo's map stall was asked for.
+var _maps_asked := 0
 var _quests: Array[StringName] = []
 
 
@@ -30,6 +32,7 @@ func _ready() -> void:
 	EventBus.dialogue_started.connect(func(id: StringName) -> void: _started.append(id))
 	EventBus.dialogue_finished.connect(func(id: StringName) -> void: _finished.append(id))
 	EventBus.item_added.connect(func(id: StringName, _n: int) -> void: _items.append(id))
+	EventBus.maps_requested.connect(_on_maps_requested)
 	EventBus.quest_started.connect(func(id: StringName) -> void: _quests.append(id))
 
 	_run()
@@ -56,6 +59,7 @@ func _run() -> void:
 	_test_leaving()
 	_test_progression_gated_content()
 	_test_final_boss()
+	_test_marks()
 
 
 # --- conditions ------------------------------------------------------------
@@ -197,7 +201,7 @@ func _test_choices() -> void:
 	var labels := _choice_texts()
 	_check(not labels.has("What do you know about Nezha?"),
 			"a hidden choice is absent until its condition passes")
-	_check(labels.has("Sell me a map of Floor Two."),
+	_check(labels.has("Sell me a map."),
 			"a locked choice with hide_when_locked=false is still listed")
 
 	var map_choice := DialogueRunner.offered_choices()[_choice_index("Sell me a map")]
@@ -404,12 +408,18 @@ func _test_progression_gated_content() -> void:
 	_open_menu()
 	var map_choice := DialogueRunner.offered_choices()[_choice_index("Sell me a map")]
 	_check(map_choice.is_unlocked(), "clearing floor 1 unlocks the map choice")
-	_check(map_choice.label() == "Sell me a map of Floor Two.",
+	_check(map_choice.label() == "Sell me a map.",
 			"an unlocked choice drops its hint")
 
+	_maps_asked = 0
 	DialogueRunner.choose(_choice_index("Sell me a map"))
-	_check(_items == [&"map_floor_2"], "the map line hands over an item")
+	_check(_maps_asked == 1 and _items.is_empty(),
+			"the map choice opens her map stall and hands over nothing")
 	_close()
+
+
+func _on_maps_requested() -> void:
+	_maps_asked += 1
 
 
 ## Hisukurifu's words ([FinalBoss]), built in code from the run: the first
@@ -456,6 +466,50 @@ func _test_final_boss() -> void:
 
 
 # --- helpers ---------------------------------------------------------------
+
+## Every choice says what it leads to, read off what it does: a job taken or
+## handed in, the forge, Col changing hands, more talk or leaving -- and a choice
+## whose fight starts once the box is closed says so itself.
+func _test_marks() -> void:
+	print("
+-- choice marks --")
+	var brynja: Dialogue = load("res://resources/dialogue/brynja.tres")
+	var marks := {}
+	for line in brynja.lines:
+		for choice in line.choices:
+			marks[choice.text] = brynja.mark_of(choice)
+	_check(marks.get("I'll go up for them.") == DialogueChoice.Mark.QUEST,
+			"a choice whose next line starts a job is marked as one")
+	_check(marks.get("Haldor's heard, and the wolves are thinner.") == DialogueChoice.Mark.HAND_IN,
+			"one that hands a job in, as that")
+	_check(marks.get("What's the Icefall?") == DialogueChoice.Mark.TALK
+			and marks.get("Still on it.") == DialogueChoice.Mark.TALK, "a question is talk")
+	_check(marks.get("Later.") == DialogueChoice.Mark.LEAVE, "and a goodbye is leaving")
+	var nezha: Dialogue = load("res://resources/dialogue/nezha.tres")
+	var argo: Dialogue = load("res://resources/dialogue/argo.tres")
+	_check(_mark_named(nezha, "Work on my gear.") == DialogueChoice.Mark.FORGE,
+			"Nezha's forge is marked as the forge")
+	_check(_mark_named(argo, "Sell me a map.") == DialogueChoice.Mark.TRADE,
+			"and Argo's maps as a sale")
+	var n := 2
+	while n < FloorTuning.TOP_FLOOR and FloorRegistry.event_of(n) != FloorEvents.Kind.DUEL:
+		n += 1
+	var duel := FloorEvents.duel_dialogue(n)
+	var ambush := FloorEvents.ambush_dialogue(n)
+	_check(_mark_named(duel, "Accept the duel. (%d col)" % FloorEvents.stake(n)) == DialogueChoice.Mark.FIGHT
+			and _mark_named(ambush, "Draw your sword.") == DialogueChoice.Mark.FIGHT,
+			"a duel accepted and a sword drawn are fights, though the fight comes after the box")
+	_check(_mark_named(ambush, "Pay them. (%d col)" % FloorEvents.toll(n)) == DialogueChoice.Mark.TRADE,
+			"and the toll is paying")
+
+
+func _mark_named(dialogue: Dialogue, text: String) -> DialogueChoice.Mark:
+	for line in dialogue.lines:
+		for choice in line.choices:
+			if choice.text == text:
+				return dialogue.mark_of(choice)
+	return DialogueChoice.Mark.AUTO
+
 
 func _condition(test: DialogueCondition.Test, flag: StringName) -> DialogueCondition:
 	var condition := DialogueCondition.new()
