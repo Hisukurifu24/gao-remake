@@ -31,6 +31,8 @@ const ROPE := &"tarnwick_rope"
 const HEARTH := &"tarnwick_hearth"
 const RAID := &"slagford_raid"
 const TEMPER := &"slagford_temper"
+const SKYBRIDGE := &"halcyon_bridge"
+const ROOKERY := &"halcyon_rookery"
 
 var _failures: PackedStringArray = PackedStringArray()
 var _checks := 0
@@ -82,6 +84,7 @@ func _run() -> void:
 	_test_meridian()
 	_test_tarnwick()
 	_test_slagford()
+	_test_halcyon()
 	_test_settled_floors()
 	_test_floor_events()
 	_test_door_intel()
@@ -897,6 +900,90 @@ func _test_slagford() -> void:
 	_check(Inventory.count(&"drake_scale") == 0, "the scales go into the quench")
 	_check(Inventory.count(&"slagforged_mail") == 1, "and the mail is in the bag")
 
+
+
+
+
+# --- floor 80, Halcyon -----------------------------------------------------
+
+## Halcyon's two jobs. Wren's is the long way round: Bram is at the Skybridge's winch
+## on the far side, and turning it with him is what lowers the bridge -- a flag the
+## bridge listens for -- and what the job wants. Lowered before the job was taken, he
+## still has to be gone back to. Ysolde's is the Rookery's bats: five of them, and two
+## wings, a COLLECT spent at the turn-in.
+func _test_halcyon() -> void:
+	print("\n-- floor 80, Halcyon --")
+	_reset()
+
+	var wren: Dialogue = load("res://resources/dialogue/wren.tres")
+	var ysolde: Dialogue = load("res://resources/dialogue/ysolde.tres")
+	var bram: Dialogue = load("res://resources/dialogue/bram.tres")
+
+	_check(QuestLog.state_of(SKYBRIDGE) == QuestLog.State.LOCKED,
+			"Wren's job is locked until Floor 79 falls")
+	_check(not _offers(wren, "I'll go round after him."), "and she does not offer it")
+	_check(_offers(bram, "Take the other handle."), "Bram asks for a hand at the winch")
+	_check(not GameState.has_flag(&"skybridge_lowered"), "and asking doesn't lower the bridge")
+	_answer(bram, "Not yet.")
+	_check(not GameState.has_flag(&"skybridge_lowered"), "nor does saying not yet")
+	_answer(bram, "Take the other handle.")
+	_check(GameState.has_flag(&"skybridge_lowered"), "turning it with him lowers the bridge, job or no job")
+	_check(not _offers(bram, "Take the other handle."), "and once it is down he doesn't ask again")
+
+	GameState.clear_floor(79)
+	_check(_offers(wren, "I'll go round after him.") == QuestLog.can_start(SKYBRIDGE),
+			"Wren's offer appears exactly when the job can be started")
+	QuestLog.start(SKYBRIDGE)
+	_check(not QuestLog.is_ready(SKYBRIDGE), "a bridge lowered before the job isn't the job")
+	_offers(bram, "")
+	_check(QuestLog.is_ready(SKYBRIDGE), "going back over to Bram is")
+	_check(_offers(wren, "Bram's at the winch, and the bridge is down."), "and Wren's report branch opens")
+	QuestLog.turn_in(SKYBRIDGE)
+	_check(QuestLog.is_completed(SKYBRIDGE), "Wren's job closes out")
+	_check(Inventory.count(&"bridgewardens_charm") == 1, "and the charm is in the bag")
+
+	# And the usual way: the job first, then the winch.
+	_reset()
+	GameState.clear_floor(79)
+	QuestLog.start(SKYBRIDGE)
+	_answer(bram, "Take the other handle.")
+	_check(GameState.has_flag(&"skybridge_lowered") and QuestLog.is_ready(SKYBRIDGE),
+			"taken first, the one turn of the winch lowers the bridge and does the job")
+
+	_check(_offers(ysolde, "What happened to the hawks?") == QuestLog.can_start(ROOKERY),
+			"Ysolde's offer appears exactly when the job can be started")
+	QuestLog.start(ROOKERY)
+	_check(_offers(ysolde, "Still on it."), "and she asks after it once it's taken")
+	EventBus.item_granted.emit(&"bat_wing", 2)
+	_check(not QuestLog.is_ready(ROOKERY), "the wings alone are not the job")
+	for i in 5:
+		EventBus.enemy_defeated.emit(&"cave_bat")
+	_check(QuestLog.is_ready(ROOKERY), "the wings and the Rookery's bats together are")
+	_check(_offers(ysolde, "The Rookery's clear, and here are the wings."), "and Ysolde's report branch opens")
+	QuestLog.turn_in(ROOKERY)
+	_check(QuestLog.is_completed(ROOKERY), "Halcyon's second job closes out")
+	_check(Inventory.count(&"bat_wing") == 0, "the wings go to the hawks")
+	_check(Inventory.count(&"falconers_cloak") == 1, "and the cloak is in the bag")
+
+
+## Runs [param dialogue] to its menu and picks [param text], then to its end.
+func _answer(dialogue: Dialogue, text: String) -> void:
+	DialogueRunner.start(dialogue)
+	for i in 12:
+		if DialogueRunner.is_choosing():
+			break
+		DialogueRunner.advance()
+	var choices := DialogueRunner.offered_choices()
+	for i in choices.size():
+		if choices[i].text == text:
+			DialogueRunner.choose(i)
+			break
+	for i in 12:
+		if not DialogueRunner.is_running():
+			break
+		DialogueRunner.advance()
+	if DialogueRunner.is_running():
+		DialogueRunner.cancel()
 
 # --- settled floors' jobs ---------------------------------------------------
 

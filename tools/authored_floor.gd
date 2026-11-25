@@ -35,6 +35,7 @@ const TELEPORT_GATE_SCENE := "res://scenes/world/teleport_gate.tscn"
 const GENERATOR := "res://scripts/world/floor_generator.gd"
 const PUZZLES := "res://scripts/world/floor_puzzles.gd"
 const CHEST_SCRIPT := "res://scripts/world/chest.gd"
+const DRAWBRIDGE_SCRIPT := "res://scripts/world/drawbridge.gd"
 
 ## [enum FloorGenerator.Side], which side of the rest of the floor a labyrinth
 ## stands on; [method _grow_labyrinth] checks the two agree.
@@ -305,6 +306,13 @@ func _join_walls() -> void:
 			_open[cell] = true
 	var map := _ground.get_parent() as Node2D
 	MapDresser.dress(map, _biome, _ground, _walls, floor_number if dress_seed < 0 else dress_seed)
+	# The sky behind a see-through wall mass is hung by the map as it arrives
+	# ([method GameMap._hang_backdrop]): a texture embedded in a biome comes into
+	# a --script tool without its pixels, and would be saved empty.
+	var backdrop := map.get_node_or_null(MapDresser.BACKDROP)
+	if backdrop != null:
+		map.remove_child(backdrop)
+		backdrop.free()
 	if _houses.is_empty():
 		return
 	var props := MapDresser.props_layer(map, _biome)
@@ -509,6 +517,25 @@ func _add_teleport_gate(map: Node2D, cell: Vector2i) -> void:
 	_add(map, gate)
 
 
+## A bridge drawn up on its far side ([Drawbridge]): [param span] stays rock --
+## sky, in the sky -- until [param flag] is set, then unrolls along
+## [param unrolls] from the winch. The node stands on the cell before the winch
+## end, which is where [method _verify] and the floor test look for it, so put
+## [param span] against ground at that end. The floor must be finishable with it up.
+func _add_drawbridge(map: Node2D, span: Rect2i, unrolls: Vector2i, flag: StringName) -> void:
+	var bridge := Node2D.new()
+	bridge.name = "Drawbridge"
+	bridge.set_script(load(DRAWBRIDGE_SCRIPT))
+	bridge.set(&"span", span)
+	bridge.set(&"unrolls", unrolls)
+	bridge.set(&"lowered_flag", flag)
+	var winch_end := span.position if unrolls.x >= 0 and unrolls.y >= 0 \
+			else span.end - Vector2i.ONE
+	bridge.position = _world(winch_end - unrolls + Vector2i(span.size.x / 2 if unrolls.x == 0 else 0,
+			span.size.y / 2 if unrolls.y == 0 else 0))
+	_add(map, bridge)
+
+
 ## [param entry] is one row of a floor's NPC table: [code]at[/code], [code]name[/code],
 ## [code]display[/code], [code]flag[/code], and either [code]dialogue[/code] (a
 ## path) or [code]lines[/code].
@@ -638,6 +665,9 @@ func _verify(map: Node2D) -> String:
 		var node := child as Node2D
 		if node == null or node is TileMapLayer or node == spawns:
 			continue
+		# The sky behind a see-through wall mass hangs at the map's corner.
+		if node.name == MapDresser.BACKDROP:
+			continue
 		# A cracked wall stands in the wall it cracks, and its chest in the rock
 		# behind it: the floor test breaks it open and walks in.
 		if node.name in [&"CrackedWall", &"ChestCrack"]:
@@ -692,6 +722,12 @@ func _preview(map: Node2D) -> String:
 		var node := child as Node2D
 		if node != null and PREVIEW_MARKS.has(node.scene_file_path):
 			marks[_cell_of(node)] = PREVIEW_MARKS[node.scene_file_path]
+		elif node != null and node.name == &"Drawbridge":
+			# A drawn-up bridge is sky on the map; show where it will lie.
+			var span: Rect2i = node.get(&"span")
+			for y in range(span.position.y, span.end.y):
+				for x in range(span.position.x, span.end.x):
+					marks[Vector2i(x, y)] = "="
 
 	var rows := PackedStringArray()
 	for y in size.y:

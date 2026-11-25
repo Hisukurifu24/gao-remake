@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="Quest" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_floor_79_cleared"]
+script = ExtResource("condition")
+test = 1
+number = 79
+
+[sub_resource type="Resource" id="obj_winch"]
+script = ExtResource("objective")
+id = &"winch"
+kind = 2
+target = &"bram"
+required = 1
+description = "Go the long way round to the Landing and find Bram at the winch"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 1600
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 1050
+
+[sub_resource type="Resource" id="reward_charm"]
+script = ExtResource("effect")
+kind = 3
+id = &"bridgewardens_charm"
+amount = 1
+
+[resource]
+script = ExtResource("quest")
+id = &"halcyon_bridge"
+title = "The Long Way Round"
+giver = "Wren"
+summary = "The Skybridge from Halcyon to the Landing is drawn up on the far side, and its winch takes two to turn. Wren's brother Bram went the long way round the islands to work it a fortnight ago and has not come back. Go round after him, find him at the winch, and come home the short way."
+objectives = Array[ExtResource("objective")]([SubResource("obj_winch")])
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_79_cleared")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_charm")])

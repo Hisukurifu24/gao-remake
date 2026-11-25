@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/bridgewardens_charm.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"bridgewardens_charm"
+display_name = "Bridgewarden's Charm"
+description = "A gull's feather on a thread, the kind Halcyon's bridgewardens\nhang on the winch for luck. Wren says it has never once failed."
+icon = ExtResource("icon")
+kind = 3
+rarity = 2
+attack_bonus = 2
+defense_bonus = 3
+speed_bonus = 4
+max_hp_bonus = 40
+price = 10500

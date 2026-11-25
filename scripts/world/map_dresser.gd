@@ -79,6 +79,9 @@ static func add_backdrop(map: Node2D, biome: BiomeKit) -> Parallax2D:
 	parallax.scroll_scale = biome.backdrop_scroll
 	parallax.autoscroll = biome.backdrop_drift
 	parallax.repeat_size = biome.backdrop.get_size()
+	# Copies enough to cover the view either side: Parallax2D wraps in the
+	# viewport's units, and the world is drawn at [constant UiLayout.WORLD_ZOOM].
+	parallax.repeat_times = 3
 	var sprite := Sprite2D.new()
 	sprite.texture = biome.backdrop
 	sprite.centered = false

@@ -1530,8 +1530,9 @@ takes. Now that combat exists, the answer is ~8-14 rounds for a boss and 3-6 for
 - [x] **Floor 50 — Meridian** *(asked 2026-11-17: "proceed with plan.md", Floor 50 being
   next on it; built the same day)*. The one city on the castle, halfway up, cut into the
   desert's mesas -- the fourth shape, a grid. See below.
-- [ ] The other 5 milestone floors (each is a layout script on `tools/authored_floor.gd`,
-  a `.tres`, and its NPCs, quests and boss). 60 next.
+- [ ] The other milestone floors (each is a layout script on `tools/authored_floor.gd`,
+  a `.tres`, and its NPCs, quests and boss). 60, 74 and 80 built; 90 next, the last
+  before the top.
 - [x] **Floor 100: the final boss** *(decided and built 2026-10-28)*. Asked, the user
   chose: the boss is **the developer -- "Hisukurifu"** (Heathcliff's name read out in
   Japanese, the avatar of the man who made the world), and **his lines break the fourth
@@ -2681,6 +2682,79 @@ name; both jobs gated on Floor 73, as every hub's are; two drake scales rather t
 drake drops one three times in ten, and eight on the floor leave few players going round
 again); the ironmonger's shelf (the same as Eir's); the rewards' numbers.
 
+#### Floor 80 — Halcyon ✅
+
+The sky band's milestone. **Halcyon** is a town of gardeners and hawk-keepers on a lawn in
+the clouds, at the south end of the floor. North of it is a gulf of open sky with an island
+in the middle -- the **Eyrie**, a nest of hedges, the labyrinth -- and round the gulf a ring
+of six islands joined by bridges: the Orchard, the Mills, the Rookery, the Cloudfall, the
+Observatory and the Shrine of the Winds, which comes in to the **Landing** under the Eyrie.
+**Cirrath the Cloudwyrm** coils in the cloud below. Laid out by `tools/build_floor_80.gd`,
+defined by `resources/floors/floor_80.tres`, registered in `FloorRegistry.AUTHORED` and
+`Bestiary.AUTHORED_BOSSES`. Wren the bridgewarden wants her brother Bram found; Ysolde the
+falconer wants her hawks' roost back.
+
+As built (2026-11-24):
+
+- **A ring closed from the far side, where Ashlow is a loop, Lanternfall a chain, Brackwater
+  a hub, Meridian a grid, Tarnwick a climb and Slagford a fork.** The **Skybridge** runs
+  straight from Halcyon's north edge across the gulf to the Landing, and it is drawn up on
+  the Landing's side: until somebody lowers it, its span is sky. So the first climb is the
+  long way round -- west out of town and round all six islands, about 355 steps to the
+  winch, with every puzzle and chest on the way. At the Landing, Bram is at the winch, which
+  takes two; turn it with him and the bridge unrolls across the gulf, a row at a time, and
+  from then on the winch is 61 steps from the stairs. The ring never joins back to the town,
+  so before the bridge there is one way, and after it two.
+- **The drawbridge** (`Drawbridge`, `scripts/world/drawbridge.gd`): a new piece, built on the
+  cracked wall's machinery. Its span is rock (sky, in the sky) until its flag is set
+  (`skybridge_lowered`, by a `SET_FLAG` in Bram's conversation -- nothing that sets it knows
+  the bridge exists); then it waits for the box to close and unrolls from the winch, each row
+  carved and dressed round by `MapDresser.open_cells()`. A map built with the flag set lays it
+  all at once. The floor test's new `_audit_drawbridge` holds it shut and the floor finishable
+  without it, then lowers it the game's way and wants it dressed right and the winch at most
+  half the walk it was; the formation sweep then runs on the lowered map, so a fight can
+  follow you onto it.
+- **Four puzzles on the ring**: a wisp in Halcyon's south-west corner that leads round to a
+  shrine on the Mills; four statues on the Rookery; braziers against the clock in the
+  Observatory (Slagford's were ordered); and the vault in the rock under the Orchard. No
+  cracked wall -- the sky has no rock to crack.
+- **Cirrath the Cloudwyrm** is the pack's blue dragon (`DragonBlue`, unused until now), which
+  comes as parts -- a head, a wing, two body rings, a tail. `tools/build_cirrath.gd` stands
+  them up as one 120x99 figure, the left wing the right one mirrored and nothing redrawn or
+  scaled, and derives six idle frames (the wings beat, the head follows, the coil sways) into
+  `assets/cirrath/`. Three bars: *Squall Breath* (cloud, hail and wind over the line, sometimes
+  slows) and *Coil Crush* (sometimes weakens); on its last bar "Cirrath the Thunderhead", gone
+  down into the cloud and come up as a storm, *Thunderhead* (lightning, dazes) in place of the
+  coil. Measured against the Executioner archetype the floor would otherwise get, 16 fights a
+  level: 4/16 at 90, 8/16 at 93, 7/16 at 96 (the floor's own level), 11/16 at 99, 13/16 at 102
+  (the level the balance check fights it at), 13/16 at 105 -- where the Executioner is 14, 14,
+  14, 16, 14 and 15. The Executioner is the softest archetype on the climb; Cirrath sits where
+  Ignath and Rimefire sit against their floors' levels (Ignath 4/16 at its floor's level, 13/16
+  six over). Drops the **Stormcrest Blade** (+48 attack).
+- **"The Long Way Round"** (Wren): go round to the Landing and find Bram at the winch (TALK to
+  Bram -- turning the winch with him is the conversation). Lowered before the job was taken,
+  he has to be gone back to, over the bridge. Pays the Bridgewarden's Charm (accessory, +4
+  speed, +3 defence, +2 attack, +40 HP). **"The Rookery"** (Ysolde): five bats off the
+  Rookery's island and two bat wings (a COLLECT, spent at the turn-in). Pays the Falconer's
+  Cloak (armour, +16 defence, +70 HP, +1 speed).
+- **Linnet's wind-chandlery** keeps the hub's counter (staples, as Ilse's).
+- **The sky band's houses**: the village's three, shared and where they were, and a gabled
+  house -- fourteen columns, so the atlas stays its width and no generated sky floor changed.
+- **The sky behind an authored floor**: the first authored floor with a see-through wall mass
+  showed grey where the clouds should be -- the biome's embedded backdrop texture reaches a
+  `--script` tool without its pixels and was saved empty. Authored scenes no longer carry the
+  `Backdrop`; `GameMap._hang_backdrop()` hangs the biome's as the map arrives. And it repeats
+  three times over now (`repeat_times`), since on a map this size the view ran off its edge.
+- **Save version 9**, one more `_became_authored()` call: `V8_AUTHORED` → `AUTHORED`.
+
+*Calls of mine, flag if wrong:* the town, the islands and everyone's words (the schedule named
+the floor, nothing else); the ring with a drawbridge as Floor 80's shape, and the drawbridge as
+a new mechanic rather than a reuse; the winch taking two, so the bridge is lowered in a
+conversation rather than at a lever; Cirrath -- the pack's dragon, put together from its parts
+-- and its moves and last-bar name; it being harder than the soft archetype at the floor's own
+level; both jobs gated on Floor 79, as every hub's are; five bats and two wings; the
+chandler's shelf (the same as Ilse's); the rewards' numbers.
+
 ### M7 — Save/load, polish, audio *(the save decided and built 2026-10-15; title, pause and the three modes built 2026-10-21; the menus redone classic and settings built 2026-10-22; audio built 2026-10-28)*
 Asked, the user chose: **save anywhere plus autosave** (a hardcore mode with no saving
 at all comes later), **three slots**, a loaded game resumes on **the exact spot**, and
@@ -2923,7 +2997,7 @@ which it got.
 
 | | |
 |---|---|
-| **Authored** | Floors 1, 10, 25, 40, 50, 60, 74, 80, 90, 100 (schedule in `FloorTuning.is_milestone`). Floors 1, 10 and 25 exist so far. |
+| **Authored** | Floors 1, 10, 25, 40, 50, 60, 74, 80, 90, 100 (schedule in `FloorTuning.is_milestone`). All but 90 and 100 exist so far (100 is a generated floor with an authored boss). |
 | **Generated** | The other ~90. Rooms joined by L-corridors, a boss room at the far end, chests, stairs down. |
 | **Biomes** | Ten bands of ten: meadow → forest → cave → ruins → swamp → desert → ice → volcanic → sky → **Ruby Palace** (90–100). |
 | **Determinism** | Seed is `hash(world_seed, floor_number)`. Floor 37 is always the same floor 37 *in that save*, so quests can reference it and bugs reproduce. |
@@ -3311,8 +3385,9 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    (2026-11-17)**: the desert's milestone and the castle's one city, a grid of streets cut
    into the mesas. **And Floor 60, Tarnwick (2026-11-24)**: the ice band's milestone, a climb
    of four benches with ice chutes home. **And Floor 74, Slagford (2026-11-24)**: the
-   volcanic band's milestone, a fork of two roads to the Foundry. Next: Floor 80, or M7's polish (hit-stop,
-   transitions, a controller).
+   volcanic band's milestone, a fork of two roads to the Foundry. **And Floor 80, Halcyon
+   (2026-11-24)**: the sky band's milestone, a ring of islands closed from the far side by a
+   drawbridge. Next: Floor 90, or M7's polish (hit-stop, transitions, a controller).
 3. **M5.6 — Col.** Decided 2026-10-04; **first slice built 2026-10-07**: Col from
    monsters, chests (the most in sealed ones), quests and selling; shops in the town,
    Ashlow and Lanternfall; fixed prices, stock unlocked by floor; your Col drops where
@@ -3322,8 +3397,8 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    title screen, 2026-10-21.)
 4. ~~Floor 40~~ **built 2026-11-12** (Brackwater, a hub). ~~Floor 50~~ **built
    2026-11-17** (Meridian, a grid). ~~Floor 60~~ **built 2026-11-24** (Tarnwick, a climb). ~~Floor 74~~ **built
-   2026-11-24** (Slagford, a fork).
-   **Floor 80 next (the sky band's), on the same builder** — *the old note, for the record:* **Floor 40, on the builder Floor 25 extracted** — *after* M5.5. A milestone floor is now
+   2026-11-24** (Slagford, a fork). ~~Floor 80~~ **built 2026-11-24** (Halcyon, a ring closed
+   from the far side). **Floor 90 next (the Ruby Palace's), on the same builder** — *the old note, for the record:* **Floor 40, on the builder Floor 25 extracted** — *after* M5.5. A milestone floor is now
    a layout script on `tools/authored_floor.gd`, a `FloorDefinition`, two NPCs with a quest
    each and an authored boss — Lanternfall took that from a design job to a content job, and
    the suite checks everything a hand-built floor tends to get wrong. Forty opens the swamp

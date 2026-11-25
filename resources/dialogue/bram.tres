@@ -1,0 +1,104 @@
+[gd_resource type="Resource" script_class="Dialogue" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Character/Caveman/Faceset.png" id="portrait"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue.gd" id="dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="line"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_choice.gd" id="choice"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="up"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"skybridge_lowered"
+
+[sub_resource type="Resource" id="done"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_halcyon_bridge_done"
+
+[sub_resource type="Resource" id="cleared"]
+script = ExtResource("condition")
+test = 1
+number = 80
+
+[sub_resource type="Resource" id="eff_lower"]
+script = ExtResource("effect")
+kind = 0
+id = &"skybridge_lowered"
+
+[sub_resource type="Resource" id="choice_lower"]
+script = ExtResource("choice")
+text = "Take the other handle."
+next = &"lower"
+
+[sub_resource type="Resource" id="choice_wait"]
+script = ExtResource("choice")
+text = "Not yet."
+next = &"wait"
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("line")
+id = &"winch"
+text = "Somebody came round! Bram, winchman -- Wren's brother, if she sent you, and she'll have sent you. I've been sat by this winch a fortnight."
+conditions = Array[ExtResource("condition")]([SubResource("up")])
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("line")
+text = "It takes two to turn. Always has. I knew that when I set out. I thought the castle might make an exception, seeing as it was me."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("line")
+id = &"ask"
+text = "So. Halcyon's on the other side of that gap, and the bridge is rolled up on this one. Shall we?"
+choices = Array[ExtResource("choice")]([SubResource("choice_lower"), SubResource("choice_wait")])
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("line")
+id = &"lower"
+text = "On three. One... two... -- there, hear that? That's every plank of it waking up. Stand back from the edge."
+effects = Array[ExtResource("effect")]([SubResource("eff_lower")])
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("line")
+text = "From now on it's a short walk home for anyone who wants one. Tell Wren. Better -- walk over and show her."
+next = &"end"
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("line")
+id = &"wait"
+text = "I've waited a fortnight. I can wait while you look at the view. It is a good view."
+next = &"end"
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("line")
+id = &"done"
+text = "Wren gave you the charm off the winch, didn't she. Never once failed, she'll have said. It hasn't. It's only ever had to hold up a bridge."
+conditions = Array[ExtResource("condition")]([SubResource("done")])
+next = &"end"
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("line")
+id = &"quiet"
+text = "The cloud's gone quiet under the Eyrie. First time since the floor opened. I keep looking over the edge for it, out of habit."
+conditions = Array[ExtResource("condition")]([SubResource("cleared")])
+next = &"end"
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("line")
+id = &"plain"
+text = "There she is. Thirty yards of plank over nothing at all, and the best thing on the floor. Go on -- it's a short walk home now."
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("line")
+text = "I'll stay with the winch a while. Somebody ought to. Something keeps coming up out of the cloud round the Eyrie, and I'd like to see it before it sees the bridge."
+next = &"end"
+
+[resource]
+script = ExtResource("dialogue")
+id = &"bram"
+default_speaker = "Bram"
+default_portrait = ExtResource("portrait")
+lines = Array[ExtResource("line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9")])
+start = &""

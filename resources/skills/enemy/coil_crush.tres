@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/statuses/weakened.tres" id="status"]
+[ext_resource type="Resource" path="res://resources/fx/impact.tres" id="fx_res"]
+
+[resource]
+script = ExtResource("skill")
+id = &"coil_crush"
+display_name = "Coil Crush"
+description = "The body comes round in a ring and closes. Whatever was inside it comes out the worse."
+kind = 0
+target = 0
+power = 185
+accuracy = 80
+crit_chance = 6
+stagger = 44
+cooldown = 3
+post_motion = 1
+apply_chance = 25
+ai_weight = 1.0
+announce = "%s throws a coil of its body round you!"
+applies = ExtResource("status")
+fx = ExtResource("fx_res")

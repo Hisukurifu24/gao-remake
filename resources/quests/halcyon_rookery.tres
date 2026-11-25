@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="Quest" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/resources/quest_objective.gd" id="objective"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="cond_floor_79_cleared"]
+script = ExtResource("condition")
+test = 1
+number = 79
+
+[sub_resource type="Resource" id="obj_bats"]
+script = ExtResource("objective")
+id = &"bats"
+kind = 0
+target = &"cave_bat"
+required = 5
+description = "Drive the bats off the Rookery's island"
+
+[sub_resource type="Resource" id="obj_wings"]
+script = ExtResource("objective")
+id = &"wings"
+kind = 1
+target = &"bat_wing"
+required = 2
+description = "Bring Ysolde two bat wings, for the hawks to learn the scent"
+
+[sub_resource type="Resource" id="reward_xp"]
+script = ExtResource("effect")
+kind = 2
+amount = 1400
+
+[sub_resource type="Resource" id="reward_col"]
+script = ExtResource("effect")
+kind = 6
+amount = 950
+
+[sub_resource type="Resource" id="reward_cloak"]
+script = ExtResource("effect")
+kind = 3
+id = &"falconers_cloak"
+amount = 1
+
+[resource]
+script = ExtResource("quest")
+id = &"halcyon_rookery"
+title = "The Rookery"
+giver = "Ysolde"
+summary = "Halcyon's hawks roost on the Rookery, an island the long way round, and the bats have driven them off it. Ysolde wants five of the bats gone and two of their wings brought back, so the hawks learn what to hunt. The cloak she wore before her hawks did is yours for it."
+objectives = Array[ExtResource("objective")]([SubResource("obj_bats"), SubResource("obj_wings")])
+prerequisites = Array[ExtResource("condition")]([SubResource("cond_floor_79_cleared")])
+rewards = Array[ExtResource("effect")]([SubResource("reward_xp"), SubResource("reward_col"), SubResource("reward_cloak")])

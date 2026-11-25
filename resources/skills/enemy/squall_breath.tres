@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/statuses/slowed.tres" id="status"]
+[ext_resource type="Resource" path="res://resources/fx/gust.tres" id="fx_res"]
+
+[resource]
+script = ExtResource("skill")
+id = &"squall_breath"
+display_name = "Squall Breath"
+description = "A breath drawn from the whole sky and let go at once: cloud, hail and a wind that leans on you long after it has passed."
+kind = 0
+target = 1
+power = 135
+accuracy = 90
+crit_chance = 5
+stagger = 22
+cooldown = 2
+apply_chance = 35
+ai_weight = 1.1
+announce = "%s draws in the sky and breathes a squall!"
+applies = ExtResource("status")
+fx = ExtResource("fx_res")

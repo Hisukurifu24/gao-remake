@@ -2076,6 +2076,9 @@ func _audit_authored(floor_number: int) -> String:
 				continue
 			if node.name == "SpawnPoints" or node.name == "Player":
 				continue
+			# The sky behind a see-through wall mass hangs at the map's corner.
+			if node.name == MapDresser.BACKDROP:
+				continue
 			# A cracked wall stands in rock and its chest behind it, until the
 			# puzzle audit below breaks it open.
 			if node is CrackedWall or (node is Chest and (node as Chest).hidden_until.ends_with("_crack")):
@@ -2135,6 +2138,11 @@ func _audit_authored(floor_number: int) -> String:
 				for shape in seal.get_node("Solid").get_children():
 					(shape as CollisionShape2D).disabled = true
 			reachable = _flood_within(walls, start, walls.get_used_rect())
+		if problem.is_empty() and first_visit and map.get_node_or_null("Drawbridge") != null:
+			problem = _audit_drawbridge(map as GameMap, walls, start, floor_number, label)
+			# Swept lowered, as the cracked wall is broken: a fight can follow you out
+			# onto the bridge.
+			reachable = _flood_within(walls, start, walls.get_used_rect())
 		if not problem.is_empty():
 			map.free()
 			break
@@ -2186,6 +2194,55 @@ func _audit_authored(floor_number: int) -> String:
 	if monsters < FloorTuning.monster_count(floor_number):
 		return "floor %d carries %d monsters where the curve wants %d" % [
 				floor_number, monsters, FloorTuning.monster_count(floor_number)]
+	return ""
+
+
+## A bridge drawn up on its far side ([Drawbridge], Floor 80's Skybridge) is a short
+## cut, never the way: up, its span is rock and everything on the map was already
+## walked to without it (the walk above), its winch is on ground you can stand on
+## and so is the end it lands on. Lowered the way the game lowers it, every span
+## cell is open, the walls and the ground round it are dressed as if it had been
+## carved from the start, and the winch is nearer the arrival than it was -- the
+## point of it.
+func _audit_drawbridge(map: GameMap, walls: TileMapLayer, start: Vector2i,
+		floor_number: int, label: String) -> String:
+	var bridge := map.get_node("Drawbridge") as Drawbridge
+	var span := bridge.span
+	if bridge.lowered_flag == &"":
+		return "%s's drawbridge has no flag to lower it" % label
+	for y in range(span.position.y, span.end.y):
+		for x in range(span.position.x, span.end.x):
+			if walls.get_cell_source_id(Vector2i(x, y)) == -1:
+				return "%s's drawbridge is open at %s before it is lowered" % [label, Vector2i(x, y)]
+	var bounds := walls.get_used_rect()
+	var winch := walls.local_to_map(bridge.position)
+	var landing := span.end - Vector2i.ONE + bridge.unrolls if bridge.unrolls.x >= 0 and bridge.unrolls.y >= 0 \
+			else span.position + bridge.unrolls
+	landing = Vector2i(winch.x, landing.y) if bridge.unrolls.x == 0 else Vector2i(landing.x, winch.y)
+	var up := _distances_within(walls, start, bounds)
+	if not up.has(winch):
+		return "%s's drawbridge winch can't be walked to the long way round" % label
+	if not up.has(landing):
+		return "%s's drawbridge lands on ground you can't stand on (%s)" % [label, landing]
+	bridge.lower(false)
+	map.refresh_solids()
+	for y in range(span.position.y, span.end.y):
+		for x in range(span.position.x, span.end.x):
+			if walls.get_cell_source_id(Vector2i(x, y)) != -1:
+				return "%s's drawbridge is still shut at %s once lowered" % [label, Vector2i(x, y)]
+	var biome := FloorRegistry.get_biome(floor_number)
+	var wrong := _mismatched_wall_tiles(walls, biome.wall_terrain_set)
+	if wrong > 0:
+		return "%s's lowered drawbridge leaves %d wall tiles not matching their neighbours" % [label, wrong]
+	var off := _ground_mismatches(map.get_node("Ground") as TileMapLayer, biome)
+	if off > 0:
+		return "%s's lowered drawbridge leaves %d ground cells drawing the wrong edge" % [label, off]
+	var down := _distances_within(walls, start, bounds)
+	if not down.has(winch) or down[winch] * 2 > up[winch]:
+		return "%s's drawbridge is no short cut: the winch is %d steps the long way and %d over it" % [
+				label, up[winch], down.get(winch, -1)]
+	print("       %s's drawbridge: the winch is %d steps the long way round, %d over the bridge" % [
+			label, up[winch], down[winch]])
 	return ""
 
 

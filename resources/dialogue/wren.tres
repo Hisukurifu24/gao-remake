@@ -1,0 +1,196 @@
+[gd_resource type="Resource" script_class="Dialogue" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Character/NinjaWater/Faceset.png" id="portrait"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue.gd" id="dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="line"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_choice.gd" id="choice"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_effect.gd" id="effect"]
+
+[sub_resource type="Resource" id="taken"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_halcyon_bridge_started"
+
+[sub_resource type="Resource" id="not_taken"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_halcyon_bridge_started"
+
+[sub_resource type="Resource" id="ready"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_halcyon_bridge_ready"
+
+[sub_resource type="Resource" id="not_ready"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_halcyon_bridge_ready"
+
+[sub_resource type="Resource" id="done"]
+script = ExtResource("condition")
+test = 0
+flag = &"quest_halcyon_bridge_done"
+
+[sub_resource type="Resource" id="not_done"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"quest_halcyon_bridge_done"
+
+[sub_resource type="Resource" id="lowered"]
+script = ExtResource("condition")
+test = 0
+flag = &"skybridge_lowered"
+
+[sub_resource type="Resource" id="up"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"skybridge_lowered"
+
+[sub_resource type="Resource" id="floor"]
+script = ExtResource("condition")
+test = 1
+number = 79
+
+[sub_resource type="Resource" id="eff_start"]
+script = ExtResource("effect")
+kind = 4
+id = &"halcyon_bridge"
+
+[sub_resource type="Resource" id="eff_turn_in"]
+script = ExtResource("effect")
+kind = 5
+id = &"halcyon_bridge"
+
+[sub_resource type="Resource" id="choice_report"]
+script = ExtResource("choice")
+text = "Bram's at the winch, and the bridge is down."
+next = &"report"
+conditions = Array[ExtResource("condition")]([SubResource("ready")])
+
+[sub_resource type="Resource" id="choice_take"]
+script = ExtResource("choice")
+text = "I'll go round after him."
+next = &"take"
+conditions = Array[ExtResource("condition")]([SubResource("not_taken"), SubResource("floor")])
+
+[sub_resource type="Resource" id="choice_wip"]
+script = ExtResource("choice")
+text = "Still on it."
+next = &"wip"
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_ready"), SubResource("not_done")])
+
+[sub_resource type="Resource" id="choice_about"]
+script = ExtResource("choice")
+text = "What's across the gap?"
+next = &"about"
+
+[sub_resource type="Resource" id="choice_leave"]
+script = ExtResource("choice")
+text = "Later."
+next = &""
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("line")
+id = &"done"
+text = "Bram's home, and grumbling about the walk, which is how I know he's well. The winch is on his side now. It always will be."
+conditions = Array[ExtResource("condition")]([SubResource("done")])
+next = &"menu"
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("line")
+id = &"down"
+text = "It's down. Somebody went round and turned it with him. I've been watching the far end all morning and I still don't quite believe it."
+conditions = Array[ExtResource("condition")]([SubResource("lowered"), SubResource("not_taken")])
+next = &"menu"
+
+[sub_resource type="Resource" id="line_ready"]
+script = ExtResource("line")
+id = &"back"
+text = "You came back across it. I watched you the whole way, in case it remembered it was meant to be up."
+conditions = Array[ExtResource("condition")]([SubResource("ready")])
+next = &"menu"
+
+[sub_resource type="Resource" id="line_fetch"]
+script = ExtResource("line")
+id = &"fetch"
+text = "It's down, but Bram isn't home. He'll be sat at the winch end admiring it. Go over and tell him it's finished."
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_ready"), SubResource("not_done"), SubResource("lowered")])
+next = &"menu"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("line")
+id = &"brief"
+text = "West out of town, then round the islands -- the Orchard, the Mills, the Rookery, the Cloudfall, the old Observatory, the Shrine -- and across to the Landing. Bram's at the winch."
+conditions = Array[ExtResource("condition")]([SubResource("taken"), SubResource("not_done"), SubResource("up")])
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("line")
+text = "It's a long way round. That's what the bridge is for."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("line")
+id = &"first"
+text = "Wren. Bridgewarden of Halcyon -- which this fortnight means I keep the near end of a bridge that isn't there."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("line")
+text = "The Skybridge runs from here to the Landing, under the Eyrie. When the floor opened it was drawn up on the far side. The castle likes you to earn a short cut."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("line")
+id = &"menu"
+text = "Wind's from the west. It usually is."
+choices = Array[ExtResource("choice")]([SubResource("choice_report"), SubResource("choice_take"), SubResource("choice_wip"), SubResource("choice_about"), SubResource("choice_leave")])
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("line")
+id = &"take"
+text = "My brother Bram went round to work the winch a fortnight ago. It takes two to turn -- it always has -- and he went alone, because he's Bram."
+effects = Array[ExtResource("effect")]([SubResource("eff_start")])
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("line")
+text = "Go round after him. Take the other handle. Then come home across it, so I can see somebody walk it."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("line")
+id = &"wip"
+text = "I'm watching the far end. When it moves, I'll know."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_10"]
+script = ExtResource("line")
+id = &"report"
+text = "I saw it come down. The whole span, rolling out over the gap a plank at a time, and then you, walking it. He's well? Of course he is."
+effects = Array[ExtResource("effect")]([SubResource("eff_turn_in")])
+
+[sub_resource type="Resource" id="line_11"]
+script = ExtResource("line")
+text = "Here. Every bridgewarden hangs one of these on the winch for luck. Ours has never once failed, so it's done its job. Have it."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_12"]
+script = ExtResource("line")
+id = &"about"
+text = "The Landing, and over it the Eyrie: a nest of hedges on the island in the middle of the floor. Every way through it is a wrong one but one."
+
+[sub_resource type="Resource" id="line_13"]
+script = ExtResource("line")
+text = "Something lives in the cloud under it. On a clear day you can watch it come up round the island, and go round, and go round."
+next = &"menu"
+
+[resource]
+script = ExtResource("dialogue")
+id = &"wren"
+default_speaker = "Wren"
+default_portrait = ExtResource("portrait")
+lines = Array[ExtResource("line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_ready"), SubResource("line_fetch"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10"), SubResource("line_11"), SubResource("line_12"), SubResource("line_13")])
+start = &""

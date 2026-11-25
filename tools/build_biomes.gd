@@ -661,6 +661,15 @@ const PACK_BIOMES := {
 			["TilesetNature.png", Vector2i(2, 11)],
 		],
 		"decor_density": 0.06,
+		# Halcyon's (Floor 80): the village's three first, so the village below shares
+		# them, cut once, and its tiles stay where they were; then a gabled house.
+		# Fourteen columns, so the atlas stays its width and no generated sky floor changed.
+		"houses": [
+			["TilesetHouse.png", Rect2i(19, 0, 4, 3)],
+			["TilesetHouse.png", Rect2i(8, 0, 4, 3)],
+			["TilesetHouse.png", Rect2i(16, 0, 3, 3)],
+			["TilesetHouse.png", Rect2i(26, 0, 3, 3)],
+		],
 		# The village a generated floor's camp grows into (FloorCamp). Bright roofs for the lawns.
 		"village": [
 			["TilesetHouse.png", Rect2i(19, 0, 4, 3)],

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/falconers_cloak.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"falconers_cloak"
+display_name = "Falconer's Cloak"
+description = "Ysolde's spare: oiled wool over a lining of bat-wing, the\nhood cut wide for a hawk to ride on. It turns a talon."
+icon = ExtResource("icon")
+kind = 2
+rarity = 2
+defense_bonus = 16
+max_hp_bonus = 70
+speed_bonus = 1
+price = 15500

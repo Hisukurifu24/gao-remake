@@ -35,6 +35,7 @@ const BOSS_FIGHTS := [
 	[50, "", "khamsin"],
 	[60, "", "rimefire"],
 	[74, "", "ignath"],
+	[80, "", "cirrath"],
 	[52, "", "f52_escort"],
 ]
 ## Floors shot as open fields: the meadow, the cave, the desert, the sky and the castle.
@@ -555,7 +556,7 @@ func _to_doorstep(map: GameMap) -> BossGate:
 ## fight, at each bar and after it, and the ending it ends in.
 func _capture_phases(main: Node) -> void:
 	for fight: Array in [[1, "res://scenes/world/field.tscn", "illfang"],
-			[50, "", "khamsin"], [60, "", "rimefire"], [74, "", "ignath"], [FloorTuning.TOP_FLOOR, "", "hisukurifu"]]:
+			[50, "", "khamsin"], [60, "", "rimefire"], [74, "", "ignath"], [80, "", "cirrath"], [FloorTuning.TOP_FLOOR, "", "hisukurifu"]]:
 		var floor_number: int = fight[0]
 		var tag := "08p_%s_" % fight[2]
 		GameState.level = 150
@@ -1214,6 +1215,13 @@ func _capture_world(main: Node) -> void:
 		["res://scenes/world/floor_74.tscn", Vector2(86 * 16, 96 * 16 + 8), "04zs6_slagford_lava_fields"],
 		["res://scenes/world/floor_74.tscn", Vector2(56 * 16, 56 * 16 + 8), "04zs7_slagford_caldera_gate"],
 		["res://scenes/world/floor_74.tscn", Vector2(448, 320 + 24), "04zs8_slagford_foundry_camp"],
+		["res://scenes/world/floor_80.tscn", Vector2(60 * 16 + 8, 96 * 16 + 8), "04zh_halcyon_bridgehead"],
+		["res://scenes/world/floor_80.tscn", Vector2(46 * 16, 110 * 16 + 8), "04zh2_halcyon_cross_street"],
+		["res://scenes/world/floor_80.tscn", Vector2(12 * 16 + 8, 106 * 16 + 8), "04zh3_halcyon_orchard"],
+		["res://scenes/world/floor_80.tscn", Vector2(16 * 16, 34 * 16 + 8), "04zh4_halcyon_rookery"],
+		["res://scenes/world/floor_80.tscn", Vector2(58 * 16, 12 * 16 + 8), "04zh5_halcyon_cloudfall"],
+		["res://scenes/world/floor_80.tscn", Vector2(106 * 16, 14 * 16 + 8), "04zh6_halcyon_observatory"],
+		["res://scenes/world/floor_80.tscn", Vector2(58 * 16, 62 * 16 + 8), "04zh7_halcyon_landing"],
 	]
 	for spot: Array in spots:
 		var current := world.get_child(0) if world.get_child_count() > 0 else null
@@ -1247,6 +1255,9 @@ func _capture_world(main: Node) -> void:
 			await _capture_map(main, "04zs7b_slagford_map")
 		elif spot[2] == "04zt6_tarnwick_saddle":
 			await _capture_map(main, "04zt6b_tarnwick_map")
+		elif spot[2] == "04zh7_halcyon_landing":
+			await _capture_map(main, "04zh7b_halcyon_map")
+			await _capture_skybridge(player)
 		GameState.pop_input_lock()
 		await _frames(2)
 
@@ -1256,14 +1267,14 @@ func _capture_world(main: Node) -> void:
 ## long enough to scroll. Arrived at through each gate's own spawn, so the shot is
 ## what coming through one looks like.
 func _capture_gates(main: Node) -> void:
-	for floor_number in range(1, 75):
+	for floor_number in range(1, 81):
 		if floor_number > 1:
 			GameState.clear_floor(floor_number - 1)
 		GameState.visit_floor(floor_number)
 	var spots := [
 		[1, "04x_town_gate"], [10, "04x2_ashlow_gate"], [25, "04x3_lanternfall_gate"],
 		[3, "04x4_floor3_gate"], [40, "04x5_brackwater_gate"], [50, "04x6_meridian_gate"],
-		[60, "04x7_tarnwick_gate"], [74, "04x8_slagford_gate"],
+		[60, "04x7_tarnwick_gate"], [74, "04x8_slagford_gate"], [80, "04x9_halcyon_gate"],
 	]
 	for spot: Array in spots:
 		SceneRouter.enter_floor(spot[0], &"gate")
@@ -1288,11 +1299,11 @@ func _capture_gates(main: Node) -> void:
 ## Each hub's counter -- standing at it, buying, selling -- then the purse: the
 ## bag's header, and a fall's dropped pouch on the floor and on the map.
 const SHOP_SPOTS := [[1, "Tomas", "town"], [10, "Hesk", "ashlow"], [25, "Odile", "lanternfall"],
-		[40, "Pell", "brackwater"], [50, "Zahra", "meridian"], [60, "Eir", "tarnwick"], [74, "Ilse", "slagford"]]
+		[40, "Pell", "brackwater"], [50, "Zahra", "meridian"], [60, "Eir", "tarnwick"], [74, "Ilse", "slagford"], [80, "Linnet", "halcyon"]]
 
 
 func _capture_shops(main: Node) -> void:
-	for floor_number in range(1, 75):
+	for floor_number in range(1, 81):
 		if floor_number > 1:
 			GameState.clear_floor(floor_number - 1)
 		GameState.visit_floor(floor_number)
@@ -1338,7 +1349,7 @@ func _capture_shops(main: Node) -> void:
 ## door pitch, a door she sold on its floor's map, and a peddler by a safe zone's
 ## fire with their pack open.
 func _capture_forge(main: Node) -> void:
-	for floor_number in range(1, 75):
+	for floor_number in range(1, 81):
 		if floor_number > 1:
 			GameState.clear_floor(floor_number - 1)
 		GameState.visit_floor(floor_number)
@@ -2033,6 +2044,26 @@ func _stand_by(map: GameMap, player: Player, npc: Node2D) -> void:
 			player.position = npc.position + offset
 			player.facing = -offset.normalized()
 			return
+
+
+## Floor 80's Skybridge let down from the Landing, the way Bram and you let it
+## down: halfway unrolled, then whole, then from the middle of it and from the
+## town's end -- and put up again, so later passes find the floor as it was.
+func _capture_skybridge(player: Node2D) -> void:
+	player.global_position = Vector2(60 * 16 + 8, 64 * 16 + 8)
+	await _wait(0.4)
+	GameState.set_flag(&"skybridge_lowered")
+	await _wait(Drawbridge.UNROLL_TIME * 0.4)
+	await _capture("04zh8_halcyon_skybridge_unrolling")
+	await _wait(Drawbridge.UNROLL_TIME)
+	await _capture("04zh8b_halcyon_skybridge_lowered")
+	player.global_position = Vector2(60 * 16 + 8, 80 * 16 + 8)
+	await _wait(0.6)
+	await _capture("04zh9_halcyon_skybridge_middle")
+	player.global_position = Vector2(60 * 16 + 8, 96 * 16 + 8)
+	await _wait(0.6)
+	await _capture("04zh9b_halcyon_skybridge_town_end")
+	GameState.set_flag(&"skybridge_lowered", false)
 
 
 ## The map screen over whatever has been explored so far. Opened directly, since

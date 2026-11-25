@@ -90,6 +90,7 @@ func _ready() -> void:
 		GameState.current_floor = floor_number
 		GameState.visit_floor(floor_number)
 	_resolve_layers()
+	_hang_backdrop()
 	_player = get_node_or_null("Player") as Player
 	if _player:
 		_player.global_position = _resolve_spawn(SceneRouter.consume_spawn())
@@ -789,3 +790,14 @@ func _apply_camera_limits(player: Player) -> void:
 	camera.limit_right = rect.end.x * tile.x
 	camera.limit_bottom = rect.end.y * tile.y
 	camera.reset_smoothing()
+
+
+## The biome's sky behind a see-through wall mass, on a map that came without one:
+## an authored floor's, which is saved without it -- see tools/authored_floor.gd. A
+## generated floor's was hung when it was dressed.
+func _hang_backdrop() -> void:
+	if floor_number <= 0 or get_node_or_null(NodePath(MapDresser.BACKDROP)) != null:
+		return
+	var biome := FloorRegistry.get_biome(floor_number)
+	if biome != null and biome.backdrop != null and _walls != null:
+		MapDresser.add_backdrop(self, biome)

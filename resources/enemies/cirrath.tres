@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="EnemyType" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="enemy"]
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Script" path="res://scripts/resources/boss_phase.gd" id="phase"]
+[ext_resource type="Texture2D" path="res://assets/cirrath/Idle.png" id="battler_art"]
+[ext_resource type="Resource" path="res://resources/skills/enemy/squall_breath.tres" id="squall_breath"]
+[ext_resource type="Resource" path="res://resources/skills/enemy/coil_crush.tres" id="coil_crush"]
+[ext_resource type="Resource" path="res://resources/skills/enemy/thunderhead.tres" id="thunderhead"]
+[ext_resource type="Resource" path="res://resources/fx/gust.tres" id="strike_fx_res"]
+
+[sub_resource type="AtlasTexture" id="battler"]
+atlas = ExtResource("battler_art")
+region = Rect2(0, 0, 120, 99)
+
+[sub_resource type="Resource" id="bar_2"]
+script = ExtResource("phase")
+
+[sub_resource type="Resource" id="last_bar"]
+script = ExtResource("phase")
+display_name = "Cirrath the Thunderhead"
+skills = Array[ExtResource("skill")]([ExtResource("squall_breath"), ExtResource("thunderhead")])
+skill_bias = 0.6
+attack_scale = 1.12
+defense_scale = 0.9
+speed_scale = 1.25
+narration = PackedStringArray("Cirrath folds its wings and drops out of sight below the edge of the island. For a breath there is only the wind.", "Then the cloud under the Eyrie goes dark from end to end, and comes up with the wyrm inside it. It has stopped being weather. It is a storm.")
+
+[resource]
+script = ExtResource("enemy")
+id = &"cirrath"
+display_name = "Cirrath the Cloudwyrm"
+battler = SubResource("battler")
+idle_frames = 6
+max_hp = 34
+attack = 10
+defense = 6
+speed = 7
+poise = 46
+hp_growth = 6.4
+attack_growth = 0.97
+defense_growth = 0.78
+speed_growth = 0.3
+poise_growth = 2.2
+skill_bias = 0.5
+xp_reward = 15
+xp_growth = 5.0
+skills = Array[ExtResource("skill")]([ExtResource("squall_breath"), ExtResource("coil_crush")])
+strike_fx = ExtResource("strike_fx_res")
+phases = Array[ExtResource("phase")]([SubResource("bar_2"), SubResource("last_bar")])
+loot = Array[StringName]([&"stormcrest_blade"])
+loot_chance = 1.0
