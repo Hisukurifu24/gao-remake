@@ -2374,6 +2374,10 @@ bodies are still within a couple of luminance points of each other: the rim and 
 cap carry the room outline, not the fill colour. Those four are worth a look eventually,
 but they are no longer the problem they were.
 
+**How it is built:**
+
+- **Floor 10 is one map, where Floor 1 is two.** Floor 1 splits town and field across a `MapExit`, which is fine there because the boss is a one-way trip. Ashlow has a quest that sends you to the Warden and then *back to the village to report*, so the walk home has to exist — and one map is the version of that walk costing no fade, no second scene and no second set of spawn points. `tools/build_floor_10.gd` is the authoring surface: layout tables at the top, the same carve/join passes the generator uses, and a flood fill that refuses to write an unfinishable floor.
+
 #### Floor 25 — Lanternfall ✅
 
 A mining camp in a cavern at the top of the floor, and under it the workings the miners
@@ -2423,6 +2427,10 @@ And what the tests learned from it:
 - The balance section fights every authored boss past Illfang, not just the band bosses.
 - The generated-floor check said "all 99" and had been counting fewer since Floor 10. It
   counts now: 97.
+
+**How it is built:**
+
+- **Floor 25 is a chain, where Floor 10 is a loop**, and a one-way lift is how the chain gets you home: a `MapExit` whose `target_map` is its own scene, arriving at a `from_lift` spawn in the camp. It stands at the bottom, so the long way down is still the only way down, and the reload is the fare — the floor's monsters come back. Its caverns are `_carve_cave()` ellipses rather than rects; the wobble only pulls inwards, so a cave stays inside the rect its table gives it.
 
 #### Floor 40 — Brackwater ✅
 
@@ -2488,6 +2496,10 @@ rather than staying on the floor; Oskar's not gated on level (Maren's was); the
 Undermire at 13x8 cells, under the curve's 15x9; the chandlery's shelf; the gilded
 chests holding a lizardhide vest (the band's own speciality, a few floors before any
 village sells it) and a kingdom signet.
+
+**How it is built:**
+
+- **Floor 40 is a hub**: every causeway runs from Brackwater to its own island and none joins another, so every trip out comes back through the village. The bog is flooded rather than carved: `build_floor_40.gd`'s `_flood_fen()` turns every plain-rock cell left inside the fen's ellipse into the band's liquid (ground painted under it, as a pool's is), but for the `THICKETS` hummocks and anything not in the plain wall slot (house footprints, reeds). Islands a puzzle carves into (the crack, the vault) stand at the ellipse's edge, so the pocket is in forest rather than water -- a pocket accepts any wall cell, water included, and would carve a hole in the bog. The `--preview` marks dressed water `~` by its terrain set.
 
 #### Floor 50 — Meridian ✅
 
@@ -2565,6 +2577,10 @@ the city; the Undercity at 14x8 cells, under the curve's 16x9; the shop's shelf 
 as Pell's); the gilded chests holding a glass scimitar (the band's own speciality, three
 floors before any village sells it) and a kingdom signet again.
 
+**How it is built:**
+
+- **Floor 50 is a grid**: avenues and streets cut the city's full height and width, so between any two places there are several ways, and its four gates (two east, one south, one west) join again outside. Its blocks are the desert's mesa rock left standing, and a house in one is *built into* it (`build_floor_50.gd`'s `_build_into()`): the footprint carved out of the rock, so sand shows through the drawing's gaps, and the roof's top row left as rock, so there is no pocket of floor behind it. The pack draws its houses facing south, so only south faces are built on. The desert's houses -- the village's three first, shared, then the city's -- run past `PACK_COLUMNS`, so `build_biomes.gd`'s `_columns()` widens the desert's atlas alone.
+
 #### Floor 60 — Tarnwick ✅
 
 A mountain under snow, and at the foot of it **Tarnwick**: igloos and a log lodge on the
@@ -2622,6 +2638,10 @@ the jobs gated on Floor 59, as every hub's are; Haldor's line counting whether o
 wolves are dead yet (the job reads both, in either order); one golem core rather than
 several (a quarter of golems drop one, and eight on the floor leave one in ten players
 going round again); the lodge's shelf (the same as Zahra's); the rewards' numbers.
+
+**How it is built:**
+
+- **Floor 60 is a climb**: four benches one above the other, each a few overlapping `_carve_cave()` lobes with a trail along it, joined by ramps at alternating ends, so the way up crosses every bench end to end and the pines between them hide each from the next. The way down is quick: an ice chute at the head of every ramp above the first is a `MapExit` back into the same map (Lanternfall's lift, three times over), landing at the `from_chute` spawn on Tarnwick's north edge -- one way, and the reload brings the benches' monsters back. The tarn's ice is the band's liquid painted over carved ground (`_block_cells` on an `_ellipse`), so fog of war sees across it. A puzzle pinned to a bench must pin to the rect's first *open* row: a cave lobe opens a row above where a rect drawn inside it starts, and a pocket whose front cells are rock or whose rock is open refuses every offset.
 
 #### Floor 74 — Slagford ✅
 
@@ -2684,6 +2704,10 @@ smith, after the old myths, rather than anything SAO put on 74 -- and its moves 
 name; both jobs gated on Floor 73, as every hub's are; two drake scales rather than three (a
 drake drops one three times in ten, and eight on the floor leave few players going round
 again); the ironmonger's shelf (the same as Eir's); the rewards' numbers.
+
+**How it is built:**
+
+- **Floor 74 is a fork**: from Slagford two roads go to the Caldera Gate and never touch on the way, so the choice is made once a climb and made again the next. The high road (`HIGH_ROAD` and the legs between the quarry, the terraces and the watchtower) zig-zags up the west through three caves with every puzzle and three of the chests; the low road (`LOW_ROAD`) runs straight up a causeway over the lava fields, about half the walk, with five of the floor's monsters on it to the high road's eight. The fields are carved, then flooded with the band's lava (`_block_cells` on an `_ellipse`), then the causeway, the islands and their spurs carved back out of it -- `_carve_line` reopens any cell not in `_open`, lava included -- so the low road is the only ground across and fog of war sees over it. The town is split by the Slag Run, three rows of lava the town's width, crossed by three bridges. The Army's survivors (`_survivors()`) are placed off `_lab.camp_room` once the maze has grown: on its middle rows and columns, where the walls between the four cells stood, which no doorway faces.
 
 #### Floor 80 — Halcyon ✅
 
@@ -2758,6 +2782,10 @@ conversation rather than at a lever; Cirrath -- the pack's dragon, put together 
 level; both jobs gated on Floor 79, as every hub's are; five bats and two wings; the
 chandler's shelf (the same as Ilse's); the rewards' numbers.
 
+**How it is built:**
+
+- **Floor 80 is a ring closed from the far side**: Halcyon's north edge looks across a gulf of sky at the Landing under the Eyrie, and the Skybridge between them (`SKYBRIDGE`) is a `Drawbridge` (`scripts/world/drawbridge.gd`, `_add_drawbridge()` in the builder) -- its span is sky (rock, dressed as void) until `skybridge_lowered` is set, so the first way there is the long way round the six islands of the ring (`RING_BRIDGES`), none of which joins back to the town. Bram's conversation at the winch sets the flag (a `SET_FLAG` choice; the winch takes two); the bridge hears it, waits for the box to close and unrolls a row at a time from the Landing by `MapDresser.open_cells()`, as a cracked wall opens, and a map built with the flag set lays it at once. The floor test's `_audit_drawbridge` holds it shut and the floor finishable with it up, then lowers it the game's way: dressed right, and the winch at most half the walk it was (355 steps to 61). **A see-through wall mass's sky is never saved into an authored scene**: a biome's embedded texture reaches a `--script` tool without its pixels, so `_join_walls()` drops the `Backdrop` and `GameMap._hang_backdrop()` hangs the biome's as the map arrives. The sky's houses are the village's three and a gabled house, fourteen columns, so no generated sky floor changed. Cirrath is the pack's `DragonBlue`, which comes as parts: `tools/build_cirrath.gd` stands them up as one 120x99 figure (wings mirrored, the coil under the chin, the tail curled out) and derives six idle frames into `assets/cirrath/`.
+
 #### Floor 90 — the Vigil ✅
 
 The Ruby Palace's milestone, and the front line's last town. **The Vigil** is the players'
@@ -2830,6 +2858,10 @@ side trips off it); Kurenai -- the red samurai, its moves, its burning last bar 
 is the one boss that talks about the man at the top; it being harder at its own level than
 Cirrath; a KILL and a REACH for the jobs, both gated on Floor 89 as every hub's are; the
 stores' shelf (the same as Linnet's); the rewards' numbers.
+
+**How it is built:**
+
+- **Floor 90 is nested**: the Vigil's great gate opens on the Bailey, a gallery round the whole palace; the Garnet Court's gallery runs round inside it, and the Regent's Ward's inside that, round the Keep (`BAILEY`, `GARNET_COURT`, `REGENTS_WARD`, each carved as a loop by `_loop()`). The gates alternate, north into the Court (`NORTH_GATE`), south into the Ward (`SOUTH_GATE`), north into the Keep, so the first way in is half of every ward, and the halls off each gallery hold the puzzles and chests -- different halls each way round. Halls are carved against exactly one gallery, with two cells of rock to the next; a hall the next ward in owns (the Treasury, the Gallery of Kings) reaches out into the gap from its own gallery. **The postern** (`POSTERN`, `_add_postern()` in the builder) is the short cut: a two-wide passage from the Court's south gallery straight down to the Bailey's, a `SealedDoor` named `Postern` (`opens_itself`, one hollow) at its Court end, and a lever (`PosternLever`, the dungeon's `lever.tscn`) beside it on the Court's side whose flag (`vigil_postern`) is the door's one sigil -- nothing new in the game, only in the builder. The floor test's `_audit_postern` walls the door's cells (the walk above went through it -- a door is a node, not wall), wants the lever and the labyrinth walkable to with it shut, the lever at least twice the walk shut that it is open (which is what proves it can't be reached from the barred side) and the labyrinth's mouth at most half (462 steps to 140), then opens it for the formation sweep. The castle's houses are the village's two, a gabled house and a timber hall, fourteen columns, so no generated castle floor changed. Kurenai is the pack's `GiantRedSamurai`, framed as Karvos's blue one is.
 
 ### M7 — Save/load, polish, audio *(the save decided and built 2026-10-15; title, pause and the three modes built 2026-10-21; the menus redone classic and settings built 2026-10-22; audio built 2026-10-28; shake, transitions and a pad 2026-11-25; quest bubbles and choice icons 2026-11-25)*
 Asked, the user chose: **save anywhere plus autosave** (a hardcore mode with no saving
