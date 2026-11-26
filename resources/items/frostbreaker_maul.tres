@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/frostbreaker_maul.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"frostbreaker_maul"
+display_name = "Frostbreaker Maul"
+description = "Tarnwick's answer to the golems that walk down off the ice.\nSlow to lift; what it lands on does not get up the same shape."
+icon = ExtResource("icon")
+kind = 1
+damage = 3
+rarity = 1
+attack_bonus = 36
+defense_bonus = 2
+speed_bonus = -3
+price = 12000
+shop_floor = 61

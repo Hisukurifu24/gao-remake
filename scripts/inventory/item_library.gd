@@ -21,6 +21,7 @@ const ITEMS: PackedStringArray = [
 	# Weapons
 	"bronze_sword", "kobold_blade", "anneal_blade", "heartwood_blade", "deepiron_blade",
 	"drowned_blade", "windscour_blade", "palefire_blade", "forgeeye_blade", "stormcrest_blade", "regents_second_blade",
+	"iron_mace", "frostbreaker_maul",
 	# Armor
 	"leather_coat", "blackwyrm_coat", "reeves_oilskin", "caravan_burnous", "tarnfisher_parka",
 	"slagforged_mail", "falconers_cloak", "vigil_plate",

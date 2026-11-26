@@ -10,6 +10,7 @@ display_name = "Duelist's Rapier"
 description = "A camp duellist's blade, light and quick, won off them fair and square.\nBuilt for the first clean hit, not the last."
 icon = ExtResource("icon")
 kind = 1
+damage = 2
 rarity = 2
 attack_bonus = 11
 speed_bonus = 2

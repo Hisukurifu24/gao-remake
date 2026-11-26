@@ -10,6 +10,7 @@ display_name = "Duneglass Saber"
 description = "Sand fused to glass where a boss of the desert fell.\nLight, and sharper than it has any right to be."
 icon = ExtResource("icon")
 kind = 1
+damage = 1
 rarity = 2
 attack_bonus = 34
 speed_bonus = 2

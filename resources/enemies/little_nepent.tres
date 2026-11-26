@@ -34,3 +34,5 @@ skills = Array[ExtResource("skill")]([ExtResource("venom_bite")])
 loot = Array[StringName]([&"nepent_ovule"])
 loot_chance = 0.75
 strike_fx = ExtResource("strike_fx_res")
+weak_to = 1
+resists = 4

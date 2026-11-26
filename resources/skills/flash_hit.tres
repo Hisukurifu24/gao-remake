@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/impact.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Job & Action/Punch.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Job & Action/PunchDisabled.png" id="icon_off"]
+
+[resource]
+script = ExtResource("skill")
+id = &"flash_hit"
+display_name = "Flash Hit"
+description = "Martial Arts: a short, hard jab with the off hand. Lighter than a sword skill, and it rocks a guard twice as far as it hurts -- the one blunt blow a swordsman carries."
+kind = 0
+target = 0
+damage = 3
+power = 120
+accuracy = 95
+crit_chance = 5
+stagger = 22
+cooldown = 2
+post_motion = 0
+unlock_level = 5
+announce = "%s: Flash Hit!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")

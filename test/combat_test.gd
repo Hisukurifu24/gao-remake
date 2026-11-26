@@ -20,6 +20,8 @@ var _checks := 0
 var _reports: Array[CombatReport] = []
 ## [round, is_player] for every turn taken while [method _spy_turns] is on.
 var _turns: Array = []
+## [&"fight"|&"turn"|&"report", what] in the order they happened, for the follow-up checks.
+var _log: Array = []
 var _defeated: Array[StringName] = []
 var _items: Array[StringName] = []
 ## What the auto-player does when asked for a command.
@@ -48,11 +50,13 @@ func _run() -> void:
 	_test_content()
 	_test_scaling()
 	_test_math()
+	_test_affinities()
 	_test_statuses()
 	_test_cooldowns_and_stagger()
 	await _test_one_fight()
 	await _test_rules()
 	await _test_opening()
+	await _test_follow_up()
 	await _test_duels()
 	await _test_phases()
 	await _test_determinism()
@@ -213,6 +217,99 @@ func _test_math() -> void:
 	var quick := _dummy("Quick", 0, 100, 40)
 	_check(CombatMath.flee_chance(quick, [slow]) > CombatMath.flee_chance(slow, [quick]),
 			"the faster combatant escapes more easily")
+
+
+## Slash, pierce and blunt: what a hit is made of against what a monster is made of.
+func _test_affinities() -> void:
+	print("\n-- damage types --")
+	var slant: Skill = SkillLibrary.get_skill(&"slant")
+	var strike := SkillLibrary.basic_attack()
+	var attacker := _dummy("A", 20, 100, 5)
+	var plain := _dummy("Plain", 10, 100, 5)
+	var brittle := _dummy("Brittle", 10, 100, 5)
+	brittle.weak_to = EnemyType.damage_bit(Skill.Damage.SLASH)
+	var scaled := _dummy("Scaled", 10, 100, 5)
+	scaled.resists = EnemyType.damage_bit(Skill.Damage.SLASH)
+
+	# Same dice for all three, so the only difference is the affinity.
+	var dealt := {}
+	for who: Combatant in [plain, brittle, scaled]:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 23
+		var total := 0
+		for i in 200:
+			total += CombatMath.strike(attacker, who, slant, rng)["amount"]
+		dealt[who.display_name] = total
+	_check(absf(dealt["Brittle"] / float(dealt["Plain"]) - CombatMath.WEAK_TAKEN) < 0.02,
+			"a weakness takes %.1fx (%d vs %d)" % [CombatMath.WEAK_TAKEN, dealt["Brittle"], dealt["Plain"]])
+	_check(absf(dealt["Scaled"] / float(dealt["Plain"]) - CombatMath.RESISTED_TAKEN) < 0.02,
+			"a resistance takes %.1fx (%d vs %d)" % [CombatMath.RESISTED_TAKEN, dealt["Scaled"], dealt["Plain"]])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	_check(CombatMath.strike(attacker, brittle, slant, rng)["affinity"] == 1
+			and CombatMath.strike(attacker, scaled, slant, rng)["affinity"] == -1
+			and CombatMath.strike(attacker, plain, slant, rng)["affinity"] == 0,
+			"a strike reports what the target made of it")
+	var at_par := _dummy("Par", 0, 100, 10, roundi(CombatMath.POISE_ATTACK))
+	at_par.is_player = true
+	_check(CombatMath.poise_damage(at_par, slant, 1) > slant.stagger
+			and CombatMath.poise_damage(at_par, slant, -1) < slant.stagger
+			and CombatMath.poise_damage(at_par, slant, -1) > 0
+			and CombatMath.poise_damage(at_par, slant, 0) == slant.stagger,
+			"a weakness breaks a guard sooner, and a resisted blow still rocks it")
+	# Poise grows with level, so what the player breaks grows with their arm.
+	var strong := _dummy("Strong", 0, 100, 10, roundi(CombatMath.POISE_ATTACK * 4))
+	strong.is_player = true
+	var feeble := _dummy("Feeble", 0, 100, 10, 3)
+	feeble.is_player = true
+	var brute := _dummy("Brute", 0, 100, 10, roundi(CombatMath.POISE_ATTACK * 4))
+	_check(CombatMath.poise_damage(strong, slant, 0) == slant.stagger * 4,
+			"four times the attack breaks four times the poise (%d)" % CombatMath.poise_damage(strong, slant, 0))
+	_check(CombatMath.poise_damage(feeble, slant, 0) == slant.stagger,
+			"and a weak arm breaks no less than the skill says, so the first floors stay as tuned")
+	_check(CombatMath.poise_damage(brute, slant, 0) == slant.stagger,
+			"a monster's breaks only what its skill says, however strong it is")
+
+	# The plain attack lands as whatever is in the hand; a monster's hand holds nothing
+	# anything is weak to.
+	attacker.weapon_damage = Skill.Damage.SLASH
+	_check(attacker.damage_of(strike) == Skill.Damage.SLASH and brittle.affinity_to(attacker.damage_of(strike)) == 1,
+			"the plain attack lands as the weapon does")
+	_check(brittle.affinity_to(Skill.Damage.NONE) == 0, "an untyped blow meets no affinity")
+	Inventory.clear()
+	_check(GameState.weapon_damage() == Skill.Damage.BLUNT, "bare hands are blunt")
+
+	# Every sword skill says what it is, and the player can reach every weakness.
+	var untyped := PackedStringArray()
+	var kinds := {}
+	for skill in SkillLibrary.all():
+		if skill.kind != Skill.Kind.STRIKE:
+			continue
+		if skill.damage == Skill.Damage.NONE:
+			untyped.append(skill.id)
+		kinds[skill.damage] = true
+	_check(untyped.is_empty(), "every sword skill names its damage (%s)" % untyped)
+	_check(strike.damage == Skill.Damage.NONE, "the plain attack leaves it to the weapon")
+	_check(kinds.has(Skill.Damage.SLASH) and kinds.has(Skill.Damage.PIERCE) and kinds.has(Skill.Damage.BLUNT),
+			"the player has a sword skill of every damage type")
+
+	# Never all three, never both at once: a monster nothing hurts is a wall, and
+	# one that is weak to what it resists is a typo.
+	var walls := PackedStringArray()
+	var muddled := PackedStringArray()
+	var aimed := 0
+	for id in Bestiary.ENEMIES:
+		var type := Bestiary.get_enemy(StringName(id))
+		if type.resists & 7 == 7:
+			walls.append(id)
+		if type.weak_to & type.resists:
+			muddled.append(id)
+		if type.weak_to or type.resists:
+			aimed += 1
+	_check(walls.is_empty(), "no monster resists all three (%s)" % walls)
+	_check(muddled.is_empty(), "no monster is weak to what it resists (%s)" % muddled)
+	_check(aimed >= Bestiary.ENEMIES.size() / 2, "most monsters have an affinity (%d of %d)" % [
+			aimed, Bestiary.ENEMIES.size()])
 
 
 func _ratio(attacker: Combatant, defender: Combatant, skill: Skill) -> float:
@@ -427,6 +524,118 @@ func _test_opening() -> void:
 				_check(announced, "and the log says so first")
 		_check(result != null and result.rounds > 1 and (enemy_later or result.victory),
 				"the opening costs one round, not the fight")
+
+
+## A stagger pays whoever broke it: one more action at once, inside the same turn
+## -- nothing ticks for it -- and never a second one off the back of the first.
+func _test_follow_up() -> void:
+	print("\n-- a stagger pays the breaker --")
+	_policy = &"play"
+	_log.clear()
+	CombatManager.turn_began.connect(_log_turn)
+	CombatManager.action_resolved.connect(_log_report)
+	# Sturdy, staggerable things fought by a player who uses their sword skills:
+	# plenty of breaks, and fights long enough for a follow-up to be answered.
+	# Level 40 swings over twice [constant CombatMath.POISE_ATTACK], so this also
+	# shows the scaling at work.
+	for trial in 6:
+		_set_player(40)
+		CombatManager.set_seed(6100 + trial)
+		_log.append([&"fight", null])
+		await CombatManager.start(Bestiary.single_encounter(Bestiary.get_enemy(&"lizardman_soldier"), 42))
+	CombatManager.turn_began.disconnect(_log_turn)
+	CombatManager.action_resolved.disconnect(_log_report)
+
+	var follow_ups := 0
+	var paid_for := true      # every follow-up comes right after its actor staggered someone
+	var same_actor := true    # and the next thing done is done by that actor
+	var once := true          # one a turn
+	var owed := true          # and every stagger in a turn's own action that didn't end the fight earns one
+	var no_cooldown := true   # the skill that broke poise is still cooling in the follow-up
+	var turn_follow_ups := 0
+	for i in _log.size():
+		var entry: Array = _log[i]
+		if entry[0] != &"report":
+			turn_follow_ups = 0
+			continue
+		var report: CombatReport = entry[1]
+		if report.kind != CombatReport.Kind.FOLLOW_UP:
+			continue
+		follow_ups += 1
+		turn_follow_ups += 1
+		once = once and turn_follow_ups == 1
+		var broke: CombatReport = _report_before(i)
+		paid_for = paid_for and broke != null and broke.actor == report.actor \
+				and broke.hits.any(func(hit: CombatReport.Hit) -> bool: return hit.staggered)
+		var next: CombatReport = _report_after(i)
+		same_actor = same_actor and next != null and next.actor == report.actor
+		if broke != null and next != null and broke.skill != null and next.skill != null \
+				and broke.skill.cooldown > 0:
+			no_cooldown = no_cooldown and next.skill != broke.skill
+	# The other way round: a turn's own action that staggered and didn't end the
+	# fight is followed by a follow-up before the next turn starts.
+	for i in _log.size():
+		if _log[i][0] != &"turn":
+			continue
+		# The first report of the turn is its action, after any status ticks.
+		var j := i + 1
+		while j < _log.size() and _log[j][0] == &"report" \
+				and (_log[j][1] as CombatReport).kind == CombatReport.Kind.STATUS:
+			j += 1
+		if j >= _log.size() or _log[j][0] != &"report":
+			continue
+		var acted: CombatReport = _log[j][1]
+		if acted.kind != CombatReport.Kind.SKILL or not acted.hits.any(
+				func(hit: CombatReport.Hit) -> bool: return hit.staggered):
+			continue
+		var followed := false
+		var ended := true
+		for k in range(j + 1, _log.size()):
+			if _log[k][0] == &"turn":
+				ended = false
+				break
+			if _log[k][0] == &"fight":
+				break
+			var later: CombatReport = _log[k][1]
+			if later.kind == CombatReport.Kind.FOLLOW_UP:
+				followed = true
+				break
+		owed = owed and (followed or ended)
+	_check(follow_ups >= 3, "staggering a foe earns a follow-up (%d in six fights)" % follow_ups)
+	_check(paid_for, "each one straight after its actor broke someone's poise")
+	_check(same_actor, "and the next action is the breaker's")
+	_check(owed, "every stagger in a turn's own action is paid")
+	_check(once, "never twice in one turn")
+	_check(no_cooldown, "the follow-up ticks no cooldown: the skill that broke poise is still cooling")
+	_log.clear()
+
+
+## The last action logged before [param index] -- a report that isn't a death or
+## a bar breaking, which can land between a blow and its follow-up -- or null.
+func _report_before(index: int) -> CombatReport:
+	for i in range(index - 1, -1, -1):
+		if _log[i][0] != &"report":
+			return null
+		var report: CombatReport = _log[i][1]
+		if report.kind not in [CombatReport.Kind.DEFEAT, CombatReport.Kind.PHASE, CombatReport.Kind.CHANGE]:
+			return report
+	return null
+
+
+## The first report logged after [param index], or null.
+func _report_after(index: int) -> CombatReport:
+	for i in range(index + 1, _log.size()):
+		if _log[i][0] == &"report":
+			return _log[i][1]
+	return null
+
+
+func _log_turn(actor: Combatant) -> void:
+	_log.append([&"turn", actor])
+
+
+func _log_report(report: CombatReport) -> void:
+	_log.append([&"report", report])
 
 
 ## A first-strike duel ([Duellist]): over at half the HP each side came in with,
@@ -647,6 +856,16 @@ func _transcript(with_seed: int) -> PackedStringArray:
 func _test_balance() -> void:
 	print("\n-- balance --")
 	_policy = &"play"
+	# A sword in the hand, with nothing on it: the player swings an edge, and the
+	# curve's numbers are the bare ones they were measured on.
+	var blade := Item.new()
+	blade.id = &"balance_blade"
+	blade.kind = Item.Kind.WEAPON
+	blade.damage = Skill.Damage.SLASH
+	Inventory.clear()
+	Inventory.add(blade)
+	Inventory.equip(blade)
+	_check(GameState.weapon_damage() == Skill.Damage.SLASH, "the balance is fought with a blade")
 
 	var illfang_at_3 := await _win_rate(1, 3, 12)
 	var illfang_at_5 := await _win_rate(1, 5, 12)
@@ -768,7 +987,9 @@ func _on_command_requested(actor: Combatant) -> void:
 
 ## Competent, not optimal: heal when low, biggest thing off cooldown otherwise,
 ## weakest enemy first. Roughly how an attentive player fights, which is the
-## standard the balance checks are written against.
+## standard the balance checks are written against. "Biggest" counts the target's
+## affinities, since the fight says "Weak!" the first time and an attentive player
+## remembers it.
 func _play_well(actor: Combatant, enemies: Array[Combatant]) -> bool:
 	# Weakest by all its HP, not by the bar it is on: a boss's bar is a fraction
 	# of it, and the escort beside it is still the one to cut down first.
@@ -778,14 +999,23 @@ func _play_well(actor: Combatant, enemies: Array[Combatant]) -> bool:
 			target = enemy
 
 	var best: Skill = SkillLibrary.basic_attack()
+	var best_worth := _worth(actor, target, best)
 	for skill in actor.usable_skills():
 		if skill.kind == Skill.Kind.HEAL:
 			if actor.hp_ratio() < 0.45:
 				return CombatManager.submit(CombatAction.use(skill, actor))
 			continue
-		if skill.power > best.power:
+		var worth := _worth(actor, target, skill)
+		if worth > best_worth:
 			best = skill
+			best_worth = worth
 	return CombatManager.submit(CombatAction.use(best, target))
+
+
+## What [param skill] is worth against [param target]: its power, as the target's
+## affinity to it takes it.
+func _worth(actor: Combatant, target: Combatant, skill: Skill) -> float:
+	return skill.power * CombatMath.affinity_taken(target.affinity_to(actor.damage_of(skill)))
 
 
 ## A bare combatant with the stats a check needs and nothing else.

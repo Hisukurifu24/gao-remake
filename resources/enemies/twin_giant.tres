@@ -34,3 +34,5 @@ skills = Array[ExtResource("skill")]([ExtResource("slam"), ExtResource("twin_roa
 loot = Array[StringName]([&"deepiron_blade"])
 loot_chance = 1.0
 strike_fx = ExtResource("strike_fx_res")
+weak_to = 2
+resists = 1

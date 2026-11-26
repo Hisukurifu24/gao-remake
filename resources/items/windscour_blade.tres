@@ -10,6 +10,7 @@ display_name = "Windscour Blade"
 description = "Sand-scoured to a mirror by a wind that never set it down.\nLight as a feather from its wing, and about as easy to keep hold of."
 icon = ExtResource("icon")
 kind = 1
+damage = 1
 rarity = 2
 attack_bonus = 32
 defense_bonus = 1

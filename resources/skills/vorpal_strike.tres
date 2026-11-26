@@ -12,6 +12,7 @@ display_name = "Vorpal Strike"
 description = "A single thrust with everything behind it -- and a long, ugly recovery afterwards."
 kind = 0
 target = 0
+damage = 2
 power = 265
 accuracy = 85
 crit_chance = 15

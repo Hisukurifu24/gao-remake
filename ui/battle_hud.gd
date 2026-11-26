@@ -369,7 +369,11 @@ func _paint() -> void:
 	# own explanation, so the line goes back to the last thing that happened.
 	var hint := ""
 	if _phase == Phase.SKILLS and _selected < _skill_rows.size():
-		hint = _skill_rows[_selected].description
+		# What it lands as goes first -- the plain attack's is the weapon's -- since
+		# that is what a "Weak!" asked you to remember.
+		var skill: Skill = _skill_rows[_selected]
+		var damage := Skill.damage_name(_actor.damage_of(skill)) if skill.kind == Skill.Kind.STRIKE else ""
+		hint = skill.description if damage.is_empty() else "%s: %s" % [damage, skill.description]
 	elif _phase == Phase.ITEMS and _selected < _item_rows.size():
 		hint = _item_rows[_selected].item.description
 	_show_line(hint if not hint.is_empty() else _said, not hint.is_empty())

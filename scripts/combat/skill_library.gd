@@ -14,6 +14,7 @@ const BASIC_ATTACK := "res://resources/skills/strike.tres"
 const PLAYER_SKILLS: PackedStringArray = [
 	"res://resources/skills/slant.tres",
 	"res://resources/skills/horizontal_arc.tres",
+	"res://resources/skills/flash_hit.tres",
 	"res://resources/skills/sonic_leap.tres",
 	"res://resources/skills/vorpal_strike.tres",
 	"res://resources/skills/second_wind.tres",

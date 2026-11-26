@@ -19,6 +19,18 @@ enum Kind {
 	STATUS,  ## Applies [member applies] and nothing else.
 }
 
+## What a hit is made of: Aincrad's three, the edge of a blade, its point, and
+## everything that lands flat -- a mace, a fist, a pommel. A monster can be weak to
+## one and resist another ([member EnemyType.weak_to]); nothing else reads it.
+enum Damage {
+	NONE,    ## On a strike: whatever the wielder holds ([member Combatant.weapon_damage]).
+	SLASH,
+	PIERCE,
+	BLUNT,
+}
+
+const DAMAGE_NAMES: PackedStringArray = ["", "Slash", "Pierce", "Blunt"]
+
 enum Target {
 	ONE_ENEMY,
 	ALL_ENEMIES,
@@ -32,6 +44,10 @@ enum Target {
 @export_multiline var description := ""
 @export var kind: Kind = Kind.STRIKE
 @export var target: Target = Target.ONE_ENEMY
+## A sword skill's own; the plain attack leaves it NONE and lands as the weapon
+## does. A monster's skills leave it NONE too: only monsters have affinities, so
+## what hits the player is never asked.
+@export var damage: Damage = Damage.NONE
 
 @export_group("Numbers")
 ## Percent of the user's attack. 100 is a plain swing; see [CombatMath].
@@ -72,6 +88,11 @@ enum Target {
 
 func label() -> String:
 	return display_name if not display_name.is_empty() else String(id)
+
+
+## "Slash", "Pierce", "Blunt", or empty.
+static func damage_name(of: Damage) -> String:
+	return DAMAGE_NAMES[of]
 
 
 func hits_everyone() -> bool:

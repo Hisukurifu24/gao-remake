@@ -32,3 +32,5 @@ xp_growth = 4.5
 skills = Array[ExtResource("skill")]([ExtResource("slam"), ExtResource("wither")])
 loot = Array[StringName]([&"heartwood_blade"])
 loot_chance = 1.0
+weak_to = 1
+resists = 4

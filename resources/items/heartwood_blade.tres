@@ -10,6 +10,7 @@ display_name = "Heartwood Blade"
 description = "Cut from the Hollow Warden's core and still warm when it came out.\nNine floors of climbing between this and the Anneal Blade, and it shows."
 icon = ExtResource("icon")
 kind = 1
+damage = 1
 rarity = 2
 attack_bonus = 15
 defense_bonus = 2

@@ -10,6 +10,7 @@ display_name = "Crimson Guard Blade"
 description = "The blade of a captain of the palace guard, red to the hilt.\nIt was drawn for the castle's master, and is yours now."
 icon = ExtResource("icon")
 kind = 1
+damage = 1
 rarity = 3
 attack_bonus = 55
 defense_bonus = 2

@@ -10,6 +10,7 @@ display_name = "Deepiron Blade"
 description = "Deep iron, from the seam Lanternfall spent two years digging towards.\nKarvos was standing on it, and one of its hands had found a use for it."
 icon = ExtResource("icon")
 kind = 1
+damage = 2
 rarity = 2
 attack_bonus = 22
 defense_bonus = 3

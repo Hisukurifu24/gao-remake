@@ -8,4 +8,4 @@ id = &"tarnwick_lodge"
 display_name = "The Lodge Stores"
 keeper = "Eir"
 greeting = "Sit by the fire if you like. It won't warm you, but it's the custom. Then buy something -- that's the custom too."
-wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone", &"guard_ring", &"swift_charm", &"blackwyrm_coat", &"teleport_stone"])
+wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone", &"frostbreaker_maul", &"guard_ring", &"swift_charm", &"blackwyrm_coat", &"teleport_stone"])

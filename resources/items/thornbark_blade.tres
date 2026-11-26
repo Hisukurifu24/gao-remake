@@ -6,10 +6,11 @@
 [resource]
 script = ExtResource("item")
 id = &"thornbark_blade"
-display_name = "Thornbark Blade"
-description = "Grown more than forged, round a thorn from a boss of the forests.\nIt never quite stops growing."
+display_name = "Thornbark Cudgel"
+description = "Grown more than forged, round a thorn from a boss of the forests.\nNo edge on it anywhere, and it never quite stops growing."
 icon = ExtResource("icon")
 kind = 1
+damage = 3
 rarity = 2
 attack_bonus = 14
 defense_bonus = 1

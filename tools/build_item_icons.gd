@@ -24,6 +24,8 @@ const SIZE := 16
 const ICONS := {
 	&"bronze_sword": "Weapons/Sword2/Sprite.png",
 	&"kobold_blade": "Weapons/Katana/Sprite.png",
+	&"iron_mace": "Weapons/Hammer/Sprite.png",
+	&"frostbreaker_maul": "Weapons/Hammer/Sprite.png",
 	&"anneal_blade": "Weapons/BigSword/Sprite.png",
 	&"heartwood_blade": "Weapons/Sword2/Sprite.png",
 	&"deepiron_blade": "Weapons/Rapier/Sprite.png",

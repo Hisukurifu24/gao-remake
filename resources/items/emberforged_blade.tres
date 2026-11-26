@@ -10,6 +10,7 @@ display_name = "Emberforged Blade"
 description = "Folded in the drakes' own fire. Runs hot in the hand; you learn to swing it fast or not at all."
 icon = ExtResource("icon")
 kind = 1
+damage = 1
 rarity = 2
 attack_bonus = 42
 speed_bonus = -2

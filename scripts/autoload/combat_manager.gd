@@ -61,6 +61,9 @@ var _loot_rng := RandomNumberGenerator.new()
 var _duel := false
 var _yield_at: Dictionary[Combatant, int] = {}
 var _betrayed := false
+## Whether the action being resolved staggered anyone: a follow-up is owed
+## ([method _follow_up]).
+var _broke_poise := false
 
 ## Parked on while the player decides. Private for the same reason
 ## [DialogueRunner]'s are: input must go through [method submit], which is the
@@ -283,6 +286,34 @@ func _take_turn(actor: Combatant, result: CombatResult) -> bool:
 		EventBus.turn_ended.emit(actor.display_name)
 		return await _settle(result)
 
+	_broke_poise = false
+	var action := await _decide(actor)
+	await _resolve(actor, action, result)
+	# Read before settling: a bar breaking there may strike out of turn (a
+	# parting, an opener), and its stagger is the boss's, not this actor's.
+	var owed := _broke_poise
+	if await _settle(result):
+		EventBus.turn_ended.emit(actor.display_name)
+		return true
+	if owed and actor.is_player and actor.is_alive() and not actor.is_incapacitated():
+		return await _follow_up(actor, result)
+	EventBus.turn_ended.emit(actor.display_name)
+	return false
+
+
+## A stagger pays the one who broke it: a second action at once, inside the same
+## turn -- so nothing ages for it, no cooldown, no post-motion, no status -- and
+## the reeling target is still reeling when it lands. One a turn: the follow-up
+## breaking someone else earns nothing more, or Horizontal Arc through a pack
+## would be a turn that never ends.
+##
+## The player's alone (decided 2026-11-26): it pays the planning a weakness asks
+## for, which only the player does. Monsters' staggers still cost the player a
+## turn, as they always have -- paid out to them too, a level-3 player beat
+## Illfang 2 times in 12 instead of 11.
+func _follow_up(actor: Combatant, result: CombatResult) -> bool:
+	await _report(CombatReport.make(CombatReport.Kind.FOLLOW_UP, actor,
+			"%s presses the opening!" % actor.display_name))
 	var action := await _decide(actor)
 	await _resolve(actor, action, result)
 	EventBus.turn_ended.emit(actor.display_name)
@@ -417,12 +448,14 @@ func _apply_strike(actor: Combatant, target: Combatant, skill: Skill) -> CombatR
 		hit.missed = true
 		return hit
 	hit.crit = roll["crit"]
+	hit.affinity = roll["affinity"]
 	var amount: int = roll["amount"]
 	if _duel:
 		# A duel is decided at half; nobody goes down in one.
 		amount = mini(amount, target.hp - 1)
 	hit.amount = -target.take_damage(amount)
-	hit.staggered = target.take_stagger(skill.stagger)
+	hit.staggered = target.take_stagger(CombatMath.poise_damage(actor, skill, hit.affinity))
+	_broke_poise = _broke_poise or hit.staggered
 	# A bar just broken starts its phase clean; nothing rides over into it.
 	if target.is_alive() and not target.breaking and CombatMath.rolls_status(skill, _rng):
 		target.apply_status(skill.applies)

@@ -39,6 +39,13 @@ var max_poise := 30
 var poise := 30
 
 var skills: Array[Skill] = []
+## What a strike with no damage of its own lands as -- the plain attack. The
+## player's is their weapon's ([method GameState.weapon_damage]); a monster's is
+## NONE, since nothing it hits has affinities.
+var weapon_damage: Skill.Damage = Skill.Damage.NONE
+## [member EnemyType.weak_to] and [member EnemyType.resists], as flag bits.
+var weak_to := 0
+var resists := 0
 var xp_reward := 0
 var loot: Array[StringName] = []
 var loot_chance := 0.0
@@ -86,6 +93,8 @@ static func from_enemy(type: EnemyType, at_level: int, override_name := "") -> C
 	c.max_poise = type.poise_at(at_level)
 	c.poise = c.max_poise
 	c.skills = type.skills.duplicate()
+	c.weak_to = type.weak_to
+	c.resists = type.resists
 	c.xp_reward = type.xp_at(at_level)
 	c.loot = type.loot.duplicate()
 	c.loot_chance = type.loot_chance
@@ -112,6 +121,7 @@ static func from_player() -> Combatant:
 	c.max_poise = GameState.max_poise()
 	c.poise = c.max_poise
 	c.skills = SkillLibrary.for_level(GameState.level)
+	c.weapon_damage = GameState.weapon_damage()
 	return c
 
 
@@ -126,6 +136,22 @@ func write_back() -> void:
 
 func is_alive() -> bool:
 	return hp > 0
+
+
+## What [param skill] lands as in this combatant's hands.
+func damage_of(skill: Skill) -> Skill.Damage:
+	return skill.damage if skill.damage != Skill.Damage.NONE else weapon_damage
+
+
+## +1 if [param damage] is what this combatant is weak to, -1 if it resists it, 0
+## otherwise -- and 0 for NONE.
+func affinity_to(damage: Skill.Damage) -> int:
+	var bit := EnemyType.damage_bit(damage)
+	if weak_to & bit:
+		return 1
+	if resists & bit:
+		return -1
+	return 0
 
 
 func hp_ratio() -> float:

@@ -83,6 +83,10 @@ const PLUS_MIN_STEP := {&"attack": 1, &"defense": 1, &"max_hp": 5}
 @export var defense_bonus := 0
 @export var speed_bonus := 0
 @export var max_hp_bonus := 0
+## A weapon's: what its plain attack lands as, against a monster's affinities.
+## Its sword skills keep their own. Every weapon names one (the inventory test
+## holds it to that); bare hands are [constant Skill.Damage.BLUNT].
+@export var damage: Skill.Damage = Skill.Damage.NONE
 
 @export_group("Consumable")
 ## Percent of the *drinker's* max HP restored. Percent, never flat -- a potion
@@ -227,11 +231,13 @@ func kind_name() -> String:
 		_: return "Material"
 
 
-## The stat line shown under an item in the bag: "ATK +6  SPD -1", or the
-## potion's effect. Empty for something that does nothing but sit there.
-## [param plus] folds a copy's enhancement in.
+## The stat line shown under an item in the bag: "ATK +6  SPD -1" (a weapon's
+## damage first: "Blunt  ATK +6"), or the potion's effect. Empty for something
+## that does nothing but sit there. [param plus] folds a copy's enhancement in.
 func summary(plus := 0) -> String:
 	var parts := PackedStringArray()
+	if kind == Kind.WEAPON and damage != Skill.Damage.NONE:
+		parts.append(Skill.damage_name(damage))
 	if is_equipment():
 		for pair in [["ATK", &"attack"], ["DEF", &"defense"], ["SPD", &"speed"], ["HP", &"max_hp"]]:
 			var amount: int = base_bonus(pair[1]) + plus_bonus(pair[1], plus)

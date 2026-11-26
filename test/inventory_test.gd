@@ -102,6 +102,26 @@ func _test_content() -> void:
 			odd_icons.append("%s (%s, %s)" % [item.id, item.icon.get_size(), item.icon.resource_path])
 	_check(odd_icons.is_empty(), "every icon is its item's 16x16 tile from build_item_icons (%s)" % odd_icons)
 
+	# A weapon's plain attack lands as the weapon does, so one that names nothing
+	# would swing as a fist without saying so -- and a coat that names one would
+	# be saying something untrue.
+	var untyped := PackedStringArray()
+	var kinds := {}
+	for item in ItemLibrary.all():
+		if (item.kind == Item.Kind.WEAPON) != (item.damage != Skill.Damage.NONE):
+			untyped.append(item.id)
+		if item.kind == Item.Kind.WEAPON:
+			kinds[item.damage] = true
+	_check(untyped.is_empty(), "every weapon, and only a weapon, names its damage (%s)" % untyped)
+	_check(kinds.size() == 3, "there are weapons of all three damage types")
+	var maces := PackedStringArray()
+	for id in ShopLibrary.SHOPS:
+		for ware in ShopLibrary.get_shop(StringName(id)).wares:
+			var item := ItemLibrary.get_item(ware)
+			if item != null and item.damage == Skill.Damage.BLUNT and item.id not in maces:
+				maces.append(item.id)
+	_check(not maces.is_empty(), "a blunt weapon can be bought (%s)" % maces)
+
 	var mismatched := PackedStringArray()
 	for id in ItemLibrary.ITEMS:
 		var item := ItemLibrary.get_item(StringName(id))
@@ -874,7 +894,7 @@ func _test_forge() -> void:
 	_check(Combatant.from_player().attack == GameState.total_attack(),
 			"and the fight sees it")
 	_check(worn.label() == "Anneal Blade +1" and blade.summary(1).begins_with(
-			"ATK +%d" % (blade.attack_bonus + blade.plus_step())), "it reads as +1 in the bag")
+			"Slash  ATK +%d" % (blade.attack_bonus + blade.plus_step())), "it reads as +1 in the bag")
 	_check(Inventory.unequip(&"weapon") and Inventory.stacks()[0].plus == 1
 			and GameState.total_attack() == before - blade.attack_bonus,
 			"taken off, the +1 goes into the bag with it")

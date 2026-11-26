@@ -57,6 +57,14 @@ extends Resource
 ## away after. Null falls as any monster does.
 @export var falls_as: EnemyType
 
+@export_group("Affinities")
+## What it takes more from, and what less ([CombatMath]): a golem's stone shrugs
+## off an edge and cracks under a mace. Never resist all three -- the party is
+## one, and a monster nothing hurts is a wall. Kept through every bar: a boss
+## changes how it fights, not what it is made of.
+@export_flags("Slash", "Pierce", "Blunt") var weak_to := 0
+@export_flags("Slash", "Pierce", "Blunt") var resists := 0
+
 @export_group("Rewards")
 @export var xp_reward := 8
 @export var xp_growth := 4.0
@@ -92,6 +100,12 @@ func forms() -> Array[EnemyType]:
 
 func label() -> String:
 	return display_name if not display_name.is_empty() else String(id)
+
+
+## The flag bit for [param damage] in [member weak_to] and [member resists]; 0 for
+## NONE, which nothing is weak to.
+static func damage_bit(damage: Skill.Damage) -> int:
+	return 0 if damage == Skill.Damage.NONE else 1 << (damage - 1)
 
 
 ## A base stat grown to [param level]. The one place the curve is applied, so

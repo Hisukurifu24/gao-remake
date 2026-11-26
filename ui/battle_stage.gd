@@ -31,6 +31,9 @@ const FLOATER_LIFT := 10.0
 
 const FLOATER_RISE := 10.0
 const FLOATER_TIME := 0.7
+## "Weak!" or "Resist" rides this far over the number, so a player learns what a
+## monster is made of the first time they hit it right -- or wrong.
+const AFFINITY_LIFT := 8.0
 ## Whoever acts steps this far towards the other side and back.
 const LUNGE := 6.0
 const LUNGE_TIME := 0.09
@@ -253,6 +256,9 @@ func _on_action_resolved(report: CombatReport) -> void:
 		return
 	if report.kind == CombatReport.Kind.CHANGE:
 		_change(report)
+		return
+	if report.kind == CombatReport.Kind.FOLLOW_UP:
+		_floater("Chance!", UiPalette.CRIT, report.actor, FLOATER_LIFT)
 		return
 	if report.kind == CombatReport.Kind.OPENING \
 			or (report.kind == CombatReport.Kind.YIELD and not report.success):
@@ -597,16 +603,25 @@ func _float_number(hit: CombatReport.Hit) -> void:
 		color = UiPalette.CRIT if hit.crit else UiPalette.DAMAGE
 	else:
 		return
+	_floater(text + ("!" if hit.crit else ""), color, hit.target, FLOATER_LIFT)
+	if hit.amount < 0 and hit.affinity != 0:
+		_floater("Weak!" if hit.affinity > 0 else "Resist",
+				UiPalette.WEAK if hit.affinity > 0 else UiPalette.RESISTED,
+				hit.target, FLOATER_LIFT + AFFINITY_LIFT)
+
+
+## One word or number rising off [param who], [param lift] over its head.
+func _floater(text: String, color: Color, who: Combatant, lift: float) -> void:
 	var label := Label.new()
-	label.text = text + ("!" if hit.crit else "")
+	label.text = text
 	label.theme_type_variation = &"FieldLabel"
 	label.add_theme_color_override(&"font_color", color)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(label)
 	label.size = Vector2(32, 8)
-	var over := _node_of(hit.target)
-	label.position = _spot_of(hit.target) + Vector2(-16, -_height_of(over) - FLOATER_LIFT)
+	var over := _node_of(who)
+	label.position = _spot_of(who) + Vector2(-16, -_height_of(over) - lift)
 	if CombatManager.step_delay <= 0.0:
 		label.queue_free()
 		return

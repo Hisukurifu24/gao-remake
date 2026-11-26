@@ -149,6 +149,14 @@ func total_speed() -> int:
 	return maxi(1, speed + Inventory.bonus(&"speed"))
 
 
+## What the player's plain attack lands as: the weapon's, or a fist's.
+func weapon_damage() -> Skill.Damage:
+	var weapon := Inventory.equipped(&"weapon")
+	if weapon == null or weapon.damage == Skill.Damage.NONE:
+		return Skill.Damage.BLUNT
+	return weapon.damage
+
+
 # --- Vitals ---
 ## Combat is the only thing that moves HP right now, but the HUD listens to the
 ## signal rather than to the battle view, so out-of-battle damage (traps,

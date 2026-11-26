@@ -33,3 +33,5 @@ skills = Array[ExtResource("skill")]([ExtResource("slam")])
 loot = Array[StringName]([&"golem_core"])
 loot_chance = 0.5
 strike_fx = ExtResource("strike_fx_res")
+weak_to = 4
+resists = 3

@@ -189,6 +189,11 @@ func _ready() -> void:
 		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
 		get_tree().quit()
 		return
+	if "--affinity" in OS.get_cmdline_user_args():
+		await _capture_affinity()
+		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
+		get_tree().quit()
+		return
 	if "--world" in OS.get_cmdline_user_args():
 		await _capture_world(main)
 		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
@@ -411,6 +416,44 @@ func _capture_combat() -> void:
 	GameState.attack = stats[1]
 	GameState.defense = stats[2]
 	GameState.set_hp(GameState.total_max_hp())
+
+
+## Damage types: a monster on the fight floor struck with what it is weak to, then
+## with what it resists, each caught as the word rises over the number -- and the
+## skill menu with a typed skill's hint on the message line.
+func _capture_affinity() -> void:
+	GameState.level = 30
+	GameState.attack = 2
+	GameState.defense = 100000
+	GameState.set_hp(GameState.total_max_hp())
+	var map := await _enter(FIGHT_FLOOR)
+	var walls := map.get_node("Walls") as TileMapLayer
+	var lab: Rect2i = map.get_meta(&"labyrinth")
+	var player := map.get_node("Player") as Player
+	var monsters := _monsters_on(map).filter(func(monster: Monster) -> bool:
+		return monster.enemy != null and monster.enemy.weak_to != 0 and monster.enemy.resists != 0)
+	if monsters.is_empty():
+		push_warning("screenshot: no monster on floor %d both weak and resistant" % FIGHT_FLOOR)
+		return
+	var room := _room_cell(map, walls, lab, player.position)
+	await _start_fight(player, monsters[0], walls, room[0], room[1])
+	await _until_command()
+	await _press(&"move_down")
+	await _press(&"interact")
+	await _capture("07w_combat_skill_hint")
+	await _press(&"ui_cancel")
+	for affinity: int in [1, -1]:
+		await _until_command()
+		var foe: Combatant = CombatManager.living_enemies()[0]
+		foe.hp = foe.max_hp
+		var me := CombatManager.current_actor()
+		for skill in me.usable_skills():
+			if skill.kind == Skill.Kind.STRIKE and foe.affinity_to(me.damage_of(skill)) == affinity:
+				_submit(CombatAction.use(skill, foe))
+				await _wait(0.5)
+				await _capture("07w_combat_weak" if affinity > 0 else "07w_combat_resist")
+				break
+	await _finish()
 
 
 ## Trash on a meadow floor: one fight taken through the menus in a room, one in

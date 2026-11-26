@@ -10,6 +10,7 @@ display_name = "Zephyr Edge"
 description = "A blade that weighs no more than the wind a boss of the sky\nwas made of. It is never quite where you last saw it."
 icon = ExtResource("icon")
 kind = 1
+damage = 2
 rarity = 2
 attack_bonus = 50
 speed_bonus = 3

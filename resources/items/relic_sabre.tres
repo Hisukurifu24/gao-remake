@@ -10,6 +10,7 @@ display_name = "Relic Sabre"
 description = "A kingdom's sabre, kept by a boss of the ruins long after the kingdom.\nThe gilt is worn; the edge is not."
 icon = ExtResource("icon")
 kind = 1
+damage = 1
 rarity = 2
 attack_bonus = 25
 defense_bonus = 1

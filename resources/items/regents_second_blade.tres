@@ -10,6 +10,7 @@ display_name = "Regent's Second Blade"
 description = "The left of Kurenai's two blades. Red to the tang, and\nwarm, as if it had only just been put down."
 icon = ExtResource("icon")
 kind = 1
+damage = 1
 rarity = 2
 attack_bonus = 52
 defense_bonus = 1

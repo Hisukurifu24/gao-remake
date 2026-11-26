@@ -12,6 +12,7 @@ display_name = "Slant"
 description = "One diagonal cut, top to bottom. The first sword skill anyone in Aincrad learns."
 kind = 0
 target = 0
+damage = 1
 power = 150
 accuracy = 95
 crit_chance = 8

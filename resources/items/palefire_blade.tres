@@ -10,6 +10,7 @@ display_name = "Palefire Blade"
 description = "Frost on the steel that never melts, and a flame in the fuller\nthat never warms. Rimefire went into it when it went out."
 icon = ExtResource("icon")
 kind = 1
+damage = 1
 rarity = 2
 attack_bonus = 37
 defense_bonus = 1

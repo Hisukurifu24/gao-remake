@@ -10,6 +10,7 @@ display_name = "Forge-Eye Blade"
 description = "The last thing Ignath forged, still warm at the hilt, where\nan ember sits like an eye. It has never once needed sharpening."
 icon = ExtResource("icon")
 kind = 1
+damage = 1
 rarity = 2
 attack_bonus = 44
 defense_bonus = 1

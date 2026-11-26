@@ -126,9 +126,9 @@ loop, not gaps in it. Nothing here blocks M5.
   Needs a real input window in `ui/combat_screen.gd` and a hook in
   `CombatMath.strike` — the view would have to report the press back to the
   runner, which is the one place this design currently has no channel for.
-- [ ] **Stagger pays the attacker.** Poise already costs the victim its turn;
-  breaking it should *also* grant the breaker a bonus turn. A few lines in
-  `CombatManager._take_turn`, and the cheapest depth on this list.
+- [x] **Stagger pays the attacker** -- built 2026-11-26, the player's alone, with the
+  player's poise damage scaled to their attack so it pays the whole climb. See
+  *Playtest notes (2026-11-25)*.
 - [x] **Juice**: screen shake, flash-on-hit, a lunge on the attacker — landed with
   M5.5 §5's battle screen. Hit-stop deliberately not (see there) -- tried in M7's polish
   (2026-11-25) as the game stopping rather than the view, and taken out the same day.
@@ -154,10 +154,14 @@ loop, not gaps in it. Nothing here blocks M5.
   not change a line.
 
 *Design questions worth answering before building further:*
-- [ ] **Damage types / weaknesses.** There are none — no elements, no resistances.
-  This is the standard way to make break/stagger reward planning, and adding it
-  later touches `Skill`, `EnemyType` and `CombatMath` at once. Decide before the
-  enemy roster grows past ten.
+- [x] **Damage types / weaknesses** -- built 2026-11-26 as Aincrad's three, **slash,
+  pierce and blunt** (`Skill.Damage`), and nothing else: Aincrad has no magic, so no
+  magical type and no elements (decided with the user, who asked for what is most
+  faithful to SAO and then for it kept simple). A sword skill names its own, the
+  plain attack lands as the weapon in hand (`Item.damage`, `GameState.weapon_damage()`;
+  bare hands blunt). Monsters carry `weak_to` / `resists` (`EnemyType`): a weakness
+  is x1.5 damage and x2 poise, a resistance x0.6 and x0.5. See *Playtest notes
+  (2026-11-25)* for the numbers and what moved.
 - [x] **Multi-phase bosses** -- built 2026-10-28 as SAO's **HP bars** (`BossPhase`):
   a boss's HP shared between its bars, a bar emptied starting the next on a full one
   with a new name, shape, moves, stats, words and music. Illfang draws the nodachi on
@@ -3215,10 +3219,84 @@ the first slice is **the save/load core and its tests** -- no menus yet.
   say what (the command menu, the plates, the target cursor, the log). Candidates
   already on the list: the menu ring under *Suggestions*, timed hits' input window.
 - [ ] **More variety in sword skills** -- today `SkillLibrary.for_level()` hands
-  out a fixed list by level. Ties into what M4 deferred: damage types and
-  weaknesses (decide first -- they touch `Skill`, `EnemyType` and `CombatMath` at
-  once), skill trees / weapon styles, charge-ups and combo chains, statuses with
-  more shapes than damage-over-time. Saved for later, after this round.
+  out a fixed list by level. Ties into what M4 deferred: skill trees / weapon
+  styles, charge-ups and combo chains, statuses with more shapes than
+  damage-over-time. Damage types, which had to come first, are in (below).
+- [x] **Damage types: slash, pierce, blunt** (2026-11-26). Aincrad's three and no
+  more -- no magic in the death game, so no magical type and no elements; Hisukurifu's
+  spells stay his own, the GM breaking the world's rules.
+  - **What a hit is made of** (`Skill.Damage`). Slant, Horizontal Arc and Sonic Leap
+    cut; Vorpal Strike thrusts. The plain attack is `NONE` and lands as the weapon in
+    hand (`Item.damage`, read through `GameState.weapon_damage()` as every piece of
+    gear is; bare hands are blunt). Monster skills stay `NONE`: only monsters have
+    affinities, so nothing they swing is ever asked.
+  - **What a monster is made of** (`EnemyType.weak_to` / `resists`, flag sets, kept
+    through every bar). A weakness is x1.5 damage and x2 poise -- a stagger sooner,
+    which is what makes the break reward planning -- a resistance x0.6 and x0.5, never
+    nothing; never all three. Scale turns an edge and gives to a point (lizardmen,
+    drakes, Cirrath, Ignath through the eye, Karvos between the plates); stone and
+    armour give to blunt (golems, which also turn a point, kobold sentinels, Rimefire's
+    ice, Kurenai's plate); plants and wood to an edge (nepents, the Hollow Warden). Boars
+    to a spear, bats to a sweep, wraiths to an edge and not a point, the Gulmaw's hide
+    to a point and not a fist, Khamsin's wings to an edge. Illfang, Hisukurifu, the
+    wolves and every player (duellist, killers) have none.
+  - **Blunt, for the player**, two ways (the user chose both): **Flash Hit**, Martial
+    Arts' jab (Progressive's extra skill, the one behind Argo's whiskers) at level 5 --
+    power 120, poise 22, cooldown 2 -- and weapons: the **Iron Mace** (ATK +6 DEF +1
+    SPD -2, 450 col, from floor 5 in the town and Lanternfall), the **Frostbreaker Maul**
+    (ATK +36 DEF +2 SPD -3, 12000 col, from floor 61 at Tarnwick, where the golems
+    start), and the forest bosses' trophy, renamed the **Thornbark Cudgel** (its icon was always
+    a club). Rapiers, sai, the trident and the pick pierce; every other blade cuts.
+  - **Shown**: "Weak!" (red) or "Resist" (grey-blue) rises over the number
+    (`BattleStage._floater`), the skill menu's hint opens with the type ("Slash: One
+    diagonal cut..."), and a weapon's line in the bag and the shop opens with it.
+    `tools/screenshot.gd -- --affinity` frames all three (`07w_*`).
+  - **Moved nothing until content was typed**: the affinity rolls no dice, and with
+    every type `NONE` the combat test's output was identical to HEAD's. Then measured
+    (the auto-player now counts the target's affinity, as an attentive player who has
+    seen "Weak!" would, and fights the balance with a statless blade in hand): floor 60's
+    boss 7/8 -> 8/8, 70 7 -> 8, 74 6 -> 7; floor 60's field boss (a golem, turning both
+    edge and point) 8/8 -> 5/8, deliberately; everything else unchanged. Kurenai first
+    resisted slash and fell to 4/8, on the check's line; she resists pierce instead
+    (plate turns a point) and is back at 6/8.
+  - Tests: the combat test's *damage types* section (multipliers, poise, the plain
+    attack following the weapon, bare hands, every sword skill typed, a skill of each
+    type, no monster resisting all three or weak to what it resists); the inventory
+    test wants every weapon, and only a weapon, typed, all three among them, and a blunt
+    one on a shelf.
+- [x] **A stagger pays the player who broke it** (2026-11-26). The next step after
+  damage types, since a weakness breaks a guard twice as fast.
+  - **The follow-up** (`CombatManager._follow_up`): the player's action staggers
+    someone, the fight goes on, and they act again at once -- "<name> presses the
+    opening!" in the log (`CombatReport.Kind.FOLLOW_UP`), "Chance!" over them on the
+    stage. Inside the same turn, so nothing ticks for it (the skill that broke the guard
+    is still cooling, post-motion and statuses don't age), and one a turn: a follow-up
+    that breaks someone else earns nothing more. A stagger by a bar breaking out of turn
+    (a parting, an opener) is the boss's and pays nobody.
+  - **The player's alone** (decided with the user). Paid to monsters too, Illfang
+    staggers a level-3 player so often they beat him 2 times in 12 instead of 11.
+    Monsters' staggers still cost the player a turn, as before.
+  - **Poise damage scaled to the player's attack** (`CombatMath.poise_scale`, the
+    attack over `POISE_ATTACK` = 40, never under 1). Measured first: with the stagger
+    flat and poise growing with level, nobody staggered anyone above floor 20, and the
+    player never broke a boss on any floor -- the follow-up would have been a floor-1-to-20
+    feature. Below attack 40 nothing changed, so the first floors break exactly as tuned.
+    40 was measured, not chosen: trash at the top breaks on about a third of the
+    player's swings, as on floor 5; at 20, a lone field boss (one bar, so never reset by
+    a phase) was broken again and again, and a player eight levels short beat floor 60's
+    4 times in 6. Bosses now break on 2-14% of swings from floor 25 up (floors 40 and 100
+    still don't, through phases and resistances); floors 10-20 see few breaks with the
+    suite's statless blade, fewer than with a real weapon's attack. **Monsters' poise
+    damage stays as written** (decided with the user): scaled too, they broke the player
+    at the top as often as Illfang does on floor 1, and floor 100 went from 5/8 to 1/8.
+  - **Balance**, against the damage-types baseline: every boss within one win (50 7->8,
+    60 8->7, 74 7->6, 90 6->5); floor 60's field boss at +4 levels 5/8 -> 7/8, and at
+    eight levels short 0/6 -> 1/6; duels unchanged.
+  - Tests: the combat test's *a stagger pays the breaker* section (follow-ups happen,
+    each straight after its actor broke a guard, the next action theirs, every stagger
+    in a turn's own action paid, never twice a turn, no cooldown ticked), and poise
+    scaling under *damage types* (four times the attack breaks four times the poise, a
+    weak arm no less than written, a monster's only what it says).
 
 ### Playtest notes (2026-11-25, second round)
 
@@ -3324,7 +3402,7 @@ what M4 actually landed; the rest are still open and cross-referenced from
 **Combat feel (highest impact)**
 - **Active turn-based, not passive.** Add timed hits — a well-timed button press on attack/defend boosts damage or reduces incoming damage (Paper Mario / Sea of Stars style). Turns players into participants, not spectators. *Still open, and still the highest-value item on this list.*
 - ✅ **Sword Skills as the hook.** Named skills with cooldowns and a **post-motion** vulnerability window are in — Vorpal Strike hits for 265% and leaves you eating 1.35× damage for two turns, which is the trade the source material is built on. *Charge-up and combo chains are still open.*
-- ◐ **Break/stagger system.** Poise bars, staggering and 1.5× damage while reeling are in. *Missing the two things that make it reward planning: a bonus turn for the breaker, and weaknesses to aim at (there are no damage types yet).*
+- ✅ **Break/stagger system.** Poise bars, staggering and 1.5× damage while reeling are in. Weaknesses to aim at are in too (slash, pierce, blunt -- 2026-11-26: a weakness takes twice the poise), and so is the breaker's follow-up (2026-11-26), with the player's poise damage scaled to their attack so bosses break all the way up.
 - **Fast, skippable combat.** Let players hold a button to speed up animations and auto-repeat the last action for trash mobs. Modern players hate slow random battles. *`CombatManager.step_delay` is the hook.*
 
 **Exploration & encounters**
@@ -3666,7 +3744,8 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    wards nested one inside the next and a postern barred from the inside -- the last of the
    authored floors. **And M7's polish (2026-11-25)**: shake beyond the fight's,
    transitions and a floor's card, and a pad -- the last open line of M7. What is left is
-   the design list: a party of two, damage types, the stagger's bonus turn, timed hits.
+   the design list: a party of two, timed hits (damage types landed 2026-11-26: slash,
+   pierce, blunt; and the stagger's follow-up the same day).
 3. **M5.6 — Col.** Decided 2026-10-04; **first slice built 2026-10-07**: Col from
    monsters, chests (the most in sealed ones), quests and selling; shops in the town,
    Ashlow and Lanternfall; fixed prices, stock unlocked by floor; your Col drops where
@@ -3699,12 +3778,13 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    reshuffles on load. M5.6 adds the purse and the dropped Col, and Death Game mode
    is built on it.
 
-**Cheapest combat-feel wins**, if the fights start to feel flat: the
-stagger *bonus turn* (poise already costs the victim a turn; granting the attacker one is
-a few lines in `CombatManager._take_turn`); the view-only ones (lunge, flash, shake)
-landed with M5.5 §5. The full list of what M4 left on the table — with why, and what
-each one would touch — is under *Deliberately deferred from M4*.
+**Cheapest combat-feel wins**, if the fights start to feel flat: speed-up / auto-repeat
+for trash (`CombatManager.step_delay` is the knob); the view-only ones (lunge, flash,
+shake) landed with M5.5 §5. The full list of what M4 left on the table — with why, and
+what each one would touch — is under *Deliberately deferred from M4*.
 
-**Phases are in** (2026-10-28, HP bars). **Damage types are not**, and the roster is
-past ten: decide them before it grows much further, since adding them later touches
-`Skill`, `EnemyType` and `CombatMath` at once.
+**Phases are in** (2026-10-28, HP bars). **So are damage types** (2026-11-26): slash,
+pierce and blunt, monsters weak to one and resisting another, a weakness breaking a
+guard twice as fast -- **and the stagger's follow-up** (2026-11-26), which pays exactly
+the planning weaknesses ask for. Next on the combat list: timed hits, sword-skill
+variety, and whatever the next playtest says about the combat UI.

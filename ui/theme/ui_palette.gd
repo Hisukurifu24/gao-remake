@@ -65,6 +65,9 @@ const DAMAGE := Color("ffe18d")
 const CRIT := Color("ff9554")
 const HEAL := Color("b9d977")
 const MISS := Color("abc2bc")
+## The word over a number that found a weakness, and over one that was resisted.
+const WEAK := Color("ff6f7d")
+const RESISTED := Color("8fa3c8")
 
 # --- the bag -----------------------------------------------------------------
 ## Where a dragged stack may land.

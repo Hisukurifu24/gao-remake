@@ -10,6 +10,7 @@ display_name = "Cinderheart Blade"
 description = "Its core still glows from the boss of the lava fields that carried it.\nIt has to be sheathed in stone."
 icon = ExtResource("icon")
 kind = 1
+damage = 1
 rarity = 2
 attack_bonus = 45
 defense_bonus = 1

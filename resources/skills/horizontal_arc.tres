@@ -12,6 +12,7 @@ display_name = "Horizontal Arc"
 description = "A two-part sweep that catches everything in front of you."
 kind = 0
 target = 1
+damage = 1
 power = 95
 accuracy = 90
 crit_chance = 5

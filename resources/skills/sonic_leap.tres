@@ -12,6 +12,7 @@ display_name = "Sonic Leap"
 description = "A closing lunge. Hits hard enough to break a guard wide open."
 kind = 0
 target = 0
+damage = 1
 power = 170
 accuracy = 90
 crit_chance = 12

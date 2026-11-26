@@ -10,6 +10,7 @@ display_name = "Tusked Cleaver"
 description = "Hacked from the tusk of a boss of the meadows.\nHeavier at the tip than a blade should be, and it bites for it."
 icon = ExtResource("icon")
 kind = 1
+damage = 1
 rarity = 2
 attack_bonus = 9
 speed_bonus = 1

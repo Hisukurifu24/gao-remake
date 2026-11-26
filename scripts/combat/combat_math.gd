@@ -23,14 +23,25 @@ const DEFENDING_TAKEN := 0.5
 const VARIANCE := 0.1
 ## Defending pays for itself in poise as well as HP.
 const DEFEND_POISE_RECOVERY := 0.25
+## A blow of what the target is weak to, or resists ([member EnemyType.weak_to]):
+## its damage, and the poise it takes. The poise is the point -- a weakness found
+## is a stagger sooner -- and a resisted blow still lands, never for nothing.
+const WEAK_TAKEN := 1.5
+const RESISTED_TAKEN := 0.6
+const WEAK_POISE := 2.0
+const RESISTED_POISE := 0.5
+## The attack a skill's [member Skill.stagger] is written for ([method poise_damage]).
+const POISE_ATTACK := 40.0
 
 
-## Resolves one hit. Returns [code]{amount, crit, missed}[/code]; [param amount]
-## is 0 on a miss.
+## Resolves one hit. Returns [code]{amount, crit, missed, affinity}[/code];
+## [param amount] is 0 on a miss, [param affinity] +1 weak, -1 resisted, 0 neither.
+## The affinity rolls nothing, so a fight with none is the fight it always was.
 static func strike(attacker: Combatant, defender: Combatant, skill: Skill,
 		rng: RandomNumberGenerator) -> Dictionary:
+	var affinity := defender.affinity_to(attacker.damage_of(skill))
 	if rng.randi_range(1, 100) > skill.accuracy:
-		return {"amount": 0, "crit": false, "missed": true}
+		return {"amount": 0, "crit": false, "missed": true, "affinity": affinity}
 
 	var offence := float(attacker.effective_attack())
 	var armour := defender.effective_defense() * DEFENSE_WEIGHT
@@ -41,9 +52,46 @@ static func strike(attacker: Combatant, defender: Combatant, skill: Skill,
 	var crit := rng.randi_range(1, 100) <= skill.crit_chance
 	if crit:
 		mitigated *= CRIT_MULTIPLIER
-	mitigated *= taken_multiplier(defender)
+	mitigated *= taken_multiplier(defender) * affinity_taken(affinity)
 
-	return {"amount": maxi(1, roundi(mitigated)), "crit": crit, "missed": false}
+	return {"amount": maxi(1, roundi(mitigated)), "crit": crit, "missed": false,
+			"affinity": affinity}
+
+
+## The damage multiplier for an affinity of +1, -1 or 0.
+static func affinity_taken(affinity: int) -> float:
+	if affinity > 0:
+		return WEAK_TAKEN
+	if affinity < 0:
+		return RESISTED_TAKEN
+	return 1.0
+
+
+## The poise [param skill] takes off a target of [param affinity], swung by
+## [param attacker]. See [method poise_scale].
+static func poise_damage(attacker: Combatant, skill: Skill, affinity: int) -> int:
+	var share := 1.0
+	if affinity > 0:
+		share = WEAK_POISE
+	elif affinity < 0:
+		share = RESISTED_POISE
+	return roundi(skill.stagger * share * poise_scale(attacker))
+
+
+## How much harder than its [member Skill.stagger] [param attacker] breaks poise.
+## The player's is their attack over [constant POISE_ATTACK], never under 1: poise
+## grows with level, and with the stagger flat every break in the game was gone
+## by floor 20 and no boss was ever broken -- while a weak arm breaking no less
+## keeps the first floors exactly as they were tuned. 40 was measured, not
+## chosen: it breaks trash at the top about as often as on floor 5 (a third of
+## the player's swings); 20 broke a lone field boss so often that a player eight
+## levels short won 4 in 6. A monster's stays as
+## written (decided 2026-11-26): scaled too, it broke the player at the top as
+## often as Illfang does on floor 1 and Hisukurifu went from 5/8 to 1/8.
+static func poise_scale(attacker: Combatant) -> float:
+	if not attacker.is_player:
+		return 1.0
+	return maxf(1.0, attacker.effective_attack() / POISE_ATTACK)
 
 
 ## How much of an incoming hit [param defender] actually eats, before armour.

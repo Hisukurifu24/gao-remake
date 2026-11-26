@@ -19,6 +19,7 @@ enum Kind {
 	YIELD,    ## A duel was decided: someone yielded -- or wouldn't.
 	PHASE,    ## A boss's HP bar broke and the next began; [member phase] is how it fights now.
 	CHANGE,   ## A held phase's new shape arriving ([member BossPhase.hold]), after its narration.
+	FOLLOW_UP, ## The actor staggered someone and acts again at once.
 }
 
 ## One number over one sprite.
@@ -29,6 +30,8 @@ class Hit extends RefCounted:
 	var crit := false
 	var missed := false
 	var staggered := false
+	## +1 it was what the target is weak to, -1 what it resists ([CombatMath]).
+	var affinity := 0
 
 	func _init(on: Combatant) -> void:
 		target = on

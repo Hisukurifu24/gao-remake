@@ -50,3 +50,5 @@ strike_fx = ExtResource("strike_fx_res")
 phases = Array[ExtResource("phase")]([SubResource("bar_2"), SubResource("last_bar")])
 loot = Array[StringName]([&"forgeeye_blade"])
 loot_chance = 1.0
+weak_to = 2
+resists = 1

@@ -10,6 +10,7 @@ display_name = "Bogfang Blade"
 description = "A fang as long as your arm, from a boss of the fens.\nIt still smells of the mire, and the mire never lets go."
 icon = ExtResource("icon")
 kind = 1
+damage = 2
 rarity = 2
 attack_bonus = 29
 defense_bonus = 1
