@@ -8,4 +8,4 @@ id = &"brackwater_chandler"
 display_name = "Brackwater Chandlery"
 keeper = "Pell"
 greeting = "Rope, wax, cures and steel. Everything the fen takes off you, at prices the fen would be ashamed of."
-wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone", &"guard_ring", &"swift_charm", &"blackwyrm_coat"])
+wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone", &"guard_ring", &"swift_charm", &"blackwyrm_coat", &"teleport_stone"])

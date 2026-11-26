@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/crumbled_aegis.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"crumbled_aegis"
+display_name = "Crumbled Aegis"
+description = "Sandstone plates off a ruined guardian, strapped on with old leather.\nIt has been broken before and held."
+icon = ExtResource("icon")
+kind = 2
+rarity = 2
+defense_bonus = 9
+max_hp_bonus = 35
+price = 6500

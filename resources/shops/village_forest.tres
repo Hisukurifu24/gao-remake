@@ -7,4 +7,4 @@ script = ExtResource("shop")
 id = &"village_forest"
 display_name = "Trapper's Lodge"
 greeting = "Wolf pelts, and the tonic the loggers drink before they go into the pines."
-wares = Array[StringName]([&"wolfskin_cloak", &"bark_tonic", &"small_potion", &"health_potion", &"antidote"])
+wares = Array[StringName]([&"wolfskin_cloak", &"bark_tonic", &"small_potion", &"health_potion", &"antidote", &"teleport_stone"])

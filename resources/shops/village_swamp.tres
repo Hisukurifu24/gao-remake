@@ -7,4 +7,4 @@ script = ExtResource("shop")
 id = &"village_swamp"
 display_name = "Stilt-Hut Trader"
 greeting = "Lizardhide and remedies. The bog takes, so we sell what it gives back."
-wares = Array[StringName]([&"lizardhide_vest", &"marsh_remedy", &"small_potion", &"health_potion", &"antidote"])
+wares = Array[StringName]([&"lizardhide_vest", &"marsh_remedy", &"small_potion", &"health_potion", &"antidote", &"teleport_stone"])

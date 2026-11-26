@@ -7,4 +7,4 @@ script = ExtResource("shop")
 id = &"village_castle"
 display_name = "Palace Quartermaster"
 greeting = "The palace guard's own kit, and the cellars' elixir. They won't be needing them."
-wares = Array[StringName]([&"palace_guard_coat", &"royal_elixir", &"small_potion", &"health_potion", &"antidote"])
+wares = Array[StringName]([&"palace_guard_coat", &"royal_elixir", &"small_potion", &"health_potion", &"antidote", &"teleport_stone"])

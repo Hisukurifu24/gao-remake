@@ -10,9 +10,11 @@ extends Interactable
 ## know where it went. The one thing it does check is whether the bag can take
 ## it: opening is irreversible, so a chest that would overflow stays shut.
 ##
-## A [member gilded] chest -- the pack's big red one -- is the richer one, and it
-## is the one that may be trapped. That is the whole tell: a gilded chest is not
-## always a trap, but a trap is always a gilded chest. The trap springs as the lid
+## A [member gilded] chest -- the pack's big red one -- is the richer one, and the
+## likelier to be trapped. Only likelier: a gilded chest is often safe, and a plain
+## one in the field is now and then trapped too (see
+## [method FloorGenerator._hide_trap]), so nothing on the lid gives a trap away.
+## The trap springs as the lid
 ## opens, after the item is in the bag -- the loot is the bait, not the price.
 ##
 ## A [member sealed] chest is the third kind: a puzzle's reward, never trapped,
@@ -38,7 +40,7 @@ static var _sealed_texture: Texture2D = null
 @export_range(1, 99) var amount := 1
 ## Must be unique per chest, e.g. &"chest_town_well".
 @export var opened_flag: StringName = &""
-## The big red chest: drawn richer, and the only kind that is ever trapped.
+## The big red chest: drawn richer, and the likelier to be trapped.
 @export var gilded := false
 @export var trap := Trap.NONE
 ## Where a TELEPORT trap puts you, map-local.

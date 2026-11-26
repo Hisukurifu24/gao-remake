@@ -54,14 +54,27 @@ func _ready() -> void:
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_STOP
 		row.add_theme_constant_override(&"separation", 8)
+		# What it is at a glance, as on the shop's shelves: its icon and its kind.
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(16, 16)
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var piece := Label.new()
 		piece.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		piece.clip_text = true
 		piece.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var kind := Label.new()
+		kind.custom_minimum_size = Vector2(76, 0)
+		kind.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		kind.add_theme_color_override(&"font_color", UiPalette.DIM)
 		var price := Label.new()
+		price.custom_minimum_size = Vector2(44, 0)
 		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(icon)
 		row.add_child(piece)
+		row.add_child(kind)
 		row.add_child(price)
 		row.mouse_entered.connect(_on_row_hovered.bind(i))
 		row.gui_input.connect(_on_row_input.bind(i))
@@ -245,17 +258,24 @@ func _paint() -> void:
 	_purse.text = "%d col" % GameState.col()
 	for i in _row_nodes.size():
 		var row := _row_nodes[i]
-		var piece := row.get_child(0) as Label
-		var price := row.get_child(1) as Label
+		var icon := row.get_child(0) as TextureRect
+		var piece := row.get_child(1) as Label
+		var kind := row.get_child(2) as Label
+		var price := row.get_child(3) as Label
 		var entry := _top + i
 		if entry >= _entries.size():
 			piece.text = "  You have no gear to work on." if entry == 0 else " "
 			piece.add_theme_color_override(&"font_color", UiPalette.LOCKED)
+			icon.texture = null
+			kind.text = ""
 			price.text = ""
 			continue
 		var stack := _entries[entry]
 		var maxed := stack.plus >= stack.item.max_plus()
 		var refused := not Smith.refusal(stack, 0).is_empty()
+		icon.texture = stack.item.icon
+		icon.modulate.a = 0.5 if refused else 1.0
+		kind.text = stack.item.kind_name()
 		var tone := UiPalette.LOCKED if refused else UiPalette.rarity_ink(stack.item.rarity)
 		piece.add_theme_color_override(&"font_color", tone)
 		price.add_theme_color_override(&"font_color", UiPalette.LOCKED if refused else UiPalette.TEXT)

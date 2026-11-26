@@ -122,6 +122,29 @@ func _test_content() -> void:
 				orphans.append("%s drops %s" % [enemy_id, loot_id])
 	_check(orphans.is_empty(), "every enemy's loot names a real item (%s)" % orphans)
 
+	# Every boss drops something: a generated one its band's trophy (found nowhere
+	# else, never sold), a milestone one its own blade, which nothing else drops.
+	var trophy_errors := PackedStringArray()
+	for floor_number in range(1, FloorTuning.TOP_FLOOR):
+		var encounter := Bestiary.boss_encounter(floor_number)
+		var trophy := encounter.trophy
+		if Bestiary.AUTHORED_BOSSES.has(floor_number):
+			var boss := encounter.enemies[0]
+			if trophy != &"" or boss.loot.is_empty() or boss.loot_chance < 1.0:
+				trophy_errors.append("floor %d's milestone boss drops nothing for sure" % floor_number)
+				continue
+			for other_id in Bestiary.ENEMIES:
+				var other := Bestiary.get_enemy(StringName(other_id))
+				if other != boss and boss.loot[0] in other.loot:
+					trophy_errors.append("%s also drops %s" % [other_id, boss.loot[0]])
+			if boss.loot[0] in FloorEvents.DUEL_WAGERS:
+				trophy_errors.append("a duellist wagers %s" % boss.loot[0])
+		elif not ItemLibrary.exists(trophy):
+			trophy_errors.append("floor %d's boss drops '%s'" % [floor_number, trophy])
+		elif ItemLibrary.get_item(trophy).shop_floor > 0:
+			trophy_errors.append("%s is sold on a shelf" % trophy)
+	_check(trophy_errors.is_empty(), "every floor's boss drops something, a milestone's its own (%s)" % trophy_errors)
+
 	var chest_orphans := PackedStringArray()
 	for id in FloorGenerator.CHEST_CONSUMABLES + FloorGenerator.CHEST_GEAR + FloorPuzzles.SEALED_LOOT:
 		if not ItemLibrary.exists(id):

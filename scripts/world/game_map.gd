@@ -18,6 +18,9 @@ const WALK_REACH := 2
 const FORMATION_SLIDE := 2
 ## How far apart the two sides stand, in cells, most wanted first.
 const FORMATION_GAPS: Array[int] = [3, 4, 2]
+## The most a fight on the map stands against you: one in front and one either
+## side of it -- a pack of monsters that caught you together ([Monster]).
+const MAX_ENEMIES := 3
 ## What a fighter standing behind a tree costs the formation: nearly a refusal,
 ## but a fight that can only be staged half-hidden is still better than none.
 const HIDDEN_COST := 20.0
@@ -367,8 +370,8 @@ func is_water(cell: Vector2i) -> bool:
 ## tiles, on floor, nobody further than [constant FORMATION_SLIDE] cells from
 ## where they were. Null if nothing fits -- the caller falls back to the screen.
 ##
-## Positions are map-local. [param enemy_count] is at most two: escorts are
-## capped at one, so a second enemy stands beside the first, across the axis.
+## Positions are map-local. [param enemy_count] is at most [constant MAX_ENEMIES]:
+## the first faces the player, the rest stand beside it across the axis.
 func stage_battle(player_at: Vector2, enemy_at: Vector2, enemy_count: int) -> BattleField:
 	_resolve_layers()
 	if _walls == null:
@@ -711,12 +714,14 @@ func _enemy_cells(from: Vector2i, axis: Vector2i, gap: int, count: int) -> Array
 	var front := from + axis * gap
 	cells.append(front)
 	if count >= 2:
+		# The rest beside the first, across the axis: one side, then the other.
 		var side := Vector2i(axis.y, axis.x)
 		for beside: Vector2i in [front + side, front - side]:
+			if cells.size() >= count:
+				break
 			if is_standable(beside):
 				cells.append(beside)
-				break
-		if cells.size() < 2:
+		if cells.size() < mini(count, MAX_ENEMIES):
 			cells.clear()
 	return cells
 

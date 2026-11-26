@@ -7,4 +7,4 @@ script = ExtResource("shop")
 id = &"village_cave"
 display_name = "Delvers' Store"
 greeting = "Picks, lamps, broth. Everything you need down here but daylight."
-wares = Array[StringName]([&"delvers_pick", &"glowcap_broth", &"small_potion", &"health_potion", &"antidote"])
+wares = Array[StringName]([&"delvers_pick", &"glowcap_broth", &"small_potion", &"health_potion", &"antidote", &"teleport_stone"])

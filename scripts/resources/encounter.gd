@@ -39,6 +39,9 @@ enum Opening {
 ## What it drops is left on the ground ([member CombatResult.dropped]) for the
 ## caller to put down, not put in the bag. A [Monster] on the map asks for it.
 @export var loot_on_ground := false
+## Dropped on a win whatever the dice say, on top of every enemy's own loot: a
+## generated floor boss's trophy ([method Bestiary.boss_trophy]). Empty for none.
+@export var trophy: StringName = &""
 
 @export_group("Presentation")
 ## Renames the first enemy. Generated bosses get their name from

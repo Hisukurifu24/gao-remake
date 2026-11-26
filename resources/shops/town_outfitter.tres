@@ -8,4 +8,4 @@ id = &"town_outfitter"
 display_name = "Outfitter's Stall"
 keeper = "Tomas"
 greeting = "Potions on the left, steel on the right. And I buy whatever you drag home."
-wares = Array[StringName]([&"small_potion", &"antidote", &"whetstone", &"health_potion", &"bronze_sword", &"leather_coat", &"guard_ring", &"kobold_blade", &"swift_charm", &"blackwyrm_coat"])
+wares = Array[StringName]([&"small_potion", &"antidote", &"whetstone", &"health_potion", &"bronze_sword", &"leather_coat", &"guard_ring", &"kobold_blade", &"swift_charm", &"blackwyrm_coat", &"teleport_stone"])

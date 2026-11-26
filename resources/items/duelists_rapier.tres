@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/duelists_rapier.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"duelists_rapier"
+display_name = "Duelist's Rapier"
+description = "A camp duellist's blade, light and quick, won off them fair and square.\nBuilt for the first clean hit, not the last."
+icon = ExtResource("icon")
+kind = 1
+rarity = 2
+attack_bonus = 11
+speed_bonus = 2
+price = 1400

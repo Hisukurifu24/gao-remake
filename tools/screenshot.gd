@@ -348,6 +348,13 @@ func _capture_inventory(main: Node) -> void:
 	await _capture("04c3_inventory_compare")
 	page.call(&"set_category", 0)
 
+	# Throwing a stack away asks first.
+	page.call(&"ask_again")
+	page.call(&"_drop")
+	await _frames(4)
+	await _capture("04c4_inventory_drop_ask")
+	page.call(&"back")
+
 	# A sword carried from the grid to the weapon slot: the whole point of the
 	# mouse path, and the state worth looking at is halfway there, with the
 	# targets it may land on lit up.
@@ -1360,6 +1367,10 @@ func _capture_shops(main: Node) -> void:
 	await _capture("04s_dropped_col")
 	await _capture_map(main, "04s_dropped_col_map")
 	GameState.recover_col()
+	# The pile back in the purse floats up over the player, with some EXP beside it.
+	GameState.grant_xp(30)
+	await _wait(0.25)
+	await _capture("04s_gains")
 	var menu := main.get_node("GameMenu")
 	menu.call(&"open", 1, true)
 	await _wait(0.2)
@@ -2286,6 +2297,19 @@ func _capture_talk(main: Node) -> void:
 	await _capture("11g_choices_ambush")
 	DialogueRunner.cancel()
 	await _frames(4)
+	# With no job between you, the sign of what they keep: Nezha's hammer, Argo's
+	# scroll, the outfitter's money bag.
+	QuestLog.turn_in(&"argo_first_errand")
+	var journal := QuestLog.to_save()
+	for quest in [&"argo_illfang", &"nezha_first_blade"]:
+		GameState.set_flag(QuestLog.flag_for(quest, "done"))
+		journal["completed"].append(String(quest))
+	QuestLog.from_save(journal)
+	EventBus.quest_log_changed.emit()
+	for at: Node2D in [nezha, argo]:
+		player.global_position = at.global_position + Vector2(-28, 22)
+		await _frames(30)
+		await _capture("11h_sign_%s" % at.name.to_lower())
 
 
 func _talk_to_menu(main: Node, npc: Node2D) -> void:

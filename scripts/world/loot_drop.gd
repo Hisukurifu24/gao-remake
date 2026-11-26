@@ -31,11 +31,6 @@ const DRIFT_PULL := 6.0
 ## Its idle bob over the ground.
 const BOB := 1.5
 const BOB_TIME := 0.6
-## How long a pick-up's name floats over you.
-const FLOAT_TIME := 0.9
-const FLOAT_RISE := 12.0
-const FLOAT_SIZE := 8
-
 ## The item it is, by id.
 var item_id: StringName = &""
 ## Where it lands (map-local). Set before it enters the tree.
@@ -147,21 +142,4 @@ func _on_inventory_changed() -> void:
 ## A line over where it was picked up, rising and fading -- on the map, so it
 ## stays put while the player walks on.
 func _float(text: String, color: Color) -> void:
-	var map := get_parent() as Node2D
-	if map == null or not is_inside_tree():
-		return
-	var label := Label.new()
-	label.text = text
-	label.theme_type_variation = &"FieldLabel"
-	label.add_theme_font_size_override(&"font_size", FLOAT_SIZE)
-	label.add_theme_color_override(&"font_color", color)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.z_index = 5
-	map.add_child(label)
-	label.size = Vector2(96, 10)
-	label.position = position + Vector2(-48, -26)
-	var tween := label.create_tween().set_parallel()
-	tween.tween_property(label, ^"position:y", label.position.y - FLOAT_RISE, FLOAT_TIME)
-	tween.tween_property(label, ^"modulate:a", 0.0, FLOAT_TIME).set_delay(FLOAT_TIME * 0.5)
-	tween.chain().tween_callback(label.queue_free)
+	FloatText.spawn(get_parent() as Node2D, position, text, color)

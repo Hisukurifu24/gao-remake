@@ -8,4 +8,4 @@ id = &"travelling_merchant"
 display_name = "Peddler's Pack"
 keeper = "The peddler"
 greeting = "Fire's free. Potions aren't -- but they're what they cost in town, and town's a long walk back."
-wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone"])
+wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone", &"teleport_stone"])

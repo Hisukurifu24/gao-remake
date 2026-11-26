@@ -221,7 +221,9 @@ func _draw_markers(walls: TileMapLayer, seen: Dictionary) -> void:
 		elif node is Npc:
 			if not (node as Npc).is_available():
 				continue
-			_mark(at, MapGlyph.Kind.PERSON, UiPalette.MAP_PERSON)
+			# Someone with a counter is folk in the traders' colour, whatever they keep.
+			_mark(at, MapGlyph.Kind.PERSON, UiPalette.MAP_TRADER
+					if QuestMark.counter(node as Npc) != QuestMark.State.NONE else UiPalette.MAP_PERSON)
 			if wanted.has(node):
 				quest_marks.append(at)
 		elif node is Interactable and ("target_floor" in node or "target_map" in node):

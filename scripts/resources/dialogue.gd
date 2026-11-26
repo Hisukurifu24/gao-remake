@@ -122,6 +122,17 @@ func mark_of(choice: DialogueChoice) -> DialogueChoice.Mark:
 ## [code]START_QUEST[/code] for the jobs it offers, [code]TURN_IN_QUEST[/code] for
 ## the ones it takes back. What [QuestMark] reads over a speaker's head.
 func quests(kind: DialogueEffect.Kind) -> Array[StringName]:
+	return _effect_ids(kind, true)
+
+
+## Whether an effect anywhere in this conversation is of [param kind] -- one that
+## opens a forge or sells maps: what [QuestMark] reads for the counter they keep.
+func has_effect(kind: DialogueEffect.Kind) -> bool:
+	return not _effect_ids(kind, false).is_empty()
+
+
+## The ids of every effect of [param kind]; [param named_only] skips those with no id.
+func _effect_ids(kind: DialogueEffect.Kind, named_only: bool) -> Array[StringName]:
 	var found: Array[StringName] = []
 	for line in lines:
 		if line == null:
@@ -131,6 +142,7 @@ func quests(kind: DialogueEffect.Kind) -> Array[StringName]:
 			if choice != null:
 				effects.append_array(choice.effects)
 		for effect in effects:
-			if effect != null and effect.kind == kind and effect.id != &"" and not found.has(effect.id):
+			if effect != null and effect.kind == kind and (effect.id != &"" or not named_only) \
+					and not found.has(effect.id):
 				found.append(effect.id)
 	return found

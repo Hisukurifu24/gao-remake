@@ -38,6 +38,16 @@ const ITEMS: PackedStringArray = [
 	"glowcap_broth", "kingdom_signet", "hourglass_sand", "lizardhide_vest", "marsh_remedy",
 	"glass_scimitar", "oasis_water", "snowfur_mantle", "smoked_char", "emberforged_blade",
 	"ember_scroll", "skyglass_pendant", "gale_scroll", "palace_guard_coat", "royal_elixir",
+	# Travel
+	"teleport_stone",
+	# A camp duellist's wager
+	"duelists_rapier",
+	# Floor bosses' trophies -- Bestiary.BOSS_TROPHIES, a pair per band, never sold
+	"tusked_cleaver", "fieldwarden_band", "thornbark_blade", "mossweave_coat",
+	"gloomsteel_edge", "echo_ring", "relic_sabre", "crumbled_aegis",
+	"bogfang_blade", "mirescale_ring", "duneglass_saber", "sunbleached_wrap",
+	"rimebite_edge", "frostlink_band", "cinderheart_blade", "obsidian_plate",
+	"zephyr_edge", "cloudsilk_cloak", "crimson_guard_blade", "royal_guards_signet",
 ]
 
 static var _cache: Dictionary[StringName, Item] = {}

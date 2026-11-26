@@ -7,4 +7,4 @@ script = ExtResource("shop")
 id = &"village_meadow"
 display_name = "Village Stall"
 greeting = "Honey from the hives behind the houses, and clover from the field. And the usual, for the road."
-wares = Array[StringName]([&"clover_charm", &"meadow_honey", &"small_potion", &"health_potion", &"antidote"])
+wares = Array[StringName]([&"clover_charm", &"meadow_honey", &"small_potion", &"health_potion", &"antidote", &"teleport_stone"])

@@ -95,6 +95,12 @@ const CHEST_GEAR_CHANCE := 0.3
 ## dead end is the price already.
 const GILDED_CHANCE := 0.35
 const GILDED_TRAP_CHANCE := 0.65
+## But the gilding is only a hint (see [method _hide_trap]): this share of the
+## traps it would hold are disarmed, leaving about four gilded chests in ten
+## trapped...
+const GILDED_SAFE_CHANCE := 0.35
+## ...and this share of plain field chests are trapped, looking like any other.
+const PLAIN_TRAP_CHANCE := 0.15
 ## How often the safe zone has a peddler by its fire, what they sell and who they
 ## might be. See [method _add_merchant].
 const MERCHANT_CHANCE := 0.4
@@ -376,7 +382,7 @@ func _build(definition: FloorDefinition, generation_seed: int) -> Node2D:
 	if landmark != null:
 		camp.landmark_line = landmark.camp_line(camp.plot)
 	camp.place(map, arena.side if arena != null else lab.side if lab.has_maze() else -1,
-			_definition.boss_name, _lost_spots(lab, free_ends))
+			_definition.boss_name, _lost_spots(lab, free_ends, map))
 
 	if lab.has_maze():
 		# Inside the labyrinth you see only what is in line of sight.
@@ -866,17 +872,33 @@ func _open_mouth(lab: Labyrinth) -> void:
 ## [code][cell, the way out][/code], in tiles, the cell against the dead end's back
 ## wall that leaves the other three of its passage joined -- and never the corner
 ## a teleport trap lands you in, which is the passage's bottom right.
-func _lost_spots(lab: Labyrinth, ends: Array[Vector2i]) -> Array:
+func _lost_spots(lab: Labyrinth, ends: Array[Vector2i], map: Node2D = null) -> Array:
 	var spots: Array = []
+	# Never under a crown: in a forest the passage's bottom row is.
+	var covered: Dictionary[Vector2i, bool] = {}
+	if map != null:
+		covered = MapDresser.covered_cells(map.get_node_or_null(^"Props") as TileMapLayer)
 	for end in ends:
 		if lab.links.get(end, []).size() != 1:
 			continue
 		var out: Vector2i = lab.links[end][0] - end
-		var at := _cell_rect(lab, end).position
+		var rect := _cell_rect(lab, end)
+		var at := rect.position
 		if out == Vector2i.LEFT:
 			at += Vector2i.RIGHT
 		elif out == Vector2i.UP:
 			at += Vector2i.DOWN
+		if covered.has(at):
+			# The far end's other cell, then the rest of the passage.
+			var side := Vector2i(absi(out.y), absi(out.x))
+			var others: Array[Vector2i] = [at + side, at - side]
+			for y in range(rect.position.y, rect.end.y):
+				for x in range(rect.position.x, rect.end.x):
+					others.append(Vector2i(x, y))
+			for cell in others:
+				if rect.has_point(cell) and not covered.has(cell):
+					at = cell
+					break
 		spots.append([at, out])
 	return spots
 
@@ -1177,7 +1199,30 @@ func _add_chest(map: Node2D, cell: Vector2i, index: int, may_gild: bool,
 		chest.set(&"item_id", CHEST_CONSUMABLES[_rng.randi() % CHEST_CONSUMABLES.size()])
 		chest.set(&"amount", _rng.randi_range(1, 3))
 	chest.set(&"opened_flag", StringName("floor_%d_chest_%d" % [_definition.floor_number, index]))
+	if may_gild:
+		_hide_trap(chest, index, deep)
 	map.add_child(chest)
+
+
+## Makes the gilding a hint rather than a promise: some gilded traps are disarmed
+## ([constant GILDED_SAFE_CHANCE]) and some plain chests are trapped
+## ([constant PLAIN_TRAP_CHANCE]) -- drawn from the chest's own stream, never the
+## floor's, so no floor moved for it.
+func _hide_trap(chest: Node, index: int, deep: Array[Vector2i]) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash("%d:trap:%d" % [_rng.seed, index])
+	var roll := dice.randf()
+	if chest.get(&"gilded"):
+		if chest.get(&"trap") != Chest.Trap.NONE and roll < GILDED_SAFE_CHANCE:
+			chest.set(&"trap", Chest.Trap.NONE)
+		return
+	if roll >= PLAIN_TRAP_CHANCE:
+		return
+	if not deep.is_empty() and dice.randf() < 0.5:
+		chest.set(&"trap", Chest.Trap.TELEPORT)
+		chest.set(&"trap_target", _world(deep[dice.randi() % deep.size()]))
+	else:
+		chest.set(&"trap", Chest.Trap.ALARM)
 
 
 ## Scatters the floor's monsters through the rooms between the entrance and the
@@ -1422,9 +1467,11 @@ func _add_merchant(map: Node2D, room: Rect2i, generation_seed: int) -> void:
 	if rng.randf() >= MERCHANT_CHANCE:
 		return
 	var spots: Array[Vector2i] = []
+	# Never under a crown, where they would be drawn behind the tree.
+	var covered := MapDresser.covered_cells(map.get_node_or_null(^"Props") as TileMapLayer)
 	for offset in MERCHANT_SPOTS:
 		var cell := room.position + offset
-		if not _open.has(cell):
+		if not _open.has(cell) or covered.has(cell):
 			continue
 		var against_rock := true
 		for step in MAZE_STEPS:

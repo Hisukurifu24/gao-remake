@@ -1575,11 +1575,33 @@ func _test_keys_in_the_bag() -> void:
 	Inventory.clear()
 	Inventory.add_id(&"small_potion", 1)
 	menu.call(&"open", 1)
-	(menu.call(&"page", 1) as Node).call(&"set_category", 0)
+	var bag := menu.call(&"page", 1) as Node
+	bag.call(&"set_category", 0)
+	bag.call(&"ask_again")
 	await _idle(2)
 	await _tap_key(KEY_X)
-	_check(Inventory.count(&"small_potion") == 0 and GameState.hp == 1,
-			"with interact on X, X in the bag drops the potion rather than drinking it")
+	_check(bag.call(&"is_asking") and Inventory.count(&"small_potion") == 1 and GameState.hp == 1,
+			"with interact on X, X in the bag asks before throwing the potion away, and drinks nothing")
+	await _tap_key(KEY_ESCAPE)
+	_check(not bag.call(&"is_asking") and menu.call(&"is_open") and Inventory.count(&"small_potion") == 1,
+			"Esc keeps it, and leaves the bag open")
+	await _tap_key(KEY_X)
+	await _tap_key(KEY_X)
+	_check(not bag.call(&"is_asking") and Inventory.count(&"small_potion") == 0 and GameState.hp == 1,
+			"and X again throws it away rather than drinking it")
+	Inventory.add_id(&"small_potion", 2)
+	Inventory.add_id(&"lizard_scale", 1)
+	await _idle(2)
+	await _tap_key(KEY_X)
+	await _tap_key(KEY_DOWN)
+	await _tap_key(KEY_ENTER)
+	_check(not bag.call(&"is_asking") and Inventory.used_slots() == 1 and bag.call(&"is_quiet"),
+			"throwing away with \"don't ask again\" asks no more")
+	await _tap_key(KEY_X)
+	_check(not bag.call(&"is_asking") and Inventory.used_slots() == 0,
+			"so the next stack goes at once")
+	bag.call(&"ask_again")
+	Inventory.clear()
 	Settings.reset()
 	Inventory.add_id(&"small_potion", 1)
 	Settings.bind(&"journal", KEY_R)

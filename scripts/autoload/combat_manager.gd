@@ -642,6 +642,9 @@ func _end(result: CombatResult) -> void:
 			result.col += enemy.col_reward
 			if not enemy.loot.is_empty() and _loot_rng.randf() < enemy.loot_chance:
 				result.loot.append(enemy.loot[_loot_rng.randi() % enemy.loot.size()])
+		# A floor boss's trophy is never left to the dice.
+		if _encounter.trophy != &"":
+			result.loot.append(_encounter.trophy)
 		if result.xp > 0:
 			GameState.grant_xp(result.xp)
 		if result.col > 0:

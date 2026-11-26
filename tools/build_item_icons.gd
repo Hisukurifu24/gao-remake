@@ -86,6 +86,30 @@ const ICONS := {
 	&"gale_scroll": "Scroll/ScrollThunder.png",
 	&"palace_guard_coat": "",
 	&"royal_elixir": "Potion/Heart.png",
+	# Travel, and the duellist's wager
+	&"teleport_stone": "",
+	&"duelists_rapier": "Weapons/Rapier/Sprite.png",
+	# Floor bosses' trophies
+	&"tusked_cleaver": "Weapons/Axe/Sprite.png",
+	&"fieldwarden_band": "",
+	&"thornbark_blade": "Weapons/Club/Sprite.png",
+	&"mossweave_coat": "",
+	&"gloomsteel_edge": "Weapons/Rapier/Sprite.png",
+	&"echo_ring": "",
+	&"relic_sabre": "Weapons/Ninjaku/Sprite.png",
+	&"crumbled_aegis": "",
+	&"bogfang_blade": "Weapons/Sai/Sprite.png",
+	&"mirescale_ring": "",
+	&"duneglass_saber": "Weapons/Katana/Sprite.png",
+	&"sunbleached_wrap": "",
+	&"rimebite_edge": "Weapons/Sword2/Sprite.png",
+	&"frostlink_band": "",
+	&"cinderheart_blade": "Weapons/BigSword/Sprite.png",
+	&"obsidian_plate": "",
+	&"zephyr_edge": "Weapons/Fork/Sprite.png",
+	&"cloudsilk_cloak": "",
+	&"crimson_guard_blade": "Weapons/Katana/Sprite.png",
+	&"royal_guards_signet": "",
 }
 
 ## Item id -> a colour the sprite's pale, unsaturated pixels -- a blade's steel --
@@ -101,6 +125,16 @@ const TINTS := {
 	&"stormcrest_blade": Color(0.72, 0.88, 1.0),
 	&"regents_second_blade": Color(1.0, 0.5, 0.48),
 	&"bridgewardens_charm": Color(0.78, 0.9, 1.0),
+	&"thornbark_blade": Color(0.7, 0.9, 0.55),
+	&"duelists_rapier": Color(0.9, 0.85, 1.0),
+	&"gloomsteel_edge": Color(0.55, 0.55, 0.7),
+	&"relic_sabre": Color(1.0, 0.85, 0.5),
+	&"bogfang_blade": Color(0.65, 0.85, 0.6),
+	&"duneglass_saber": Color(1.0, 0.9, 0.7),
+	&"rimebite_edge": Color(0.75, 0.92, 1.0),
+	&"cinderheart_blade": Color(1.0, 0.6, 0.4),
+	&"zephyr_edge": Color(0.8, 0.95, 1.0),
+	&"crimson_guard_blade": Color(1.0, 0.45, 0.45),
 }
 
 const INK := "141b1b"
@@ -142,6 +176,27 @@ const RING := [
 	"......oooo......",
 	"................",
 	"................",
+	"................",
+]
+
+## A teleport stone: a cut crystal standing on its point. o ink, c the lit facet,
+## a and b the faces, d the dark one.
+const CRYSTAL := [
+	"................",
+	".......oo.......",
+	"......ocao......",
+	".....occaao.....",
+	"....occaaabo....",
+	"...occcaaabbo...",
+	"...ocaaaabbbo...",
+	"..ocaaaaabbbdo..",
+	"..oaaaaabbbbdo..",
+	"...oaaaabbbdo...",
+	"...oaaabbbbdo...",
+	"....oaabbbdo....",
+	".....oabbdo.....",
+	"......obdo......",
+	".......oo.......",
 	"................",
 ]
 
@@ -198,6 +253,23 @@ var DRAWN := {
 	&"archivists_brooch": [RING, {"c": "ffb4b0", "a": "d0484a", "b": "7e1e26"}],
 	&"foremans_lantern": [LANTERN,
 			{"m": "c9944c", "d": "7a4f2e", "y": "ffd27a", "l": "fff4c8", "f": "f08a3c"}],
+	&"teleport_stone": [CRYSTAL,
+			{"c": "e8fbff", "a": "7fd6f0", "b": "3a8ec0", "d": "1f4e80"}],
+	&"fieldwarden_band": [RING, {"c": "e4f7c8", "a": "86c25a", "b": "467a30"}],
+	&"mossweave_coat": [_mirror(COAT_HALF),
+			{"c": "9cbf6a", "a": "6c9248", "b": "48683a", "d": "2a3e24", "e": "8a6a3e"}],
+	&"echo_ring": [RING, {"c": "e6dcf4", "a": "9a88c0", "b": "5a4a7e"}],
+	&"crumbled_aegis": [_mirror(COAT_HALF),
+			{"c": "f0d6a0", "a": "d0aa6a", "b": "9a7442", "d": "5e4426", "e": "7a5030"}],
+	&"mirescale_ring": [RING, {"c": "c8f0e0", "a": "4aa088", "b": "24604e"}],
+	&"sunbleached_wrap": [_mirror(COAT_HALF),
+			{"c": "ffffff", "a": "efe6d0", "b": "c8b890", "d": "8a7a54", "e": "d0883a"}],
+	&"frostlink_band": [RING, {"c": "ffffff", "a": "a8dcf8", "b": "5a94c8"}],
+	&"obsidian_plate": [_mirror(COAT_HALF),
+			{"c": "5a5466", "a": "36323e", "b": "221f28", "d": "121016", "e": "e0603a"}],
+	&"cloudsilk_cloak": [_mirror(COAT_HALF),
+			{"c": "ffffff", "a": "e4f0fa", "b": "b0c8e0", "d": "7090b0", "e": "f0d070"}],
+	&"royal_guards_signet": [RING, {"c": "ffe8a0", "a": "e0a040", "b": "b8303a"}],
 }
 
 

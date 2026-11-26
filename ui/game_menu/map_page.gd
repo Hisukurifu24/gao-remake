@@ -15,6 +15,7 @@ const KEYS := [
 	[MapGlyph.Kind.CAMP, "camp", UiPalette.MAP_CAMP],
 	[MapGlyph.Kind.PUZZLE, "puzzle", UiPalette.MAP_PUZZLE],
 	[MapGlyph.Kind.PERSON, "folk", UiPalette.MAP_PERSON],
+	[MapGlyph.Kind.PERSON, "trader", UiPalette.MAP_TRADER],
 	[MapGlyph.Kind.QUEST, "quest", UiPalette.MAP_QUEST],
 ]
 

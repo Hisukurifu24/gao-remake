@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/bogfang_blade.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"bogfang_blade"
+display_name = "Bogfang Blade"
+description = "A fang as long as your arm, from a boss of the fens.\nIt still smells of the mire, and the mire never lets go."
+icon = ExtResource("icon")
+kind = 1
+rarity = 2
+attack_bonus = 29
+defense_bonus = 1
+speed_bonus = 1
+price = 9500

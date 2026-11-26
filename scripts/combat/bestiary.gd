@@ -76,6 +76,23 @@ const AUTHORED_BOSSES := {
 	100: &"hisukurifu",
 }
 
+## What a generated floor's boss always drops, by band: a weapon on even floors,
+## the other piece on odd ones, so each floor's boss has its own known trophy.
+## Found only here, never on a shelf. A milestone boss drops its own blade
+## instead (its [member EnemyType.loot]), which nothing else in the castle does.
+const BOSS_TROPHIES := {
+	&"meadow": [&"tusked_cleaver", &"fieldwarden_band"],
+	&"forest": [&"thornbark_blade", &"mossweave_coat"],
+	&"cave": [&"gloomsteel_edge", &"echo_ring"],
+	&"ruins": [&"relic_sabre", &"crumbled_aegis"],
+	&"swamp": [&"bogfang_blade", &"mirescale_ring"],
+	&"desert": [&"duneglass_saber", &"sunbleached_wrap"],
+	&"ice": [&"rimebite_edge", &"frostlink_band"],
+	&"volcanic": [&"cinderheart_blade", &"obsidian_plate"],
+	&"sky": [&"zephyr_edge", &"cloudsilk_cloak"],
+	&"castle": [&"crimson_guard_blade", &"royal_guards_signet"],
+}
+
 ## What being the floor boss is worth on top of the template's own numbers.
 const BOSS_HP := 3.0
 const BOSS_ATTACK := 1.2
@@ -216,11 +233,22 @@ static func boss_encounter(floor_number: int) -> Encounter:
 	encounter.display_name = encounter.boss_name
 	encounter.enemies.append(template)
 
+	encounter.trophy = boss_trophy(floor_number)
 	var escort := _escort_for(floor_number)
 	if escort != null:
 		for i in _escort_count(floor_number):
 			encounter.enemies.append(escort)
 	return encounter
+
+
+## What [param floor_number]'s boss always drops on top of its loot: its band's
+## trophy ([constant BOSS_TROPHIES]) on a generated floor, nothing on a milestone,
+## whose boss carries its own blade.
+static func boss_trophy(floor_number: int) -> StringName:
+	if AUTHORED_BOSSES.has(floor_number):
+		return &""
+	var pair: Array = BOSS_TROPHIES.get(FloorRegistry.biome_id(floor_number), [])
+	return pair[floor_number % pair.size()] if not pair.is_empty() else &""
 
 
 ## Turns a template into the actual boss: bigger, meaner, and worth the climb.

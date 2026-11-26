@@ -7,4 +7,4 @@ script = ExtResource("shop")
 id = &"village_ice"
 display_name = "Furrier's"
 greeting = "Snowfur from the golem country, and fish off the ice. You'll want both up here."
-wares = Array[StringName]([&"snowfur_mantle", &"smoked_char", &"small_potion", &"health_potion", &"antidote"])
+wares = Array[StringName]([&"snowfur_mantle", &"smoked_char", &"small_potion", &"health_potion", &"antidote", &"teleport_stone"])

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/sunbleached_wrap.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"sunbleached_wrap"
+display_name = "Sunbleached Wrap"
+description = "Layers of linen bleached white by a sun that never sets on the dunes.\nCool in the day, warm at night, and tougher than it looks."
+icon = ExtResource("icon")
+kind = 2
+rarity = 2
+defense_bonus = 12
+speed_bonus = 1
+max_hp_bonus = 50
+price = 10500

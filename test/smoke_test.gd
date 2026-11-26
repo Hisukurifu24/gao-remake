@@ -485,6 +485,29 @@ func _test_teleport(main: Node, world_root: Node2D) -> void:
 	_check(map.map_id == &"floor_2" and GameState.current_floor == 2 and _at_spawn(map, &"gate"),
 			"and the gate takes you back up, in front of floor 2's gate")
 
+	# A teleport stone, used from the bag far from the gate: spent, and you are
+	# back in front of it -- from the game menu, which it closes.
+	for child in map.get_children():
+		if child is Monster:
+			child.queue_free()
+	var player := map.get_node("Player") as Player
+	var walls := map.get_node("Walls") as TileMapLayer
+	var lab: Rect2i = map.get_meta(&"labyrinth", Rect2i())
+	if lab.has_area():
+		player.global_position = map.to_global(walls.map_to_local((map.get_meta(&"labyrinth_mouth", Rect2i(lab.get_center(), Vector2i.ONE)) as Rect2i).position))
+	await _physics(2)
+	Inventory.add_id(&"teleport_stone", 1)
+	var game_menu := main.get_node("GameMenu")
+	game_menu.call(&"open", 1)
+	_check(GameState.is_input_locked(), "the bag is open to use the stone from")
+	_check(Inventory.use(&"teleport_stone") and not Inventory.has(&"teleport_stone"),
+			"a teleport stone is spent when used on a floor")
+	await _physics(2)
+	await _until_unlocked()
+	map = world_root.get_child(0) as GameMap
+	_check(map.map_id == &"floor_2" and _at_spawn(map, &"gate") and not game_menu.call(&"is_open"),
+			"and it takes you back to the floor's gate, the bag closed behind you")
+
 
 ## Stands the player at [param map]'s gate spawn facing the gate and presses
 ## interact, the way a player would.
@@ -1298,14 +1321,16 @@ func _test_events(world_root: Node2D) -> void:
 		EventBus.col_granted.emit(FloorEvents.stake(2))
 		GameState.set_hp(GameState.total_max_hp())
 		var xp := GameState.xp
+		var level := GameState.level
 		_betrayals = 0
 		CombatManager.action_resolved.connect(_count_betrayal)
 		duellist.interact(player)
 		await _choose(0)
 		await _auto_battle()
 		CombatManager.action_resolved.disconnect(_count_betrayal)
-		_check(_betrayals == 1 and GameState.xp > xp and GameState.has_flag(FloorEvents.flag(2, "duel"))
-				and not is_instance_valid(duellist),
+		# XP was paid: more of it, or a level gained on it.
+		_check(_betrayals == 1 and (GameState.xp > xp or GameState.level > level)
+				and GameState.has_flag(FloorEvents.flag(2, "duel")) and not is_instance_valid(duellist),
 				"a rigged duel ends in a refusal and a real fight, and the duellist is gone after")
 	map = await _event_floor(world_root, 2)
 	_check(map.get_node_or_null("Duellist") == null, "an orange duellist doesn't come back to the camp")
@@ -1566,6 +1591,56 @@ func _test_roaming(map: Node2D, player: Player) -> void:
 	_check(CombatManager.is_running() and hud.visible,
 			"a fight started during the last one's outro keeps its menu")
 	await _auto_battle()
+	await _close_dialogue()
+	await get_tree().create_timer(BattleHud.OUTRO_TIME + 0.4).timeout
+
+	# Two already running you down when a third is struck: one fight, against all
+	# three, staged with all three -- and all three gone once it is won.
+	var chasers: Array[Monster] = []
+	for offset: Vector2 in [Vector2(-24, 0), Vector2(0, 24)]:
+		var chaser := _spawn_monster(map, player.global_position + offset)
+		chasers.append(chaser)
+	var other_kind := _spawn_monster(map, player.global_position + Vector2(0, -24))
+	other_kind.level = 9
+	await _physics(2)
+	for chaser in chasers + [other_kind]:
+		chaser._set_state(Monster.State.CHASE)
+	_field = null
+	var leader := _spawn_monster(map, player.global_position + Vector2(20, 0))
+	await _physics()
+	var attack := GameState.attack
+	GameState.attack = 400
+	GameState.heal_to_full()
+	leader.interact(player)
+	var fought := CombatManager.current_encounter()
+	_check(CombatManager.is_running() and fought != null and fought.enemies.size() >= 2,
+			"monsters chasing you join the fight one of them starts (%d)" % (fought.enemies.size() if fought else 0))
+	_check(_field != null and fought != null and _field.enemy_nodes.size() == fought.enemies.size()
+			and not other_kind in _field.enemy_nodes,
+			"every one of them is staged on the map, and one at another level stays out")
+	await _auto_battle()
+	GameState.attack = attack
+	await _physics(2)
+	var gone := 0
+	for m in chasers:
+		if not is_instance_valid(m) or (m as Node).is_queued_for_deletion():
+			gone += 1
+	_check(gone == fought.enemies.size() - 1 if fought else false,
+			"and every one beaten is gone (%d)" % gone)
+	# What it paid floated up over the player, the EXP and the Col apart.
+	var floated: Array[Label] = []
+	for child in map.get_children():
+		var label := child as Label
+		if label != null and not label.is_queued_for_deletion() \
+				and (label.text.ends_with(" EXP") or label.text.ends_with(" col")):
+			floated.append(label)
+	_check(floated.size() >= 2 and floated[0].text.begins_with("+")
+			and not floated[0].position.y == floated[1].position.y,
+			"the fight's EXP and Col float up over the player, one over the other (%s)"
+			% [floated.map(func(l: Label) -> String: return l.text)])
+	for m in chasers + [other_kind]:
+		if is_instance_valid(m):
+			m.queue_free()
 
 
 ## A choice menu is as wide as its longest row wherever the cursor is: the cursor

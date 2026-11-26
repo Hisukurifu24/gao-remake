@@ -20,6 +20,8 @@ extends CanvasLayer
 ## it is *shown*, which for a quest taken mid-conversation is when the box closes
 ## -- a notice nobody could see should not be spending its own clock.
 const NOTICE_SECONDS := 4.0
+## A completed quest's notice, which lists what it paid.
+const REWARD_SECONDS := 7.0
 
 var _notice_timer: Timer
 
@@ -65,8 +67,17 @@ func _on_quest_ready(id: StringName) -> void:
 		_show_notice("%s -- report to %s" % [quest.label(), quest.giver])
 
 
+## What it paid, said with it -- XP, Col and every item by name -- and held a
+## while longer, since a turn-in's rewards land while the box is still up and
+## this is where the player finds out what they were.
 func _on_quest_completed(id: StringName) -> void:
-	_show_notice("Quest complete: %s" % _title_of(id))
+	var quest := QuestLibrary.get_quest(id)
+	var rewards := quest.reward_summary() if quest != null else ""
+	var text := "Quest complete: %s" % _title_of(id)
+	if not rewards.is_empty():
+		text += "
+Received: %s" % rewards
+	_show_notice(text, REWARD_SECONDS if not rewards.is_empty() else NOTICE_SECONDS)
 
 
 func _on_dialogue_changed(_id: StringName) -> void:
@@ -111,6 +122,7 @@ func _refresh() -> void:
 		_title.text = ""
 		_title.visible = false
 		_clear_objectives()
+		_shrink()
 		return
 
 	_panel.show()
@@ -131,6 +143,15 @@ func _refresh() -> void:
 		row.text = "%s %s" % [
 			"x" if done else "-", objective.progress_text(progress.of(objective))]
 		_objectives.add_child(row)
+	_shrink()
+
+
+## A notice of two or three lines grows the panel, which a container never gives
+## back on its own: collapsed to what it holds now, its top edge kept. Only the
+## height -- its width is fixed, and wrapped text has no width of its own to
+## grow back to.
+func _shrink() -> void:
+	_panel.offset_bottom = _panel.offset_top + 1.0
 
 
 func _clear_objectives() -> void:
@@ -141,10 +162,11 @@ func _clear_objectives() -> void:
 
 ## The timer is started by [method _refresh] rather than here, so a notice raised
 ## behind a conversation gets its four seconds once the box is out of the way.
-func _show_notice(text: String) -> void:
+func _show_notice(text: String, seconds := NOTICE_SECONDS) -> void:
 	_notice.text = text
 	_notice.show()
 	_notice_timer.stop()
+	_notice_timer.wait_time = seconds
 	_refresh()
 
 

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/teleport_stone.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"teleport_stone"
+display_name = "Teleport Stone"
+description = "A sliver of the castle's gate-stone. Crush it and the light takes\nyou back to the gate where this floor begins."
+icon = ExtResource("icon")
+kind = 0
+rarity = 1
+max_stack = 5
+returns_to_floor_start = true
+usable_in_battle = false
+usable_in_field = true
+price = 100
+shop_floor = 3

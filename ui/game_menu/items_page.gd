@@ -29,6 +29,11 @@ extends MenuPage
 ## Drag-and-drop goes through Godot's own drag system via [method
 ## Control.set_drag_forwarding], so the cells stay plain [Panel]s and every rule
 ## lives here.
+##
+## [b]Throwing a stack away asks first[/b], whichever way it was asked for -- X or
+## the bin: throw it away, throw it away and stop asking for [constant QUIET_MS], or
+## keep it. X again throws it away; Esc keeps it. Not asking is the sitting's, not
+## the save's: it lapses on its own and nothing writes it down.
 
 enum Focus { BAG, DOLL, TABS }
 
@@ -73,6 +78,18 @@ var _trash: Panel
 var _drag: Dictionary = {}
 var _was_dragging := false
 
+## How long "don't ask again" keeps quiet: five minutes.
+const QUIET_MS := 5 * 60 * 1000
+enum Ask { DROP, DROP_QUIET, KEEP }
+## Until when ([method Time.get_ticks_msec]) a stack is thrown away unasked. Static,
+## so it outlives the page being built again; never saved.
+static var _quiet_until := -1
+## The stack the question is about, or null while nothing is being asked.
+var _asking: ItemStack
+var _ask: Control
+var _ask_line: Label
+var _ask_list: MenuList
+
 var _category_name: Label
 var _count: Label
 var _stat_values: Array[Label] = []
@@ -96,6 +113,7 @@ func _init() -> void:
 	_build_doll(row)
 	_build_bag(row)
 	_build_detail(row)
+	_build_ask()
 
 
 func _ready() -> void:
@@ -109,12 +127,14 @@ func shown() -> void:
 	_bag_index = 0
 	_drag = {}
 	_was_dragging = false
+	_close_ask()
 	set_process(true)
 	_refresh()
 
 
 func hidden() -> void:
 	_drag = {}
+	_close_ask()
 	set_process(false)
 
 
@@ -135,6 +155,8 @@ func _process(_delta: float) -> void:
 ## X and R first: a player may have moved an action onto either, and in the bag they
 ## still do what the key line says.
 func handle(event: InputEvent) -> bool:
+	if _asking != null:
+		return _handle_ask(event)
 	if is_key(event, KEY_X):
 		_drop()
 	elif is_key(event, KEY_R):
@@ -155,7 +177,23 @@ func handle(event: InputEvent) -> bool:
 	return true
 
 
+## Esc keeps the stack the question is about, rather than closing the menu.
+func back() -> bool:
+	if _asking == null:
+		return false
+	_close_ask()
+	return true
+
+
+## While asking, the key line is the question's alone: Q and E would still change
+## tab (and so keep the stack), but saying so would only crowd the answer.
+func hints_only() -> bool:
+	return _asking != null
+
+
 func hints() -> Array:
+	if _asking != null:
+		return [["Space", "choose"], ["X", "throw away"], ["Esc", "keep"]]
 	var said: Array = []
 	match _focus:
 		Focus.TABS:
@@ -238,7 +276,84 @@ func _confirm() -> void:
 func _drop() -> void:
 	var stack := _selected_stack()
 	if stack != null:
-		Audio.play(&"drop" if Inventory.drop_stack(stack) else &"refuse")
+		_ask_drop(stack)
+
+
+## Throws [param stack] away -- once the player has said so, or at once while they
+## have asked not to be asked. A key item is refused before any question.
+func _ask_drop(stack: ItemStack) -> void:
+	if stack.item.kind == Item.Kind.KEY:
+		Audio.play(&"refuse")
+		return
+	if is_quiet():
+		_throw_away(stack)
+		return
+	_asking = stack
+	_ask_line.text = "Throw away %s%s?" % [stack.item.label_at(stack.plus),
+			" x%d" % stack.count if stack.count > 1 else ""]
+	_ask_list.set_rows(_ask_rows())
+	_ask.visible = true
+	Audio.play(&"open")
+	_refresh()
+
+
+func _ask_rows() -> Array[Dictionary]:
+	return [
+		{"text": "Throw it away", "danger": true},
+		{"text": "Throw it away", "sub": "and don't ask again for %d minutes" % (QUIET_MS / 60000)},
+		{"text": "Keep it"},
+	]
+
+
+func _handle_ask(event: InputEvent) -> bool:
+	if is_key(event, KEY_X):
+		_answer(Ask.DROP)
+	elif is_up(event):
+		_ask_list.move(-1)
+	elif is_down(event):
+		_ask_list.move(1)
+	elif is_confirm(event):
+		_ask_list.choose()
+	# Nothing behind the question answers while it is up: the bag's keys are
+	# swallowed rather than handed to the menu.
+	return true
+
+
+func _answer(answer: Ask) -> void:
+	var stack := _asking
+	_close_ask()
+	if stack == null or answer == Ask.KEEP:
+		return
+	if answer == Ask.DROP_QUIET:
+		_quiet_until = Time.get_ticks_msec() + QUIET_MS
+	_throw_away(stack)
+
+
+func _throw_away(stack: ItemStack) -> void:
+	Audio.play(&"drop" if Inventory.drop_stack(stack) else &"refuse")
+
+
+func _close_ask() -> void:
+	if _asking == null:
+		return
+	_asking = null
+	_ask.visible = false
+	_refresh()
+
+
+## Whether a stack is thrown away now without asking.
+static func is_quiet() -> bool:
+	return _quiet_until >= 0 and Time.get_ticks_msec() < _quiet_until
+
+
+## Asks again from the next drop on: for tests.
+static func ask_again() -> void:
+	_quiet_until = -1
+
+
+## Whether the page is asking about a stack now: for tests.
+func is_asking() -> bool:
+	return _asking != null
 
 
 ## Shows one category's stacks, or all of them. The tabs above the bag, or
@@ -402,8 +517,9 @@ func _doll_drop(_at: Vector2, data: Variant, at: int) -> void:
 func _trash_drop(_at: Vector2, data: Variant) -> void:
 	if not _accepts_trash(data):
 		return
-	Inventory.drop_stack(_stacks[(data as Dictionary)[&"index"]])
+	var stack := _stacks[(data as Dictionary)[&"index"]]
 	_end_drag()
+	_ask_drop(stack)
 
 
 func _end_drag() -> void:
@@ -578,6 +694,31 @@ func _build_detail(row: Control) -> void:
 	_detail_price = label("", &"HintLabel", column)
 	for text: Label in [_detail_name, _detail_kind, _detail_stats, _detail_text, _detail_price]:
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+## The question over the page: a wash that takes the mouse off the bag behind it,
+## and a window in the middle with the stack's name and three answers.
+func _build_ask() -> void:
+	_ask = ColorRect.new()
+	(_ask as ColorRect).color = Color(0, 0, 0, 0.25)
+	_ask.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ask.mouse_filter = Control.MOUSE_FILTER_STOP
+	_ask.visible = false
+	add_child(_ask)
+	var middle := CenterContainer.new()
+	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ask.add_child(middle)
+	var window := panel(&"PanelContainer", middle)
+	window.mouse_filter = Control.MOUSE_FILTER_STOP
+	var column := box(true, 6, window)
+	column.custom_minimum_size = Vector2(240, 0)
+	_ask_line = label("", &"HeaderLabel", column)
+	_ask_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label("Whatever is thrown away is gone for good.", &"HintLabel", column)
+	_ask_list = MenuList.new()
+	_ask_list.chosen.connect(func(at: int) -> void: _answer(at as Ask))
+	column.add_child(_ask_list)
 
 
 ## A cell: the pack's slot, an icon inset off its lip, a count in its corner, and

@@ -82,7 +82,7 @@ func _init() -> void:
 		else:
 			_xp_bar = bar
 			_xp_text = amount
-	UiPalette.paint_bar(_xp_bar, UiPalette.POISE)
+	UiPalette.paint_bar(_xp_bar, UiPalette.XP)
 
 	# The four stats, each with what the gear adds to it.
 	var stats := GridContainer.new()

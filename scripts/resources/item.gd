@@ -92,6 +92,10 @@ const PLUS_MIN_STEP := {&"attack": 1, &"defense": 1, &"max_hp": 5}
 @export var applies: StatusEffect
 ## Strips every debuff currently riding on the drinker.
 @export var cures_debuffs := false
+## Takes you back to where the floor you are on begins -- its teleport gate --
+## the way the gate itself would ([signal EventBus.floor_return_requested]). A
+## way out of a labyrinth you have had enough of, not a fight.
+@export var returns_to_floor_start := false
 @export var usable_in_battle := true
 @export var usable_in_field := true
 
@@ -174,7 +178,7 @@ func is_consumable() -> bool:
 ## nothing, applies nothing and cures nothing is content missing its numbers,
 ## not a valid item, and [Inventory] refuses to spend one.
 func has_effect() -> bool:
-	return heal_percent > 0 or applies != null or cures_debuffs
+	return heal_percent > 0 or applies != null or cures_debuffs or returns_to_floor_start
 
 
 ## Equipment never stacks: three swords are three slots, so any one of them can
@@ -240,4 +244,6 @@ func summary(plus := 0) -> String:
 			parts.append("Cures")
 		if applies != null:
 			parts.append(applies.label())
+		if returns_to_floor_start:
+			parts.append("Back to the floor's gate")
 	return "  ".join(parts)

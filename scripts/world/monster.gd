@@ -57,6 +57,9 @@ const FOOT := Vector2(0, -4)
 ## How close it must come to someone you are escorting ([Escortee]) to start the
 ## fight on them: about the reach of its [code]Contact[/code] round you.
 const ESCORT_REACH := 10.0
+## How near you another monster chasing you must be, and in sight of you, to join
+## the fight one of them starts ([method _pack]): about a screen's quarter.
+const PACK_REACH := 96.0
 const WALK_FPS := 8.0
 
 @export var enemy: EnemyType
@@ -173,21 +176,35 @@ func get_prompt() -> String:
 	return "%s %s (Lv %d)" % [verb, display_name, _level()]
 
 
-## Starts the fight and settles the monster's side of how it went.
+## Starts the fight and settles the monster's side of how it went. Every other
+## monster already running you down joins it ([method _pack]): caught by three,
+## you fight three.
 func _engage(opening: Encounter.Opening) -> void:
 	if _fighting or CombatManager.is_running():
 		return
-	_fighting = true
+	var pack := _pack()
+	# Only as many as the map has room to stand: the first always fits.
+	var field := _stage(pack)
+	if field != null:
+		pack = pack.slice(0, field.enemy_nodes.size())
+	for member in pack:
+		member._fighting = true
 	var encounter := Bestiary.single_encounter(enemy, _level(), floor_number)
+	for i in range(1, pack.size()):
+		encounter.enemies.append(pack[i].enemy)
 	encounter.opening = opening
 	encounter.is_boss = boss
 	# Its own name, which is its kind's unless it is someone -- a warden.
-	encounter.display_name = display_name
+	encounter.display_name = display_name if pack.size() == 1 \
+			else "%s's pack" % display_name
 	# What it carries spills where it falls, for you to pick up.
 	encounter.loot_on_ground = true
-	_stage(encounter)
+	if field != null:
+		EventBus.battle_staged.emit(field)
 	var result: CombatResult = await CombatManager.start(encounter)
-	_fighting = false
+	for member in pack:
+		if is_instance_valid(member):
+			member._fighting = false
 	if result == null:
 		return
 
@@ -202,29 +219,62 @@ func _engage(opening: Encounter.Opening) -> void:
 				# Nowhere to drop it (a test's bare monster): the bag, as before.
 				for item_id in result.loot:
 					EventBus.item_granted.emit(item_id, 1)
-		queue_free()
+		for member in pack:
+			if is_instance_valid(member):
+				member.queue_free()
 		return
 	if not result.fled:
 		_knock_out(result.defeated())
-	# Either way you are standing on it. Give you the room to leave.
-	_stun = GRACE_SECONDS
-	_set_state(State.STUNNED)
+	# Either way you are standing on them. Give you the room to leave.
+	for member in pack:
+		if is_instance_valid(member):
+			member._stun = GRACE_SECONDS
+			member._set_state(State.STUNNED)
 
 
-## Asks the map where the fight can stand and announces it, so the view fights
-## it where you are. Nowhere to stand leaves it unstaged -- the menu over the
-## map, the monster where it was -- which the floor test proves never happens.
-func _stage(encounter: Encounter) -> void:
+## This monster and every other one chasing you close by, nearest first, up to
+## [constant GameMap.MAX_ENEMIES]: they fight together. Only ordinary monsters
+## at its level -- a warden or a field boss is fought alone, and an
+## [Encounter] has one level for everyone in it.
+func _pack() -> Array[Monster]:
+	var pack: Array[Monster] = [self]
+	var player := _player()
+	if boss or defeat_flag != &"" or player == null or get_parent() == null:
+		return pack
+	var others: Array[Monster] = []
+	for child in get_parent().get_children():
+		var other := child as Monster
+		if other == null or other == self or other._fighting or other.boss \
+				or other.defeat_flag != &"" or other.state != State.CHASE \
+				or other.is_queued_for_deletion() or other._level() != _level():
+			continue
+		if other.global_position.distance_to(player.global_position) > PACK_REACH \
+				or not other._can_see(player):
+			continue
+		others.append(other)
+	others.sort_custom(func(a: Monster, b: Monster) -> bool:
+		return a.global_position.distance_squared_to(player.global_position) \
+				< b.global_position.distance_squared_to(player.global_position))
+	pack.append_array(others.slice(0, GameMap.MAX_ENEMIES - 1))
+	return pack
+
+
+## Asks the map where the fight can stand, with as many of [param pack] as fit --
+## all of them, else one fewer, down to this monster alone. Nowhere to stand
+## leaves it unstaged -- the menu over the map, the monster where it was -- which
+## the floor test proves never happens for one.
+func _stage(pack: Array[Monster]) -> BattleField:
 	var map := get_parent() as GameMap
 	var player := _player()
 	if map == null or player == null:
-		return
-	var field := map.stage_battle(map.to_local(player.global_position),
-			map.to_local(global_position), encounter.enemies.size())
-	if field == null:
-		return
-	field.enemy_nodes = [self]
-	EventBus.battle_staged.emit(field)
+		return null
+	for count in range(pack.size(), 0, -1):
+		var field := map.stage_battle(map.to_local(player.global_position),
+				map.to_local(global_position), count)
+		if field != null:
+			field.enemy_nodes.assign(pack.slice(0, count))
+			return field
+	return null
 
 
 ## The sprite a fight on the map lunges and flashes.

@@ -50,7 +50,7 @@ const ESCORT_GEAR: Array[StringName] = [&"guard_ring", &"swift_charm", &"leather
 const STAKE_KILLS := 6
 const TOLL_KILLS := 4
 ## The duellist's side: something off their own back.
-const DUEL_WAGERS: Array[StringName] = [&"swift_charm", &"guard_ring", &"blackwyrm_coat", &"anneal_blade"]
+const DUEL_WAGERS: Array[StringName] = [&"swift_charm", &"guard_ring", &"blackwyrm_coat", &"duelists_rapier"]
 ## The share of duels that are rigged.
 const RIGGED_CHANCE := 0.35
 
@@ -590,6 +590,8 @@ func _place_duellist(map: Node2D, plot: Rect2i) -> void:
 	if spawns != null:
 		for marker in spawns.get_children():
 			solid[Vector2i(((marker as Node2D).position / TILE).floor())] = true
+	# Never under a roof or a crown, where they would be drawn behind it.
+	var covered := MapDresser.covered_cells(map.get_node_or_null(^"Props") as TileMapLayer)
 	var spot := Vector2i(-1, -1)
 	var middle := _center(plot)
 	var best := 1 << 30
@@ -597,7 +599,7 @@ func _place_duellist(map: Node2D, plot: Rect2i) -> void:
 		for x in range(plot.position.x + 1, plot.end.x - 1):
 			var cell := Vector2i(x, y)
 			var off := (cell - middle).abs()
-			if off.x + off.y >= best:
+			if off.x + off.y >= best or covered.has(cell):
 				continue
 			var fits := true
 			for dx in [-1, 0, 1]:

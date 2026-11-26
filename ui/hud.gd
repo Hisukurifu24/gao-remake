@@ -19,6 +19,8 @@ extends CanvasLayer
 @onready var _vitals_label: Label = $Vitals/Rows/Label
 @onready var _hp_bar: ProgressBar = $Vitals/Rows/Bar/Gauges/Hp
 @onready var _poise_bar: ProgressBar = $Vitals/Rows/Bar/Gauges/Poise
+@onready var _xp_bar: ProgressBar = $Vitals/Rows/Bar/Gauges/Xp
+@onready var _xp_label: Label = $Vitals/Rows/Exp
 @onready var _statuses: Label = $Vitals/Rows/Statuses
 
 ## How long "Saved" stays up, fading for the last third.
@@ -28,6 +30,12 @@ const SAVED_TIME := 1.2
 const HEADLINE_DELAY := 0.6
 const HEADLINE_FADE := 0.5
 const HEADLINE_TIME := 2.8
+## A gain floating over the player ([method float_gain]): two inside this many
+## seconds -- a fight's EXP and its Col -- stack this far apart rather than overlap.
+const GAIN_BURST := 0.2
+const GAIN_STEP := 10.0
+## How much higher than a pick-up a gain starts: clear of the head it rises from.
+const GAIN_LIFT := 6.0
 
 var _target: Interactable = null
 ## "Saved", bottom-right, for a moment after the game is written.
@@ -45,6 +53,8 @@ var _carded_floor := 0
 var _announced := ["", ""]
 ## The player in the fight on now; null on the map.
 var _fighter: Combatant = null
+var _gain_at := -1.0
+var _gain_count := 0
 
 
 func _ready() -> void:
@@ -61,6 +71,14 @@ func _ready() -> void:
 		_refresh())
 	EventBus.hp_changed.connect(_on_hp_changed)
 	EventBus.leveled_up.connect(_on_leveled_up)
+	# Experience is on the plate too: what a fight or a quest paid shows at once,
+	# and floats up over the player with the Col, as a pick-up does.
+	EventBus.xp_gained.connect(func(amount: int) -> void:
+		_refresh_vitals()
+		float_gain("+%d EXP" % amount, UiPalette.XP))
+	EventBus.col_granted.connect(func(amount: int) -> void:
+		if amount > 0:
+			float_gain("+%d col" % amount, UiPalette.COL))
 	CombatManager.combat_began.connect(_on_combat_began)
 	CombatManager.command_requested.connect(_on_command_requested)
 	CombatManager.action_resolved.connect(_on_action_resolved)
@@ -253,6 +271,10 @@ func _refresh_vitals() -> void:
 	_vitals_label.text = "%s  Lv %d   %d/%d" % [GameState.player_name, GameState.level, hp, max_hp]
 	_hp_bar.value = ratio * 100.0
 	UiPalette.paint_bar(_hp_bar, UiPalette.hp_color(ratio))
+	var need := maxi(1, GameState.xp_to_next_level())
+	_xp_bar.value = float(GameState.xp) / float(need) * 100.0
+	UiPalette.paint_bar(_xp_bar, UiPalette.XP)
+	_xp_label.text = "EXP %d/%d" % [GameState.xp, need]
 
 	_poise_bar.visible = _fighter != null
 	var tags := PackedStringArray()
@@ -266,3 +288,17 @@ func _refresh_vitals() -> void:
 	_statuses.visible = not tags.is_empty()
 	# Anchored top-left and growing down, so the plate takes the rows it has.
 	UiLayout.shrink_wrap(_vitals)
+
+
+## Floats [param text] up from over the player, on the map they stand on (a
+## [FloatText]), stacked over any other gain of the same moment.
+func float_gain(text: String, color: Color) -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Node2D
+	var map := player.get_parent() as Node2D if player != null else null
+	if map == null or not player.is_inside_tree():
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	_gain_count = _gain_count + 1 if now - _gain_at < GAIN_BURST else 0
+	_gain_at = now
+	FloatText.spawn(map, map.to_local(player.global_position), text, color,
+			GAIN_LIFT + GAIN_STEP * _gain_count)

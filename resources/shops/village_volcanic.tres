@@ -7,4 +7,4 @@ script = ExtResource("shop")
 id = &"village_volcanic"
 display_name = "Emberforge"
 greeting = "Blades from the drakes' fire, and scrolls that carry a little of it."
-wares = Array[StringName]([&"emberforged_blade", &"ember_scroll", &"small_potion", &"health_potion", &"antidote"])
+wares = Array[StringName]([&"emberforged_blade", &"ember_scroll", &"small_potion", &"health_potion", &"antidote", &"teleport_stone"])

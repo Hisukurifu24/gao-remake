@@ -475,9 +475,22 @@ func _person_spot(near: Vector2, reach: float, taken: Dictionary[Vector2i, bool]
 	for spot in _ranked(Vector2i.ONE, near, Vector2.ZERO, taken):
 		if _middle(spot).distance_to(near) > reach:
 			break
-		if not roofs.has(spot.position) and _fits(spot, taken):
+		if not roofs.has(spot.position) and not _under_canopy(spot.position) \
+				and _fits(spot, taken):
 			return spot.position
 	return Vector2i(-1, -1)
+
+
+## Whether a forest's crowns will hang over [param cell]: a tree stands on the
+## wall mass and its crown covers the row above it ([method MapDresser.plant_trees]),
+## so a cell with the plain mass south of it is under the canopy -- walked behind,
+## and no place for someone to stand and be talked to.
+func _under_canopy(cell: Vector2i) -> bool:
+	if _biome.wall_style != BiomeKit.WallStyle.TREES:
+		return false
+	var below := cell + Vector2i.DOWN
+	return _walls.get_cell_source_id(below) == SOURCE_ID \
+			and _walls.get_cell_atlas_coords(below) == Vector2i(_biome.wall_tile, 0)
 
 
 ## Where a [param size] house goes, nearest [constant HOUSE_RING] from
@@ -536,7 +549,7 @@ func _around(hearth_rect: Rect2i, wanted: int) -> Array:
 		for spot in _ranked(Vector2i.ONE, hearth, Vector2.ZERO, taken):
 			if _middle(spot).distance_to(hearth) > GATHER:
 				break
-			if _fits(spot, taken):
+			if not _under_canopy(spot.position) and _fits(spot, taken):
 				placed_people.append(spot)
 				break
 	return [hearth_rect, placed_tents, placed_people]

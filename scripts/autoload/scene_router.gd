@@ -49,6 +49,7 @@ func _ready() -> void:
 	# move on drawn frames, and an interpolated Camera2D is forced onto ticks. Here,
 	# because the first camera (the title's backdrop) is up before the main scene is.
 	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	EventBus.floor_return_requested.connect(_on_floor_return_requested)
 	var layer := CanvasLayer.new()
 	layer.name = "TransitionLayer"
 	layer.layer = 128
@@ -137,6 +138,18 @@ func resume(map_path: String, position: Vector2, facing: Vector2, fade_time := F
 	# Taken by the map, normally. Cleared anyway, so a resume refused mid-transition
 	# never leaks into the next map change.
 	_pending_place = {}
+
+
+## A teleport stone: every screen shut -- the bag it was used from -- and off to
+## the gate where [param floor_number] begins, in the castle's light as a gate
+## sends you. Waits a frame for the menu to let go of its lock.
+func _on_floor_return_requested(floor_number: int) -> void:
+	EventBus.screens_close_requested.emit()
+	await get_tree().process_frame
+	if _busy:
+		return
+	Audio.play(&"warp")
+	enter_floor(floor_number, &"gate", LIGHT_TIME, 1, Style.LIGHT)
 
 
 ## Fades out, runs [param action], fades back in -- a move within a map that

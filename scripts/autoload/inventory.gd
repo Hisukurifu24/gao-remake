@@ -220,6 +220,8 @@ func use(id: StringName) -> bool:
 	var item := ItemLibrary.get_item(id)
 	if item == null or not item.is_consumable() or not item.usable_in_field:
 		return false
+	if item.returns_to_floor_start:
+		return _return_to_floor_start(id)
 	if not has(id) or item.heal_amount(GameState.total_max_hp()) <= 0:
 		return false
 	if GameState.hp >= GameState.total_max_hp():
@@ -227,6 +229,20 @@ func use(id: StringName) -> bool:
 
 	GameState.set_hp(GameState.hp + item.heal_amount(GameState.total_max_hp()))
 	return consume(id)
+
+
+## A teleport stone: spent, and the request to be at the gate of the floor you are
+## on made -- from a map, never in a fight, a fade or a floor-less title. The bag
+## only asks; [SceneRouter] does the moving.
+func _return_to_floor_start(id: StringName) -> bool:
+	if not has(id) or CombatManager.is_running() or SceneRouter.is_busy() \
+			or SceneRouter.current_map() == null or GameState.current_floor < 1:
+		return false
+	var floor_number := GameState.current_floor
+	if not consume(id):
+		return false
+	EventBus.floor_return_requested.emit(floor_number)
+	return true
 
 
 ## Spends one [param id] without deciding what it did. [CombatManager] uses this:

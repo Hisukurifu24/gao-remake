@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/crimson_guard_blade.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"crimson_guard_blade"
+display_name = "Crimson Guard Blade"
+description = "The blade of a captain of the palace guard, red to the hilt.\nIt was drawn for the castle's master, and is yours now."
+icon = ExtResource("icon")
+kind = 1
+rarity = 3
+attack_bonus = 55
+defense_bonus = 2
+speed_bonus = 2
+price = 21000

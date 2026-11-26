@@ -7,4 +7,4 @@ script = ExtResource("shop")
 id = &"village_ruins"
 display_name = "Relic Table"
 greeting = "Things we dig out of the ruins. I don't ask what they were for, and neither should you."
-wares = Array[StringName]([&"kingdom_signet", &"hourglass_sand", &"small_potion", &"health_potion", &"antidote"])
+wares = Array[StringName]([&"kingdom_signet", &"hourglass_sand", &"small_potion", &"health_potion", &"antidote", &"teleport_stone"])

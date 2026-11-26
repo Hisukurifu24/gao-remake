@@ -106,6 +106,24 @@ static func footprint(anchor: Vector2i, size: Vector2i) -> Rect2i:
 	return Rect2i(anchor.x - (size.x - 1) / 2, anchor.y - (size.y - 1), size.x, size.y)
 
 
+## Every cell a standing tile on [param props] is drawn over -- a roof, a crown --
+## so whoever stands there is sorted behind it. What [method GameMap.is_covered]
+## reads, for a map still being built.
+static func covered_cells(props: TileMapLayer) -> Dictionary[Vector2i, bool]:
+	var covered: Dictionary[Vector2i, bool] = {}
+	if props == null or props.tile_set == null:
+		return covered
+	for anchor in props.get_used_cells():
+		var source := props.tile_set.get_source(props.get_cell_source_id(anchor)) as TileSetAtlasSource
+		if source == null:
+			continue
+		var rect := footprint(anchor, source.get_tile_size_in_atlas(props.get_cell_atlas_coords(anchor)))
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				covered[Vector2i(x, y)] = true
+	return covered
+
+
 ## Where to place a standing tile so it covers exactly [param rect].
 static func anchor_for(rect: Rect2i) -> Vector2i:
 	return Vector2i(rect.position.x + (rect.size.x - 1) / 2, rect.end.y - 1)

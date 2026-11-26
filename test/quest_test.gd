@@ -1486,6 +1486,22 @@ func _test_gate_marks() -> void:
 	_check(QuestMark.floor_state(1) == QuestMark.State.READY, "and a job to hand in once one is ready")
 	_check(QuestMark.texture_for(QuestMark.State.READY) != null, "drawn as the bubble over a head")
 	_check(QuestMark.texture_for(QuestMark.State.NONE) == null, "and nothing for nothing")
+	var keeper := Npc.new()
+	_check(QuestMark.counter(keeper) == QuestMark.State.NONE, "an extra keeps no counter")
+	keeper.shop = ShopLibrary.get_shop(&"town_outfitter")
+	_check(QuestMark.counter(keeper) == QuestMark.State.SHOP, "a shopkeeper keeps a shop")
+	keeper.shop = null
+	keeper.smith = ShopLibrary.get_smith(&"town_forge")
+	_check(QuestMark.counter(keeper) == QuestMark.State.FORGE, "a smith a forge")
+	keeper.smith = null
+	keeper.dialogue = load("res://resources/dialogue/nezha.tres")
+	_check(QuestMark.counter(keeper) == QuestMark.State.FORGE, "and so does one whose talk opens the forge")
+	keeper.dialogue = load("res://resources/dialogue/argo.tres")
+	_check(QuestMark.counter(keeper) == QuestMark.State.MAPS, "and Argo sells maps")
+	for sign in [QuestMark.State.SHOP, QuestMark.State.FORGE, QuestMark.State.MAPS]:
+		_check(QuestMark.texture_for(sign) != null,
+				"%s has a sign over the head" % QuestMark.State.keys()[sign])
+	keeper.free()
 
 	# A settled floor's village offers its jobs.
 	_reset()

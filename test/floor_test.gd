@@ -38,6 +38,8 @@ var _merchants := 0
 var _lab_walks: Array[int] = []
 ## Gilded chests across every generated floor, by [enum Chest.Trap].
 var _gilded: Dictionary[int, int] = {}
+## Plain-looking field chests that are trapped all the same.
+var _plain_traps := 0
 ## Gathered by [method _audit_formations] across every map with monsters on it.
 var _formations := 0
 var _hidden_formations := 0
@@ -442,6 +444,10 @@ func _run() -> void:
 	_check(plain > 0 and alarms > 0 and teleports > 0,
 			"gilded chests are sometimes safe, sometimes alarms, sometimes teleports (%d / %d / %d)" % [
 				plain, alarms, teleports])
+	# And the gilding is a hint, not a promise: a trap is less obvious when a plain
+	# chest can hold one too, and more gilded chests are safe than not.
+	_check(_plain_traps > 0 and plain * 2 >= alarms + teleports,
+			"some plain chests are trapped (%d), and gilded ones are often safe" % _plain_traps)
 	# Puzzles: solvable wherever they are (in the audit above), and on nearly every
 	# floor -- a puzzle that only turns up on a third of them is a rumour.
 	# Not on a dungeon, whose puzzles are its seals (above).
@@ -1354,10 +1360,10 @@ func _audit_chests(map: Node2D, walls: TileMapLayer, reachable: Dictionary, labe
 			continue
 		if not reachable.has(walls.local_to_map(chest.position)):
 			return "%s has an unreachable chest" % label
-		if chest.trap != Chest.Trap.NONE and not chest.gilded:
-			return "%s's %s is trapped and looks like any other chest" % [label, chest.name]
 		if chest.gilded and tally:
 			_gilded[chest.trap] = _gilded.get(chest.trap, 0) + 1
+		elif tally and chest.trap != Chest.Trap.NONE:
+			_plain_traps += 1
 		if chest.trap == Chest.Trap.TELEPORT:
 			# Somewhere you can stand, in the labyrinth, and walk out of.
 			var lands := walls.local_to_map(chest.trap_target)
@@ -2369,6 +2375,11 @@ func _audit_camp(map: GameMap, walls: TileMapLayer, start: Vector2i, floor_numbe
 		return "%s's camp runs into the outer wall" % label
 	if map.landmarks.get("Village" if map.has_meta(&"village") else "Camp", Rect2i()) != plot:
 		return "%s's camp is not named on the map" % label
+	# Nobody on the floor -- camper, settler, trader, duellist, peddler, lost
+	# player -- stands under a roof or a forest's crowns, drawn behind it.
+	for child in map.get_children():
+		if child is Npc and map.is_covered(walls.local_to_map((child as Node2D).position)):
+			return "%s's %s stands under a roof or a crown" % [label, child.name]
 
 	var fire := map.get_node_or_null("Cookfire") as Campfire
 	var campers: Array[Npc] = []

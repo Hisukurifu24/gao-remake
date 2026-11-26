@@ -3188,6 +3188,44 @@ the first slice is **the save/load core and its tests** -- no menus yet.
   once), skill trees / weapon styles, charge-ups and combo chains, statuses with
   more shapes than damage-over-time. Saved for later, after this round.
 
+### Playtest notes (2026-11-25, second round)
+
+- [x] **Two or more chasing you is a fight against all of them.** `Monster._pack()`:
+  the monster that starts a fight pulls in every other ordinary monster already in
+  CHASE, within `PACK_REACH` (96) of you and in sight of you, at its level, nearest
+  first, up to `GameMap.MAX_ENEMIES` (3) -- one in front, one either side
+  (`_enemy_cells`). The formation is asked for all of them, then one fewer, down to
+  the leader alone, so the floor test's one-enemy sweep still covers every cell.
+  Wardens and field bosses fight alone. Win and every one of them is gone; flee or
+  fall and they are all stunned. Named "<leader>'s pack".
+- [x] **More items, and every boss drops something.** A generated floor's boss always
+  drops its band's trophy (`Bestiary.BOSS_TROPHIES`, `Encounter.trophy`, added to the
+  loot in `CombatManager._end`): a weapon on even floors, the other piece on odd --
+  twenty pieces, found nowhere else. A milestone boss drops its own blade, as it did;
+  the Anneal Blade was also a duellist's wager, which is now the Duelist's Rapier, so
+  every milestone blade is unique. The inventory test holds every boss to it.
+- [x] **Trap chests are less obvious.** The gilding is a hint, not a promise
+  (`FloorGenerator._hide_trap`, on each chest's own stream, so no floor moved): a third
+  of the gilded traps are disarmed (about four gilded chests in ten trapped) and 15% of
+  plain field chests are trapped and look like any other.
+- [x] **NPCs stood inside trees on settled floors** (37 of them, measured: settlers,
+  traders, campers, a duellist). A forest's crowns hang over the row above the mass;
+  `FloorCamp._under_canopy()` keeps people off it, and the duellist, the peddler and the
+  lost player keep off every covered cell (`MapDresser.covered_cells()`). The floor
+  test refuses any `Npc` on a covered cell.
+- [x] **A teleport stone** (`teleport_stone`, `Item.returns_to_floor_start`): 100 col
+  on every shelf from floor 3, the peddler's too. Used from the bag on a floor, it
+  closes the menu and sends you to that floor's gate in the castle's light
+  (`EventBus.floor_return_requested`, answered by `SceneRouter`).
+- [x] **What a quest paid** is said with its completion: the tracker's notice lists
+  the XP, Col and items, held for 7 s.
+- [x] **The shop shows what each thing is**: its icon and its kind beside the name.
+- [x] **The HUD shows experience**: a gold bar under the HP bar and "EXP n/m".
+- [x] **The forge shows what each piece is** too: its icon and its kind, as the shop does.
+- [x] **EXP and Col float up over the player** as a pick-up's name does (`Hud.float_gain`,
+  on `xp_gained` and `col_granted`, drawn by `FloatText`, which `LootDrop` shares): a
+  fight's two stacked one over the other, gold and pale blue.
+
 
 ---
 

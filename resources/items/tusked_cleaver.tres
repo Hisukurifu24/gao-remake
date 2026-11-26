@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/tusked_cleaver.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"tusked_cleaver"
+display_name = "Tusked Cleaver"
+description = "Hacked from the tusk of a boss of the meadows.\nHeavier at the tip than a blade should be, and it bites for it."
+icon = ExtResource("icon")
+kind = 1
+rarity = 2
+attack_bonus = 9
+speed_bonus = 1
+price = 1000

@@ -53,6 +53,11 @@ const HP_HEALTHY := Color("74a334")
 const HP_HURT := Color("f1a83a")
 const HP_CRITICAL := Color("e0394c")
 const POISE := Color("79b8ce")
+## Experience: gold, apart from every health and poise colour.
+const XP := Color("e8c35a")
+## Col floating up over the player as it is paid: the system's pale blue, so it
+## never reads as the EXP beside it.
+const COL := Color("9fe3ef")
 const BAR_TROUGH := Color("151b24")
 
 # --- numbers that pop --------------------------------------------------------
@@ -100,6 +105,8 @@ const MAP_CHEST := Color("ffcb4d")
 ## A gilded chest, red as it is drawn on the floor -- a shade off the door.
 const MAP_GILDED := Color("d25a3c")
 const MAP_PERSON := Color("f2f6fa")
+## Folk with a counter -- a shop, a smith, Argo's maps -- in one colour.
+const MAP_TRADER := Color("f5c542")
 const MAP_QUEST := Color("ffcb4d")
 const MAP_CAMP := Color("f08a3c")
 ## Something to work out -- a wisp waiting, unlit braziers, a dark altar, a sealed

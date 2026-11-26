@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/echo_ring.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"echo_ring"
+display_name = "Echo Ring"
+description = "It hums back every sound in a cavern a heartbeat late --\nenough warning to step aside."
+icon = ExtResource("icon")
+kind = 3
+rarity = 2
+attack_bonus = 2
+defense_bonus = 2
+speed_bonus = 1
+max_hp_bonus = 30
+price = 4500

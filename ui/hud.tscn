@@ -47,12 +47,22 @@ layout_mode = 2
 value = 100.0
 show_percentage = false
 
+[node name="Xp" type="ProgressBar" parent="Vitals/Rows/Bar/Gauges"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+show_percentage = false
+
 [node name="Poise" type="ProgressBar" parent="Vitals/Rows/Bar/Gauges"]
 visible = false
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 value = 100.0
 show_percentage = false
+
+[node name="Exp" type="Label" parent="Vitals/Rows"]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "EXP 0/100"
 
 [node name="Statuses" type="Label" parent="Vitals/Rows"]
 visible = false
