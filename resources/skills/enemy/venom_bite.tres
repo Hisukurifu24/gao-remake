@@ -21,3 +21,5 @@ ai_weight = 1.0
 announce = "%s sinks its fangs in!"
 applies = ExtResource("status")
 fx = ExtResource("fx_res")
+cue_lead = 0.7
+cue_rhythm = 3

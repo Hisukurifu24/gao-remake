@@ -18,3 +18,5 @@ cooldown = 2
 ai_weight = 1.0
 announce = "%s lowers its head and charges!"
 fx = ExtResource("fx_res")
+cue_lead = 0.85
+cue_rhythm = 1

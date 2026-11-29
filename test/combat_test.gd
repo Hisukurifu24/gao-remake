@@ -27,6 +27,13 @@ var _items: Array[StringName] = []
 ## What the auto-player does when asked for a command.
 var _policy := &"attack"
 var _policy_skill: Skill = null
+## What the auto-player does with a [TimingWindow]: &"none" leaves it unclaimed (as
+## every fight before timed hits), &"timed" presses on the mark, &"early" mashes,
+## &"idle" claims it and never presses.
+var _timing := &"none"
+var _windows: Array[TimingWindow] = []
+## The fake clock the auto-player winds a window's press on.
+var _now := 0.0
 
 
 func _ready() -> void:
@@ -47,6 +54,7 @@ func _run() -> void:
 	# Connected for the whole run: every fight below needs somebody to answer
 	# the player's turn, or the loop parks forever and the suite hangs.
 	CombatManager.command_requested.connect(_on_command_requested)
+	CombatManager.timing_requested.connect(_on_timing_requested)
 	_test_content()
 	_test_scaling()
 	_test_math()
@@ -57,6 +65,7 @@ func _run() -> void:
 	await _test_rules()
 	await _test_opening()
 	await _test_follow_up()
+	await _test_timing()
 	await _test_duels()
 	await _test_phases()
 	await _test_determinism()
@@ -610,6 +619,262 @@ func _test_follow_up() -> void:
 	_log.clear()
 
 
+## Timed hits ([TimingWindow]): the grade, what a timed blow is worth, and the
+## runner asking for exactly the presses it should and nothing else.
+func _test_timing() -> void:
+	print("\n-- timed hits --")
+	# The grade is the window's, against its own clock.
+	var probe := _window_at(TimingWindow.LEAD)
+	_check(probe.grade == TimingWindow.Grade.TIMED and probe.answered,
+			"a press as the ring closes is timed")
+	_check(_window_at(TimingWindow.LEAD - TimingWindow.REACH * 0.5).is_timed()
+			and _window_at(TimingWindow.LEAD + TimingWindow.REACH * 0.5).is_timed(),
+			"a little either side of it still counts")
+	_check(_window_at(TimingWindow.LEAD - TimingWindow.REACH * 1.5).grade == TimingWindow.Grade.EARLY,
+			"too soon is early, and earns nothing")
+	_check(_window_at(TimingWindow.LEAD + TimingWindow.REACH * 1.5).grade == TimingWindow.Grade.NONE,
+			"too late is no press at all")
+	var unclaimed := TimingWindow.new(_dummy("P", 0, 10, 5), SkillLibrary.basic_attack(), [] as Array[Combatant])
+	unclaimed.press()
+	_check(not unclaimed.answered, "a press before the ring is up answers nothing")
+	probe.close()
+	_now = TimingWindow.LEAD * 3.0
+	probe.press()
+	_check(probe.is_timed(), "once answered, nothing changes the grade")
+
+	# What it is worth: the same dice either way, so the ratio is the timing's.
+	var sure := Skill.new()
+	sure.id = &"sure"
+	sure.kind = Skill.Kind.STRIKE
+	sure.power = 100
+	sure.accuracy = 100
+	sure.stagger = 20
+	var hero := _dummy("Hero", 10, 100, 5, 30)
+	hero.is_player = true
+	var brute := _dummy("Brute", 10, 100, 5, 30)
+	var dealt := {}
+	for pair: Array in [["hit", hero, brute, false], ["timed hit", hero, brute, true],
+			["blow", brute, hero, false], ["blocked", brute, hero, true]]:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 31
+		var total := 0
+		for i in 300:
+			total += CombatMath.strike(pair[1], pair[2], sure, rng, pair[3])["amount"]
+		dealt[pair[0]] = total
+	_check(absf(dealt["timed hit"] / float(dealt["hit"]) - CombatMath.TIMED_TAKEN) < 0.02,
+			"a timed hit lands %.2fx (%d vs %d)" % [CombatMath.TIMED_TAKEN, dealt["timed hit"], dealt["hit"]])
+	_check(absf(dealt["blocked"] / float(dealt["blow"]) - CombatMath.BLOCKED_TAKEN) < 0.02,
+			"a block takes %.2fx (%d vs %d)" % [CombatMath.BLOCKED_TAKEN, dealt["blocked"], dealt["blow"]])
+	var wild := sure.duplicate() as Skill
+	wild.accuracy = 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	_check(CombatMath.strike(hero, brute, wild, rng)["missed"]
+			and not CombatMath.strike(hero, brute, wild, rng, true)["missed"],
+			"a timed swing always lands")
+	_check(CombatMath.strike(brute, hero, wild, rng, true)["missed"],
+			"and a block never makes a monster's miss a hit")
+	_check(CombatMath.poise_damage(hero, sure, 0, true) == sure.stagger
+			and CombatMath.poise_damage(brute, sure, 0, true) == roundi(sure.stagger * CombatMath.BLOCKED_POISE)
+			and CombatMath.poise_damage(hero, sure, 0) == sure.stagger,
+			"a block saves the player's guard, and a timed hit breaks no more than the skill says")
+
+	# The runner. A window answered "no press" during the signal is the fight nobody
+	# pressed in -- which is every fight before timed hits, roll for roll.
+	_timing = &"none"
+	var unasked := await _transcript(4321)
+	_timing = &"late"
+	_windows.clear()
+	var unpressed := await _transcript(4321)
+	_check(unasked == unpressed, "a fight nobody times is the fight it always was, roll for roll")
+	var strikes := 0
+	var asked_right := true
+	var untimed: Array[CombatReport] = await _reports_of(4321)
+	for report in untimed:
+		if report.kind == CombatReport.Kind.SKILL and report.skill.kind == Skill.Kind.STRIKE:
+			strikes += 1
+	for window in _windows:
+		asked_right = asked_right and window.skill.kind == Skill.Kind.STRIKE \
+				and (window.attacking or window.targets.any(func(t: Combatant) -> bool: return t.is_player))
+	_check(_windows.size() == strikes and strikes > 0,
+			"one press is asked of every strike, and only of strikes (%d for %d)" % [_windows.size(), strikes])
+	_check(asked_right and _windows.any(func(w: TimingWindow) -> bool: return w.attacking)
+			and _windows.any(func(w: TimingWindow) -> bool: return not w.attacking),
+			"the player's swings and the blows at them, both")
+
+	_timing = &"timed"
+	_spy(true)
+	_set_player(20)
+	_policy = &"attack"
+	CombatManager.set_seed(4321)
+	await CombatManager.start(Bestiary.single_encounter(Bestiary.get_enemy(&"lizardman_soldier"), 18))
+	var timed_reports := _reports.filter(func(r: CombatReport) -> bool:
+		return r.kind == CombatReport.Kind.SKILL and r.skill.kind == Skill.Kind.STRIKE)
+	_check(not timed_reports.is_empty() and timed_reports.all(func(r: CombatReport) -> bool: return r.timed),
+			"a press on the mark is said on the blow it timed")
+	_spy(false)
+
+	_timing = &"early"
+	_spy(true)
+	_set_player(20)
+	CombatManager.set_seed(4321)
+	await CombatManager.start(Bestiary.single_encounter(Bestiary.get_enemy(&"lizardman_soldier"), 18))
+	_check(_reports.all(func(r: CombatReport) -> bool: return not r.timed),
+			"mashing times nothing")
+	_spy(false)
+
+	# A window claimed and never pressed closes on the runner's clock, not the
+	# view's: a stage gone mid-press can't park the fight.
+	_timing = &"idle"
+	_windows.clear()
+	_set_player(60)
+	var started := Time.get_ticks_msec()
+	var result: CombatResult = await CombatManager.start(
+			Bestiary.single_encounter(Bestiary.get_enemy(&"little_nepent"), 1))
+	_check(result != null and result.victory and Time.get_ticks_msec() - started
+			>= (_windows[0].lead + TimingWindow.REACH) * 1000.0 * 0.9,
+			"a ring nobody presses closes itself")
+	_timing = &"none"
+	_test_cues()
+
+
+## Every blow its own press ([member Skill.cue_lead], [member Skill.cue_rhythm]):
+## so the player reads each swing rather than learning one beat.
+func _test_cues() -> void:
+	# Every strike in the game names its own -- the player's, every monster's, and
+	# every monster's plain attack (a form's too, where it has one).
+	var rampage: Skill = load(Bestiary.BOSS_SKILL)
+	var hand: Array[Skill] = [SkillLibrary.basic_attack()]
+	for skill in SkillLibrary.all():
+		if skill.kind == Skill.Kind.STRIKE:
+			hand.append(skill)
+	var strikes: Array[Skill] = hand.duplicate()
+	strikes.append(rampage)
+	var kits := {&"player": hand.map(func(s: Skill) -> Array: return [s.cue_lead, s.cue_rhythm])}
+	var bare: Array[String] = []
+	for id in Bestiary.ENEMIES:
+		var type := Bestiary.get_enemy(id)
+		var forms: Array[EnemyType] = [type]
+		for phase in type.phases:
+			if phase.form != null:
+				forms.append(phase.form)
+		var kit: Array = [[rampage.cue_lead, rampage.cue_rhythm]]
+		for form in forms:
+			if form.strike_lead <= 0.0:
+				bare.append(String(form.id))
+			kit.append([form.strike_lead, form.strike_rhythm])
+		var owned: Array[Skill] = []
+		var all_skills: Array[Skill] = type.skills.duplicate()
+		for phase in type.phases:
+			all_skills.append_array(phase.skills)
+		for skill in all_skills:
+			if skill.kind == Skill.Kind.STRIKE and skill != rampage and skill not in owned:
+				owned.append(skill)
+				strikes.append(skill)
+				kit.append([skill.cue_lead, skill.cue_rhythm])
+		kits[id] = kit
+	var unnamed := strikes.filter(func(s: Skill) -> bool: return s.cue_lead <= 0.0) \
+			.map(func(s: Skill) -> String: return String(s.id))
+	_check(unnamed.is_empty() and bare.is_empty(),
+			"every strike and every plain attack has its own timing (unnamed: %s)" % str(unnamed + bare))
+	var quick := strikes.filter(func(s: Skill) -> bool: return s.cue_lead > 0.0 and s.cue_lead < TimingWindow.REACH * 3.0)
+	_check(quick.is_empty(), "and none comes too fast to see coming")
+	# No two blows in one fight are pressed alike: the player's own, and each
+	# monster's (a boss's rampage and every shape it takes among them).
+	var twins: Array[String] = []
+	for id in kits:
+		var seen := {}
+		for cue: Array in kits[id]:
+			var key := "%.2f/%d" % [cue[0], cue[1]]
+			if seen.has(key):
+				twins.append("%s %s" % [id, key])
+			seen[key] = true
+	_check(twins.is_empty(), "no two blows in one hand are timed alike (%s)" % ", ".join(twins))
+
+	# The window takes it: the skill's, a monster's plain attack its type's.
+	var hero := _dummy("Hero", 10, 100, 5)
+	hero.is_player = true
+	var vorpal := SkillLibrary.get_skill(&"vorpal_strike")
+	var swung := TimingWindow.new(hero, vorpal, [] as Array[Combatant])
+	_check(swung.lead == vorpal.cue_lead and swung.rhythm == vorpal.cue_rhythm,
+			"a sword skill is pressed on its own beat (%.2fs)" % swung.lead)
+	var golem := Combatant.from_enemy(Bestiary.get_enemy(&"stone_golem"), 10)
+	var bat := Combatant.from_enemy(Bestiary.get_enemy(&"cave_bat"), 10)
+	var slow := TimingWindow.new(golem, SkillLibrary.basic_attack(), [hero] as Array[Combatant])
+	var fast := TimingWindow.new(bat, SkillLibrary.basic_attack(), [hero] as Array[Combatant])
+	_check(slow.lead == golem.source.strike_lead and fast.lead == bat.source.strike_lead
+			and slow.lead > fast.lead,
+			"a golem's fist comes slower than a bat's nip (%.2fs, %.2fs)" % [slow.lead, fast.lead])
+	# Graded on its own lead, not the default.
+	slow.clock = _fake_now
+	_now = 0.0
+	slow.claim()
+	_now = TimingWindow.LEAD
+	slow.press()
+	_check(slow.grade == TimingWindow.Grade.EARLY, "pressed on another blow's beat, it is early")
+
+	# Every rhythm starts out, meets the still ring at its lead and not before,
+	# and stays on it.
+	var drawn := true
+	for rhythm in Skill.Rhythm.values():
+		drawn = drawn and is_zero_approx(TimingRing.closing(rhythm, 0.0)) \
+				and is_equal_approx(TimingRing.closing(rhythm, 1.0), 1.0)
+		for i in 98:
+			var share := TimingRing.closing(rhythm, i / 100.0)
+			drawn = drawn and share >= 0.0 and share < 1.0
+	_check(drawn, "every rhythm meets the ring on the beat, never before it")
+
+
+## A window claimed at 0 and pressed at [param at] seconds, on the fake clock.
+func _window_at(at: float) -> TimingWindow:
+	var window := TimingWindow.new(_dummy("P", 0, 10, 5), SkillLibrary.basic_attack(), [] as Array[Combatant])
+	window.clock = _fake_now
+	_now = 0.0
+	window.claim()
+	_now = at
+	window.press()
+	return window
+
+
+func _fake_now() -> float:
+	return _now
+
+
+## The reports of [method _transcript]'s fight with [param with_seed], untimed.
+func _reports_of(with_seed: int) -> Array[CombatReport]:
+	var was := _timing
+	_timing = &"none"
+	_spy(true)
+	_set_player(20)
+	_policy = &"attack"
+	CombatManager.set_seed(with_seed)
+	await CombatManager.start(Bestiary.single_encounter(Bestiary.get_enemy(&"lizardman_soldier"), 18))
+	var reports: Array[CombatReport] = []
+	reports.assign(_reports)
+	_spy(false)
+	_timing = was
+	return reports
+
+
+## The auto-player's hand on the press ([member _timing]).
+func _on_timing_requested(window: TimingWindow) -> void:
+	if _timing == &"none":
+		return
+	_windows.append(window)
+	window.clock = _fake_now
+	_now = 0.0
+	window.claim()
+	match _timing:
+		&"timed":
+			_now = window.lead
+			window.press()
+		&"early":
+			window.press()
+		&"late":
+			_now = window.lead + TimingWindow.REACH * 2.0
+			window.press()
+
+
 ## The last action logged before [param index] -- a report that isn't a death or
 ## a bar breaking, which can land between a blow and its follow-up -- or null.
 func _report_before(index: int) -> CombatReport:
@@ -919,6 +1184,19 @@ func _test_balance() -> void:
 	# Rimefire) was 4/8.
 	var reckless := await _event_rate(_field_boss(60), FloorTuning.enemy_level(60) - 8, 6)
 	_check(reckless <= 2, "a field boss is no walkover for an underlevelled player (%d/6 on floor 60)" % reckless)
+
+	# Timed hits are on top of the curve, never in it: every number above is a
+	# player who never presses. A player who times every press is the ceiling, and
+	# it must not flatten the climb -- measured (2026-11-26) at 5/8 against
+	# Hisukurifu twelve short, Illfang 0/12 at level 2, floor 50 0/4 at level 12.
+	_timing = &"timed"
+	var pressed_top := await _win_rate(FloorTuning.TOP_FLOOR, FloorTuning.enemy_level(FloorTuning.TOP_FLOOR) - 6, 8)
+	var pressed_early := await _win_rate(1, 2, 12)
+	var pressed_fair := await _win_rate(50, 12, 4)
+	_timing = &"none"
+	_check(pressed_top <= 6, "timing every press, Hisukurifu twelve levels short is still no certainty (%d/8)" % pressed_top)
+	_check(pressed_early <= 3, "nor is Illfang at level 2 (%d/12)" % pressed_early)
+	_check(pressed_fair == 0, "and a badly underlevelled player still loses to floor 50 (%d/4)" % pressed_fair)
 
 
 func _win_rate(floor_number: int, level: int, trials: int) -> int:

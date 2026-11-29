@@ -19,3 +19,5 @@ post_motion = 0
 ai_weight = 1.2
 announce = "%s levels his staff, and the orb spits a lance of fire!"
 fx = ExtResource("fx_res")
+cue_lead = 0.55
+cue_rhythm = 2

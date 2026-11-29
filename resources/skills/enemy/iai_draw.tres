@@ -22,3 +22,5 @@ ai_weight = 1.0
 announce = "%s's hand goes to its hilt -- and the blade is out and back before you see it!"
 applies = ExtResource("status")
 fx = ExtResource("fx_res")
+cue_lead = 0.9
+cue_rhythm = 1

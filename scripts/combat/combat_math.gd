@@ -32,15 +32,35 @@ const WEAK_POISE := 2.0
 const RESISTED_POISE := 0.5
 ## The attack a skill's [member Skill.stagger] is written for ([method poise_damage]).
 const POISE_ATTACK := 40.0
+## A timed hit ([TimingWindow]): the player pressed as their blow landed. It
+## always lands, and harder. A timed block: the player pressed as a blow landed on
+## them -- a little less of it, and half the poise, so a block keeps you on your
+## feet. Both are on top of the curve, which is measured with no presses.
+##
+## Small on purpose, and measured (2026-11-26, a player who times every press):
+## bosses are tuned near even, so a little moves a lot. The first set tried
+## (x1.25 and x1.5 poise, blocks x0.6) won every fight against Hisukurifu twelve
+## levels short; blocking was most of it -- x0.85 alone took floor 60's field boss
+## eight levels short from 1/6 to 6/6. At these, a perfect presser beats Hisukurifu
+## twelve levels short 5/8 (1/8 untimed) and eighteen short 4/8 (1/8). Neither press stacks a
+## stagger: the poise a weakness takes is the planning's reward, not the reflexes'.
+const TIMED_TAKEN := 1.15
+const BLOCKED_TAKEN := 0.9
+const BLOCKED_POISE := 0.5
 
 
 ## Resolves one hit. Returns [code]{amount, crit, missed, affinity}[/code];
 ## [param amount] is 0 on a miss, [param affinity] +1 weak, -1 resisted, 0 neither.
 ## The affinity rolls nothing, so a fight with none is the fight it always was.
+## [param timed]: the player timed it ([TimingWindow]) -- their swing, or their
+## block of this one. Untimed, every roll is the roll it was before timing existed.
 static func strike(attacker: Combatant, defender: Combatant, skill: Skill,
-		rng: RandomNumberGenerator) -> Dictionary:
+		rng: RandomNumberGenerator, timed := false) -> Dictionary:
 	var affinity := defender.affinity_to(attacker.damage_of(skill))
-	if rng.randi_range(1, 100) > skill.accuracy:
+	# Rolled either way, so a timed swing that would have missed asks the dice
+	# exactly what an untimed one does up to here.
+	var wide := rng.randi_range(1, 100) > skill.accuracy
+	if wide and not (timed and attacker.is_player):
 		return {"amount": 0, "crit": false, "missed": true, "affinity": affinity}
 
 	var offence := float(attacker.effective_attack())
@@ -52,10 +72,23 @@ static func strike(attacker: Combatant, defender: Combatant, skill: Skill,
 	var crit := rng.randi_range(1, 100) <= skill.crit_chance
 	if crit:
 		mitigated *= CRIT_MULTIPLIER
-	mitigated *= taken_multiplier(defender) * affinity_taken(affinity)
+	mitigated *= taken_multiplier(defender) * affinity_taken(affinity) * timing_taken(attacker, timed)
 
 	return {"amount": maxi(1, roundi(mitigated)), "crit": crit, "missed": false,
 			"affinity": affinity}
+
+
+## The damage multiplier for a blow by [param attacker] the player [param timed]:
+## a timed hit if the player swung it, a block if it was swung at them.
+static func timing_taken(attacker: Combatant, timed: bool) -> float:
+	if not timed:
+		return 1.0
+	return TIMED_TAKEN if attacker.is_player else BLOCKED_TAKEN
+
+
+## The same for the poise the blow takes: a block's only.
+static func timing_poise(attacker: Combatant, timed: bool) -> float:
+	return BLOCKED_POISE if timed and not attacker.is_player else 1.0
 
 
 ## The damage multiplier for an affinity of +1, -1 or 0.
@@ -68,14 +101,14 @@ static func affinity_taken(affinity: int) -> float:
 
 
 ## The poise [param skill] takes off a target of [param affinity], swung by
-## [param attacker]. See [method poise_scale].
-static func poise_damage(attacker: Combatant, skill: Skill, affinity: int) -> int:
+## [param attacker], [param timed] as in [method strike]. See [method poise_scale].
+static func poise_damage(attacker: Combatant, skill: Skill, affinity: int, timed := false) -> int:
 	var share := 1.0
 	if affinity > 0:
 		share = WEAK_POISE
 	elif affinity < 0:
 		share = RESISTED_POISE
-	return roundi(skill.stagger * share * poise_scale(attacker))
+	return roundi(skill.stagger * share * poise_scale(attacker) * timing_poise(attacker, timed))
 
 
 ## How much harder than its [member Skill.stagger] [param attacker] breaks poise.

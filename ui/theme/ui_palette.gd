@@ -68,6 +68,12 @@ const MISS := Color("abc2bc")
 ## The word over a number that found a weakness, and over one that was resisted.
 const WEAK := Color("ff6f7d")
 const RESISTED := Color("8fa3c8")
+## A timed press ([TimingWindow]): the ring closing on a blow the player swings,
+## and on one swung at them -- and the word over a press that landed.
+const TIMING_STRIKE := Color("ffb45e")
+const TIMING_GUARD := Color("8fd3ec")
+const TIMED := Color("fff0a0")
+const BLOCKED := Color("b5e6ff")
 
 # --- the bag -----------------------------------------------------------------
 ## Where a dragged stack may land.

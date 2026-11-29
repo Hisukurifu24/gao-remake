@@ -22,6 +22,8 @@ region = Rect2(0, 0, 82, 82)
 [sub_resource type="Resource" id="burning"]
 script = ExtResource("enemy")
 id = &"khamsin_burning"
+strike_lead = 0.5
+strike_rhythm = 3
 display_name = "Khamsin the Noon Wind"
 battler = SubResource("burning_battler")
 idle_frames = 6
@@ -67,3 +69,5 @@ loot = Array[StringName]([&"windscour_blade"])
 loot_chance = 1.0
 weak_to = 1
 resists = 2
+strike_lead = 0.55
+strike_rhythm = 2

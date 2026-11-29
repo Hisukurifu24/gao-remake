@@ -31,6 +31,18 @@ enum Damage {
 
 const DAMAGE_NAMES: PackedStringArray = ["", "Slash", "Pierce", "Blunt"]
 
+## How a strike's [TimingRing] closes on the still one ([member cue_rhythm]) -- the
+## shape of the swing, so every blow is read before it is pressed. Each ends on
+## the still ring at [member cue_lead], so the press is always graded on the one
+## moment; only what leads up to it differs. [method TimingRing.closing] draws them.
+enum Rhythm {
+	STEADY,  ## In at one speed: the plain swing.
+	WINDUP,  ## Held back, then snapped shut: a heavy blow drawn up first.
+	RUSH,    ## Most of the way at once, then a slow creep: a lunge that waits.
+	FEINT,   ## Nearly in, pulled back out, then in for real: a press on the first is early.
+	BEATS,   ## In by hops on a beat, landing on the fourth: count it.
+}
+
 enum Target {
 	ONE_ENEMY,
 	ALL_ENEMIES,
@@ -64,6 +76,15 @@ enum Target {
 ## Turns of vulnerability after using it -- SAO's post-motion delay. The user
 ## takes extra damage while it lasts.
 @export var post_motion := 0
+
+@export_group("Cue")
+## A strike's press ([TimingWindow]): seconds from the ring going up to the blow
+## landing. 0 is [constant TimingWindow.LEAD]. Each skill its own, the player's and
+## the monsters', so no two blows are pressed the same; a monster's plain attack
+## is its type's ([member EnemyType.strike_lead]). Presentation and the press only:
+## the grade is the same reach either side of it, and nothing here rolls a die.
+@export_range(0.0, 1.5, 0.05) var cue_lead := 0.0
+@export var cue_rhythm: Rhythm = Rhythm.STEADY
 
 @export_group("Status")
 @export var applies: StatusEffect

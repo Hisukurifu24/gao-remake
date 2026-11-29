@@ -22,6 +22,8 @@ region = Rect2(0, 0, 50, 50)
 [sub_resource type="Resource" id="kindled"]
 script = ExtResource("enemy")
 id = &"rimefire_kindled"
+strike_lead = 0.7
+strike_rhythm = 0
 display_name = "Rimefire the Stolen Hearth"
 battler = SubResource("kindled_battler")
 idle_frames = 5
@@ -67,3 +69,5 @@ loot = Array[StringName]([&"palefire_blade"])
 loot_chance = 1.0
 weak_to = 4
 resists = 2
+strike_lead = 0.65
+strike_rhythm = 3

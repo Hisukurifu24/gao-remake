@@ -34,3 +34,5 @@ loot = Array[StringName]([&"heartwood_blade"])
 loot_chance = 1.0
 weak_to = 1
 resists = 4
+strike_lead = 0.7
+strike_rhythm = 0

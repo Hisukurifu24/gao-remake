@@ -19,3 +19,5 @@ post_motion = 0
 ai_weight = 1.2
 announce = "%s steps in and drives a straight punch through your guard. Seiken-zuki!"
 fx = ExtResource("fx_res")
+cue_lead = 0.4
+cue_rhythm = 0

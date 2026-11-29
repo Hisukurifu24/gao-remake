@@ -19,3 +19,5 @@ post_motion = 1
 ai_weight = 1.2
 announce = "%s opens its eye all the way, and it is white!"
 fx = ExtResource("fx_res")
+cue_lead = 0.95
+cue_rhythm = 3

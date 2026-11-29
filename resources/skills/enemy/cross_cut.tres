@@ -21,3 +21,5 @@ ai_weight = 1.0
 announce = "%s swings a sword skill at you!"
 applies = ExtResource("status")
 fx = ExtResource("fx_res")
+cue_lead = 0.6
+cue_rhythm = 4

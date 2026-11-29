@@ -56,3 +56,5 @@ loot = Array[StringName]([&"regents_second_blade"])
 loot_chance = 1.0
 weak_to = 4
 resists = 2
+strike_lead = 0.5
+strike_rhythm = 0

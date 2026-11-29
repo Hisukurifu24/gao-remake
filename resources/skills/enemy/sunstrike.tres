@@ -19,3 +19,5 @@ post_motion = 1
 ai_weight = 1.2
 announce = "%s folds its wings and falls on you like the noon sun!"
 fx = ExtResource("fx_res")
+cue_lead = 1.05
+cue_rhythm = 1

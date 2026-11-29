@@ -19,3 +19,5 @@ post_motion = 1
 ai_weight = 1.4
 announce = "%s goes berserk!"
 fx = ExtResource("fx_res")
+cue_lead = 0.85
+cue_rhythm = 3

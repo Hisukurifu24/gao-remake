@@ -21,3 +21,5 @@ ai_weight = 1.1
 announce = "%s flares white, and the air is all snow at once!"
 applies = ExtResource("status")
 fx = ExtResource("fx_res")
+cue_lead = 0.9
+cue_rhythm = 4

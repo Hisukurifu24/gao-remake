@@ -22,3 +22,5 @@ ai_weight = 1.0
 announce = "%s throws a coil of its body round you!"
 applies = ExtResource("status")
 fx = ExtResource("fx_res")
+cue_lead = 0.8
+cue_rhythm = 1

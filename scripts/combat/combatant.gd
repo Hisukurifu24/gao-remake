@@ -268,6 +268,14 @@ func strike_fx() -> SkillFx:
 	return source.strike_fx if source != null else null
 
 
+## Whose plain attack it swings to be pressed against ([member EnemyType.strike_lead]):
+## its form's, or its type's -- null where neither has one, the attack's own.
+func strike_style() -> EnemyType:
+	if phase != null and phase.form != null and phase.form.strike_lead > 0.0:
+		return phase.form
+	return source if source != null and source.strike_lead > 0.0 else null
+
+
 ## How often it reaches for a skill: its phase's, or its type's.
 func skill_bias() -> float:
 	if phase != null and phase.skill_bias >= 0.0:

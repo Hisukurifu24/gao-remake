@@ -23,3 +23,5 @@ announce = "%s attacks!"
 fx = ExtResource("fx_res")
 icon = ExtResource("icon_tex")
 icon_disabled = ExtResource("icon_off")
+cue_lead = 0.5
+cue_rhythm = 0

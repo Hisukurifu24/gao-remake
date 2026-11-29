@@ -121,11 +121,9 @@ across all 100 floors. What's below is depth and polish on top of a working
 loop, not gaps in it. Nothing here blocks M5.
 
 *Feel — available any time, no dependencies (see also "Suggestions" below):*
-- [ ] **Timed hits.** The single biggest one: a well-timed press on attack/defend
-  for bonus damage or reduced damage taken. Turns the player into a participant.
-  Needs a real input window in `ui/combat_screen.gd` and a hook in
-  `CombatMath.strike` — the view would have to report the press back to the
-  runner, which is the one place this design currently has no channel for.
+- [x] **Timed hits** -- built 2026-11-26: a ring closing on the blow, a press as it
+  closes for a harder hit or a block. The channel the runner lacked is a
+  `TimingWindow` it announces and a view claims. See *Playtest notes (2026-11-25)*.
 - [x] **Stagger pays the attacker** -- built 2026-11-26, the player's alone, with the
   player's poise damage scaled to their attack so it pays the whole climb. See
   *Playtest notes (2026-11-25)*.
@@ -3297,6 +3295,69 @@ the first slice is **the save/load core and its tests** -- no menus yet.
     in a turn's own action paid, never twice a turn, no cooldown ticked), and poise
     scaling under *damage types* (four times the attack breaks four times the poise, a
     weak arm no less than written, a monster's only what it says).
+- [x] **Timed hits** (2026-11-26, asked as "procedi con i timed hits", the top of the
+  combat list). The press M4 deferred for want of a channel from the view to the runner.
+  - **The channel** (`TimingWindow`): before every strike the player swings or takes,
+    once an action, `CombatManager._time()` announces a window on `timing_requested`.
+    A view claims it during the signal (the clock starts) and reports the press; the
+    window grades it -- `EARLY` before, `TIMED` within 0.1 s of the ring closing at
+    0.5 s, `NONE` late or never -- and the runner closes it on its own timer, so a
+    stage gone mid-press can't park the fight. Unclaimed is untimed, and nothing about
+    it rolls a die: a fight nobody presses in is the fight it was before, roll for roll.
+  - **What a press buys** (`CombatMath`): a timed hit always lands and does x1.15; a
+    timed block takes x0.9 and half the poise, so it keeps you on your feet. It stacks
+    with Defend. Neither adds a stagger -- the poise a weakness takes stays planning's.
+  - **Measured, and kept small** (a player who times every press, against the same dice
+    untimed): bosses are tuned near even, so a little moves a lot. The first set (x1.25
+    damage and x1.5 poise, blocks x0.6) beat Hisukurifu twelve levels short 8/8; blocking
+    was most of it -- x0.85 alone took floor 60's field boss eight levels short from 1/6
+    to 6/6, where x1.1 damage alone gave 3/6. At the shipped numbers a perfect presser
+    beats Hisukurifu twelve short 5/8 (1/8 untimed) and eighteen short 4/8 (1/8), and
+    the field boss eight short 6/6 (1/6); Illfang at level 2 and floor 50 at level 12
+    still lose every time. **The curve is still measured with no presses**: the bonus is
+    the reward for playing well, not a demand. *If the next playtest finds the game too
+    easy for a player who presses, the choice is between smaller numbers and re-measuring
+    the curve against a player who times most presses -- the user's to make.*
+  - **Shown** (`BattleStage`, `TimingRing`): a ring closes on a still one round the
+    target as the player swings (orange) or round the player as a monster swings (blue);
+    press interact, a menu's confirm or click as they meet. The rings are pixel art on
+    the world's grid, a texel thick in an ink rim, the still one paler and sighted (four
+    ticks) and framing the body rather than sitting inside it -- the first cut was a
+    smooth vector line half the sprite's width, and read as an overlay (playtest,
+    2026-11-27). The key to press is drawn beside it, the pack's cap for whatever
+    interact is on now (the pad's A with a pad in hand), and goes down when pressed; the
+    message line no longer says it. A hit flares both rings outward and floats "Nice!",
+    a block "Block!", a mashed press greys it and floats "Early". Only in a paced fight
+    -- the suite's unpaced ones are never claimed. `tools/screenshot.gd -- --timing`
+    frames the ring and both presses, just after and once the number lands (`07x_*`).
+  - **Every blow its own beat** (2026-11-27, asked as "make each attack/ability have a
+    unique timing, same for enemies so you gotta pay attention"). A strike's
+    `Skill.cue_lead` (0.35-1.4 s, 0.5 the plain swing) is when it lands and
+    `cue_rhythm` how the ring closes until then: **steady**; **windup** (barely moves
+    for the first 55%, then comes down -- slam, hammerfall, Explosion's 1.4 s chant);
+    **rush** (72% of the way in the first 30%, then a slow creep -- lunges, breaths);
+    **feint** (in to a texel or two off, back out, then in -- a press on the first is
+    early; knives, wraiths, the rampage every boss has); **beats** (a hop on each
+    quarter, landing on the fourth -- count it; claws, flurries, two-headed things). A
+    monster's plain attack is its type's (`EnemyType.strike_lead` / `strike_rhythm`,
+    like `strike_fx`), a form's where it has one, so Hisukurifu's four shapes swing
+    four ways and a bat's 0.35 s nip is nothing like a golem's 0.95 s fist. Every rhythm
+    ends its last stretch at a steady speed and meets the still ring exactly at the
+    lead, so the moment is always readable; the reach either side stays 0.1 s, and the
+    window (not the ring) grades against its own lead. The data is hand-written per
+    skill and per monster in the `.tres` files. The balance is unchanged: it is measured
+    with no presses and with every press on the mark, whenever the mark is.
+  - Tests: the combat test's *timed hits* section (the grade either side of the mark, a
+    press before the ring or after the answer changing nothing, the multipliers, a timed
+    swing never missing and a block never making a miss a hit, an untimed fight
+    identical roll for roll, one press asked of every strike and only of strikes, both
+    the player's swings and the blows at them, mashing timing nothing, an unpressed
+    ring closing itself; every strike and plain attack naming its own cue, none under
+    0.3 s, no two blows in one hand -- the player's, or a monster's with its forms and
+    the boss's rampage -- timed alike, the window taking the skill's or the type's,
+    a press on another blow's beat early, every rhythm meeting the ring at its lead and
+    never before), and three checks closing the balance section with every press
+    timed.
 
 ### Playtest notes (2026-11-25, second round)
 
@@ -3400,7 +3461,7 @@ what M4 actually landed; the rest are still open and cross-referenced from
 *Deliberately deferred from M4* above.
 
 **Combat feel (highest impact)**
-- **Active turn-based, not passive.** Add timed hits — a well-timed button press on attack/defend boosts damage or reduces incoming damage (Paper Mario / Sea of Stars style). Turns players into participants, not spectators. *Still open, and still the highest-value item on this list.*
+- ✅ **Active turn-based, not passive.** Timed hits (2026-11-26): a ring closes on every blow the player swings or takes, and a press as it closes lands a harder hit or a block (Paper Mario / Sea of Stars style). Small on purpose: the curve is measured with no presses.
 - ✅ **Sword Skills as the hook.** Named skills with cooldowns and a **post-motion** vulnerability window are in — Vorpal Strike hits for 265% and leaves you eating 1.35× damage for two turns, which is the trade the source material is built on. *Charge-up and combo chains are still open.*
 - ✅ **Break/stagger system.** Poise bars, staggering and 1.5× damage while reeling are in. Weaknesses to aim at are in too (slash, pierce, blunt -- 2026-11-26: a weakness takes twice the poise), and so is the breaker's follow-up (2026-11-26), with the player's poise damage scaled to their attack so bosses break all the way up.
 - **Fast, skippable combat.** Let players hold a button to speed up animations and auto-repeat the last action for trash mobs. Modern players hate slow random battles. *`CombatManager.step_delay` is the hook.*
@@ -3744,8 +3805,8 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    wards nested one inside the next and a postern barred from the inside -- the last of the
    authored floors. **And M7's polish (2026-11-25)**: shake beyond the fight's,
    transitions and a floor's card, and a pad -- the last open line of M7. What is left is
-   the design list: a party of two, timed hits (damage types landed 2026-11-26: slash,
-   pierce, blunt; and the stagger's follow-up the same day).
+   the design list: a party of two, sword-skill variety (damage types landed 2026-11-26: slash,
+   pierce, blunt; the stagger's follow-up and timed hits the same day).
 3. **M5.6 — Col.** Decided 2026-10-04; **first slice built 2026-10-07**: Col from
    monsters, chests (the most in sealed ones), quests and selling; shops in the town,
    Ashlow and Lanternfall; fixed prices, stock unlocked by floor; your Col drops where
@@ -3786,5 +3847,5 @@ what each one would touch — is under *Deliberately deferred from M4*.
 **Phases are in** (2026-10-28, HP bars). **So are damage types** (2026-11-26): slash,
 pierce and blunt, monsters weak to one and resisting another, a weakness breaking a
 guard twice as fast -- **and the stagger's follow-up** (2026-11-26), which pays exactly
-the planning weaknesses ask for. Next on the combat list: timed hits, sword-skill
+the planning weaknesses ask for -- **and timed hits** (2026-11-26), a press on every blow. Next on the combat list: sword-skill
 variety, and whatever the next playtest says about the combat UI.

@@ -48,6 +48,11 @@ extends Resource
 ## the attack's own, a sword's cut. Presentation only: the attack is the same
 ## [method SkillLibrary.basic_attack] everyone swings.
 @export var strike_fx: SkillFx
+## How its plain attack is pressed against ([member Skill.cue_lead],
+## [member Skill.cue_rhythm]): a bat's darting nip is not a golem's fist. 0 swings
+## to the attack's own. Like [member strike_fx], the press only, never the attack.
+@export_range(0.0, 1.5, 0.05) var strike_lead := 0.0
+@export var strike_rhythm: Skill.Rhythm = Skill.Rhythm.STEADY
 ## Further HP bars, each a change in how it fights once it is down to it ([BossPhase]).
 ## Empty is one bar. Its HP is shared between the bars, never added to.
 @export var phases: Array[BossPhase] = []

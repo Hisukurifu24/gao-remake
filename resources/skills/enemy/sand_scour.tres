@@ -21,3 +21,5 @@ ai_weight = 1.1
 announce = "%s whips up the sand, and it strips you raw!"
 applies = ExtResource("status")
 fx = ExtResource("fx_res")
+cue_lead = 0.8
+cue_rhythm = 4

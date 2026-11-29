@@ -19,3 +19,5 @@ post_motion = 1
 ai_weight = 1.1
 announce = "%s pivots on his standing foot. Mawashi-geri!"
 fx = ExtResource("fx_res")
+cue_lead = 0.75
+cue_rhythm = 1

@@ -22,3 +22,5 @@ applies = ExtResource("status")
 ai_weight = 1.0
 announce = "%s points at you, and lightning answers!"
 fx = ExtResource("fx_res")
+cue_lead = 0.6
+cue_rhythm = 1

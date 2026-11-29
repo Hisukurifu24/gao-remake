@@ -19,3 +19,5 @@ post_motion = 0
 ai_weight = 1.1
 announce = "%s calls the system down on everyone in reach!"
 fx = ExtResource("fx_res")
+cue_lead = 0.7
+cue_rhythm = 4

@@ -19,3 +19,5 @@ post_motion = 3
 ai_weight = 0.0
 announce = "%s's bar empties -- and he laughs, and starts a long chant. The orb burns crimson, the hall goes quiet, the floor starts to shake... EXPLOSION!"
 fx = ExtResource("fx_res")
+cue_lead = 1.4
+cue_rhythm = 1

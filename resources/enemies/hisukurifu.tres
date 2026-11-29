@@ -48,6 +48,8 @@ region = Rect2(0, 0, 40, 46)
 [sub_resource type="Resource" id="karateka_form"]
 script = ExtResource("enemy")
 id = &"hisukurifu_karateka"
+strike_lead = 0.45
+strike_rhythm = 4
 display_name = "Hisukurifu, Black Belt"
 battler = SubResource("karateka_battler")
 idle_frames = 4
@@ -56,6 +58,8 @@ strike_fx = ExtResource("karateka_strike")
 [sub_resource type="Resource" id="dev_form"]
 script = ExtResource("enemy")
 id = &"hisukurifu_developer"
+strike_lead = 0.6
+strike_rhythm = 2
 display_name = "Hisukurifu, the Developer"
 battler = SubResource("dev_battler")
 idle_frames = 4
@@ -64,6 +68,8 @@ strike_fx = ExtResource("dev_strike")
 [sub_resource type="Resource" id="exe_form"]
 script = ExtResource("enemy")
 id = &"hisukurifu_exe"
+strike_lead = 0.5
+strike_rhythm = 3
 display_name = "hisukurifu.exe"
 battler = SubResource("exe_battler")
 idle_frames = 6
@@ -142,3 +148,5 @@ xp_growth = 5.5
 loot_chance = 0.0
 col_reward = 8
 col_growth = 2.5
+strike_lead = 0.7
+strike_rhythm = 0

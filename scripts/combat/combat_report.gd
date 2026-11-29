@@ -46,6 +46,9 @@ var phase: BossPhase = null
 var text := ""
 var hits: Array[Hit] = []
 var success := true
+## On a [constant Kind.SKILL] strike the player was part of: they timed it
+## ([TimingWindow]) -- a timed hit if they swung it, a block if it was swung at them.
+var timed := false
 
 
 static func make(of_kind: Kind, by: Combatant, message: String) -> CombatReport:

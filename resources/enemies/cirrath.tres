@@ -52,3 +52,5 @@ loot = Array[StringName]([&"stormcrest_blade"])
 loot_chance = 1.0
 weak_to = 2
 resists = 1
+strike_lead = 0.6
+strike_rhythm = 4

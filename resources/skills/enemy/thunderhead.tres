@@ -22,3 +22,5 @@ ai_weight = 1.2
 announce = "The cloud round %s goes black, and the lightning finds you!"
 applies = ExtResource("status")
 fx = ExtResource("fx_res")
+cue_lead = 0.7
+cue_rhythm = 3

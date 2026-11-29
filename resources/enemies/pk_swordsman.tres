@@ -39,3 +39,5 @@ loot_chance = 0.5
 col_reward = 15
 col_growth = 5.0
 strike_fx = ExtResource("strike_fx_res")
+strike_lead = 0.55
+strike_rhythm = 1

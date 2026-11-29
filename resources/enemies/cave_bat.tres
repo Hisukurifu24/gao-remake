@@ -35,3 +35,5 @@ loot_chance = 0.65
 strike_fx = ExtResource("strike_fx_res")
 weak_to = 1
 resists = 2
+strike_lead = 0.35
+strike_rhythm = 0

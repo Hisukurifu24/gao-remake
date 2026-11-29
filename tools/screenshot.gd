@@ -194,6 +194,11 @@ func _ready() -> void:
 		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
 		get_tree().quit()
 		return
+	if "--timing" in OS.get_cmdline_user_args():
+		await _capture_timing()
+		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
+		get_tree().quit()
+		return
 	if "--world" in OS.get_cmdline_user_args():
 		await _capture_world(main)
 		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
@@ -454,6 +459,76 @@ func _capture_affinity() -> void:
 				await _capture("07w_combat_weak" if affinity > 0 else "07w_combat_resist")
 				break
 	await _finish()
+
+
+## Timed hits ([TimingWindow]): the ring closing on a monster as the player swings,
+## the swing pressed on the mark ("Nice!"), the ring closing on the player as the
+## monster swings, and that pressed too ("Block!"). The presses are real ones, fed
+## through the input as a player's would be.
+func _capture_timing() -> void:
+	GameState.level = 30
+	GameState.attack = 2
+	GameState.defense = 100000
+	GameState.set_hp(GameState.total_max_hp())
+	FloorGenerator.shape_override = FloorDefinition.Shape.CLASSIC
+	CombatManager.timing_requested.connect(_seen_window)
+	var map := await _enter(FIGHT_FLOOR)
+	var walls := map.get_node("Walls") as TileMapLayer
+	var lab: Rect2i = map.get_meta(&"labyrinth")
+	var player := map.get_node("Player") as Player
+	var monsters := _monsters_on(map)
+	if monsters.is_empty():
+		push_warning("screenshot: no monster on floor %d" % FIGHT_FLOOR)
+		return
+	var room := _room_cell(map, walls, lab, player.position)
+	await _start_fight(player, monsters[0], walls, room[0], room[1])
+	for shot: Array in [["07x_timing_strike", true, false], ["07x_timing_nice", true, true],
+			["07x_timing_guard", false, false], ["07x_timing_block", false, true]]:
+		var window := await _next_window(shot[1])
+		if window == null:
+			push_warning("screenshot: no %s window came" % ("strike" if shot[1] else "guard"))
+			break
+		if not shot[2]:
+			await _until(func() -> bool: return window.elapsed() >= window.lead * 0.5, 2.0)
+			await _capture(shot[0])
+			continue
+		await _until(func() -> bool: return window.elapsed() >= window.lead - 0.03, 2.0)
+		await _press(&"interact")
+		if not window.is_timed():
+			push_warning("screenshot: the press for %s wasn't timed (%s)" % [shot[0], window.grade])
+		await _wait(0.06)
+		await _capture(shot[0] + "_flare")
+		await _wait(0.24)
+		await _capture(shot[0])
+	CombatManager.timing_requested.disconnect(_seen_window)
+	FloorGenerator.shape_override = -1
+	await _finish()
+
+
+var _last_window: TimingWindow = null
+
+
+func _seen_window(window: TimingWindow) -> void:
+	_last_window = window
+
+
+## The next window the stage claims with [param attacking] -- the player's swing or
+## a blow at them -- answering the command menu with a plain attack meanwhile.
+func _next_window(attacking: bool) -> TimingWindow:
+	_last_window = null
+	var deadline := Time.get_ticks_msec() + 20000
+	while Time.get_ticks_msec() < deadline:
+		if CombatManager.is_awaiting_command():
+			var foes := CombatManager.living_enemies()
+			if foes.is_empty():
+				return null
+			foes[0].hp = foes[0].max_hp
+			_submit(CombatAction.use(SkillLibrary.basic_attack(), foes[0]))
+		var seen := _last_window
+		if seen != null and seen.claimed and not seen.answered and seen.attacking == attacking:
+			return seen
+		await get_tree().process_frame
+	return null
 
 
 ## Trash on a meadow floor: one fight taken through the menus in a room, one in

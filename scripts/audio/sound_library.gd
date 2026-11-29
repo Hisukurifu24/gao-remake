@@ -75,6 +75,8 @@ const SOUNDS := {
 	&"miss": {"files": ["Sounds/Whoosh & Slash/Whoosh.wav", "Sounds/Whoosh & Slash/Whoosh2.wav"],
 			"db": -8.0},
 	&"guard": {"files": ["Sounds/Jump & Bounce/Bounce.wav"], "db": -8.0},
+	## A press timed as the ring closed ([TimingWindow]); a block sounds as a guard.
+	&"timed": {"files": ["Sounds/Menu/Accept6.wav"], "db": -6.0},
 	&"flame": {"files": ["Sounds/Elemental/Fireball.wav", "Sounds/Elemental/Fire2.wav"], "db": -6.0},
 	&"blast": {"files": ["Sounds/Elemental/Explosion.wav"], "db": -6.0},
 	&"quake": {"files": ["Sounds/Elemental/Explosion3.wav"], "db": -6.0},

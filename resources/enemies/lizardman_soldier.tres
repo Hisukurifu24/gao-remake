@@ -33,3 +33,5 @@ loot = Array[StringName]([&"lizard_scale"])
 loot_chance = 0.65
 weak_to = 2
 resists = 1
+strike_lead = 0.5
+strike_rhythm = 3

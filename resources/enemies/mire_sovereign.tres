@@ -21,6 +21,8 @@ region = Rect2(0, 0, 40, 40)
 [sub_resource type="Resource" id="awake"]
 script = ExtResource("enemy")
 id = &"mire_sovereign_awake"
+strike_lead = 0.6
+strike_rhythm = 2
 display_name = "Gulmaw the Mire Sovereign"
 battler = SubResource("awake_battler")
 idle_frames = 5
@@ -65,3 +67,5 @@ loot = Array[StringName]([&"drowned_blade"])
 loot_chance = 1.0
 weak_to = 2
 resists = 4
+strike_lead = 0.85
+strike_rhythm = 1

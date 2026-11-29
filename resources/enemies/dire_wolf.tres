@@ -34,3 +34,5 @@ skills = Array[ExtResource("skill")]([ExtResource("rend")])
 loot = Array[StringName]([&"wolf_fang"])
 loot_chance = 0.65
 strike_fx = ExtResource("strike_fx_res")
+strike_lead = 0.45
+strike_rhythm = 2

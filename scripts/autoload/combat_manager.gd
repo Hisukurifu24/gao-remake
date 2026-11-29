@@ -27,6 +27,10 @@ signal command_requested(actor: Combatant)
 ## in the order they occurred.
 signal action_resolved(report: CombatReport)
 signal combat_finished(result: CombatResult)
+## A strike the player is part of is about to land: a view that will show the
+## cue claims [param window] during this signal and reports the press to it
+## ([TimingWindow]). Unclaimed, the blow lands untimed at once.
+signal timing_requested(window: TimingWindow)
 
 ## A fight that has gone this long is not going to resolve itself.
 const MAX_ROUNDS := 50
@@ -417,10 +421,12 @@ func _resolve_skill(actor: Combatant, action: CombatAction) -> void:
 	var report := CombatReport.make(CombatReport.Kind.SKILL, actor, skill.announcement(actor.display_name))
 	report.skill = skill
 
-	for target in _targets_for(actor, skill, action.target):
+	var targets := _targets_for(actor, skill, action.target)
+	report.timed = await _time(actor, skill, targets)
+	for target in targets:
 		match skill.kind:
 			Skill.Kind.STRIKE:
-				report.add_hit(_apply_strike(actor, target, skill))
+				report.add_hit(_apply_strike(actor, target, skill, report.timed))
 			Skill.Kind.HEAL:
 				var hit := CombatReport.Hit.new(target)
 				hit.amount = target.heal(CombatMath.healing(actor, skill))
@@ -441,9 +447,34 @@ func _resolve_skill(actor: Combatant, action: CombatAction) -> void:
 			await _announce_defeat(hit.target)
 
 
-func _apply_strike(actor: Combatant, target: Combatant, skill: Skill) -> CombatReport.Hit:
+## Asks for the player's press on [param skill], swung by [param actor] at
+## [param targets], if it is a strike the player is part of, and waits for it.
+## Returns whether they timed it. A press is asked once an action, however many
+## it lands on, and never rolls a die: a fight nobody presses in -- no view
+## claimed the window -- is the fight it was before timed hits.
+func _time(actor: Combatant, skill: Skill, targets: Array[Combatant]) -> bool:
+	if skill.kind != Skill.Kind.STRIKE or targets.is_empty():
+		return false
+	# A monster's blow is the player's to block only if it is coming at them.
+	if not actor.is_player and not targets.any(func(t: Combatant) -> bool: return t.is_player):
+		return false
+	var window := TimingWindow.new(actor, skill, targets)
+	timing_requested.emit(window)
+	if not window.claimed:
+		return false
+	# A view that answered during the signal was answering before this was
+	# listening -- [method _decide]'s worked example.
+	if not window.answered:
+		# The runner's own clock closes it, so a view that goes away mid-press
+		# can never park the fight.
+		get_tree().create_timer(window.lead + TimingWindow.REACH).timeout.connect(window.close)
+		await window.closed
+	return window.is_timed()
+
+
+func _apply_strike(actor: Combatant, target: Combatant, skill: Skill, timed := false) -> CombatReport.Hit:
 	var hit := CombatReport.Hit.new(target)
-	var roll := CombatMath.strike(actor, target, skill, _rng)
+	var roll := CombatMath.strike(actor, target, skill, _rng, timed)
 	if roll["missed"]:
 		hit.missed = true
 		return hit
@@ -454,7 +485,7 @@ func _apply_strike(actor: Combatant, target: Combatant, skill: Skill) -> CombatR
 		# A duel is decided at half; nobody goes down in one.
 		amount = mini(amount, target.hp - 1)
 	hit.amount = -target.take_damage(amount)
-	hit.staggered = target.take_stagger(CombatMath.poise_damage(actor, skill, hit.affinity))
+	hit.staggered = target.take_stagger(CombatMath.poise_damage(actor, skill, hit.affinity, timed))
 	_broke_poise = _broke_poise or hit.staggered
 	# A bar just broken starts its phase clean; nothing rides over into it.
 	if target.is_alive() and not target.breaking and CombatMath.rolls_status(skill, _rng):

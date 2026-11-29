@@ -52,3 +52,5 @@ loot = Array[StringName]([&"forgeeye_blade"])
 loot_chance = 1.0
 weak_to = 2
 resists = 1
+strike_lead = 0.75
+strike_rhythm = 0

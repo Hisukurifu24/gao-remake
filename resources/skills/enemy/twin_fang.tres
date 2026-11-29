@@ -22,3 +22,5 @@ ai_weight = 1.2
 announce = "%s brings both blades in from either side!"
 applies = ExtResource("status")
 fx = ExtResource("fx_res")
+cue_lead = 0.6
+cue_rhythm = 4

@@ -28,6 +28,11 @@ var _betrayals := 0
 ## that fight asked for a command. Members for the same reason.
 var _field: BattleField = null
 var _fight_camera: Camera2D = null
+## The ring the stage last put up ([TimingWindow]), and how its presses went: the
+## auto-battler presses every one on the mark, as a player would.
+var _window: TimingWindow = null
+var _rings := 0
+var _timed := 0
 
 
 func _ready() -> void:
@@ -52,6 +57,7 @@ func _run() -> void:
 	_check(EventBus != null and GameState != null and SceneRouter != null, "autoloads are registered")
 	EventBus.battle_staged.connect(_on_battle_staged)
 	CombatManager.command_requested.connect(_on_command_requested)
+	CombatManager.timing_requested.connect(_on_timing_requested)
 
 	# --- boot into the town ---
 	await _until_unlocked()
@@ -198,9 +204,14 @@ func _run() -> void:
 	# Challenged from the doorstep, as it is in play: the boss steps out to where
 	# you stand, and the spawn point is the other side of the map.
 	field_player.global_position = gate.global_position + Vector2(0, 28)
+	_rings = 0
+	_timed = 0
 	gate.interact(field_player)
 	await _auto_battle()
 	await _check_staging(field as GameMap, field_player as Player, "the boss fight")
+	_check(_rings > 0 and _timed == _rings,
+			"a ring goes up on the fight's blows, and an interact press on the mark times it (%d of %d)"
+			% [_timed, _rings])
 	_check(GameState.is_floor_cleared(1), "beating the boss clears the floor")
 	# The boss stepped out of its door: Illfang and the sentinel stood on the map,
 	# and nothing of them is left on it now.
@@ -2057,6 +2068,16 @@ func _auto_battle(timeout_frames := 4000) -> void:
 		if DialogueRunner.is_running():
 			DialogueRunner.advance()
 		elif CombatManager.is_running():
+			# A ring up on the stage: pressed on the mark, through the input.
+			if _window != null and _window.claimed and not _window.answered \
+					and _window.elapsed() >= _window.lead - TimingWindow.REACH * 0.5:
+				var press := InputEventAction.new()
+				press.action = &"interact"
+				press.pressed = true
+				Input.parse_input_event(press)
+				var release := InputEventAction.new()
+				release.action = &"interact"
+				Input.parse_input_event(release)
 			if CombatManager.is_awaiting_command():
 				var enemies := CombatManager.living_enemies()
 				if not enemies.is_empty():
@@ -2066,6 +2087,16 @@ func _auto_battle(timeout_frames := 4000) -> void:
 			return
 		await _idle()
 	_check(false, "timed out waiting for the battle to finish")
+
+
+## Counts the rings the stage claims, once each has its answer.
+func _on_timing_requested(window: TimingWindow) -> void:
+	_window = window
+	window.closed.connect(func() -> void:
+		if window.claimed:
+			_rings += 1
+			if window.is_timed():
+				_timed += 1, CONNECT_ONE_SHOT)
 
 
 func _until_unlocked(timeout_frames := 600) -> void:

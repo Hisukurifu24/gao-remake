@@ -73,6 +73,7 @@ func _ready() -> void:
 	CombatManager.command_requested.connect(_on_command_requested)
 	CombatManager.action_resolved.connect(_on_action_resolved)
 	CombatManager.combat_finished.connect(_on_combat_finished)
+	CombatManager.timing_requested.connect(_on_timing_requested)
 	# A boss talking mid-fight ([BossPhase]) is the conversation box's: the message
 	# line steps aside for it rather than show through under it.
 	EventBus.dialogue_started.connect(func(_id: StringName) -> void: _log.modulate.a = 0.0)
@@ -197,6 +198,16 @@ func _on_action_resolved(report: CombatReport) -> void:
 		_menu.hide()
 		_aim(null)
 	_say(report.text)
+
+
+## A ring is about to go up: the command was answered, here or elsewhere (a test, a
+## tool), so the menu goes, or it would read the press as a confirm. What to press
+## is drawn beside the ring, not said here.
+func _on_timing_requested(_timing: TimingWindow) -> void:
+	if _phase not in [Phase.HIDDEN, Phase.BUSY]:
+		_phase = Phase.BUSY
+		_menu.hide()
+		_aim(null)
 
 
 func _on_combat_finished(result: CombatResult) -> void:

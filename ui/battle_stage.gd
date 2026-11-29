@@ -65,6 +65,10 @@ const PIP_GAP := 1.0
 const BYSTANDER_ALPHA := 0.25
 ## A [member SkillFx.whiteout]: the screen white at once, then back over this long.
 const WHITEOUT_TIME := 1.1
+## A [TimingRing]'s still ring frames the body it is drawn round: this share of its
+## larger side, in texels, never under [constant RING_MIN].
+const RING_SHARE := 0.7
+const RING_MIN := 9
 
 ## How far the camera closes in on a fight that fits, over the map's own zoom
 ## ([constant UiLayout.WORLD_ZOOM]): 2 frames 160x90 of world. A fight that doesn't
@@ -94,6 +98,8 @@ var _pointer: Sprite2D
 var _bob: Tween = null
 ## The zoom this fight is framed at: [constant ZOOM], or 1 if it doesn't fit.
 var _zoom := 1.0
+## The press being waited on, while its ring is up.
+var _window: TimingWindow = null
 
 
 func _init(staged: BattleField) -> void:
@@ -106,6 +112,7 @@ func _ready() -> void:
 	CombatManager.combat_began.connect(_on_combat_began)
 	CombatManager.action_resolved.connect(_on_action_resolved)
 	CombatManager.combat_finished.connect(_on_combat_finished)
+	CombatManager.timing_requested.connect(_on_timing_requested)
 	_pointer = Sprite2D.new()
 	_pointer.texture = ARROW
 	_pointer.visible = false
@@ -295,6 +302,7 @@ func _land(report: CombatReport) -> void:
 		if hit.amount < 0:
 			_flash(hit.target)
 			heavy = heavy or hit.crit or hit.staggered
+	_say_timed(report)
 	for touched in report.touched():
 		if not touched.is_player:
 			_refresh_bar(touched)
@@ -367,6 +375,67 @@ func _play_fx(fx: SkillFx, target: Combatant, swing: Vector2) -> void:
 	var play := burst.create_tween()
 	play.tween_property(burst, "frame", burst.hframes - 1, fx.frame_time * burst.hframes).from(0)
 	play.tween_callback(burst.queue_free)
+
+
+# --- timed hits ----------------------------------------------------------------
+
+## A strike the player is part of is about to land: put the ring up over whoever
+## it lands on and claim the press. Not when unpaced -- nobody is there to press,
+## and a claimed window would hold the fight for nothing.
+func _on_timing_requested(window: TimingWindow) -> void:
+	if CombatManager.step_delay <= 0.0 or _window != null:
+		return
+	var over: Combatant = window.targets[0] if window.attacking else _player
+	var node := _node_of(over) if over != null else null
+	if node == null:
+		return
+	window.claim()
+	_window = window
+	var body := maxf(_width_of(node), _height_of(node))
+	var ring := TimingRing.new(window, maxi(RING_MIN, roundi(body * RING_SHARE)),
+			UiPalette.TIMING_STRIKE if window.attacking else UiPalette.TIMING_GUARD,
+			KeyHints.texture_for(Settings.key_name(&"interact")), _zoom * UiLayout.WORLD_ZOOM)
+	# On a whole texel, as the ring's own texels are.
+	ring.position = (_spot_of(over) + Vector2(0, -_height_of(node) / 2.0)).round()
+	add_child(ring)
+	window.closed.connect(_on_timing_closed.bind(window, ring), CONNECT_ONE_SHOT)
+
+
+func _on_timing_closed(window: TimingWindow, ring: TimingRing) -> void:
+	if _window == window:
+		_window = null
+	if is_instance_valid(ring):
+		ring.finish(window.grade)
+	match window.grade:
+		TimingWindow.Grade.TIMED:
+			Audio.play(&"timed" if window.attacking else &"guard")
+		TimingWindow.Grade.EARLY:
+			if _player != null:
+				_floater("Early", UiPalette.MISS, _player, FLOATER_LIFT + AFFINITY_LIFT)
+
+
+## The press: the interact key, a menu's confirm or a click -- whichever hand is
+## on the fight. Read only while a ring is up; the menus are down then.
+func _unhandled_input(event: InputEvent) -> void:
+	if _window == null or _window.answered:
+		return
+	var click := event as InputEventMouseButton
+	if MenuPage.is_confirm(event) or (click != null and click.pressed
+			and click.button_index == MOUSE_BUTTON_LEFT):
+		get_viewport().set_input_as_handled()
+		_window.press()
+
+
+## What a timed press bought, said where it landed: "Nice!" over the player for
+## a hit, "Block!" over the number a block took down.
+func _say_timed(report: CombatReport) -> void:
+	if not report.timed or report.actor == null or _player == null:
+		return
+	if report.actor.is_player:
+		_floater("Nice!", UiPalette.TIMED, _player, FLOATER_LIFT + AFFINITY_LIFT)
+	elif report.hits.any(func(hit: CombatReport.Hit) -> bool:
+			return hit.target.is_player and not hit.missed):
+		_floater("Block!", UiPalette.BLOCKED, _player, FLOATER_LIFT + AFFINITY_LIFT)
 
 
 # --- emotes ------------------------------------------------------------------
@@ -553,6 +622,8 @@ func _on_combat_finished(_result: CombatResult) -> void:
 	CombatManager.combat_began.disconnect(_on_combat_began)
 	CombatManager.action_resolved.disconnect(_on_action_resolved)
 	CombatManager.combat_finished.disconnect(_on_combat_finished)
+	CombatManager.timing_requested.disconnect(_on_timing_requested)
+	_window = null
 	if CombatManager.turn_began.is_connected(_on_turn_began):
 		CombatManager.turn_began.disconnect(_on_turn_began)
 	for bubble in _emotes.values():

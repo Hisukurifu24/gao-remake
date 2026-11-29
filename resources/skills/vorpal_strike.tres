@@ -24,3 +24,5 @@ announce = "%s: Vorpal Strike!"
 fx = ExtResource("fx_res")
 icon = ExtResource("icon_tex")
 icon_disabled = ExtResource("icon_off")
+cue_lead = 1.0
+cue_rhythm = 1

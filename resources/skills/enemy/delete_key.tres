@@ -19,3 +19,5 @@ post_motion = 2
 ai_weight = 1.3
 announce = "%s selects you and presses Delete!"
 fx = ExtResource("fx_res")
+cue_lead = 0.9
+cue_rhythm = 1
