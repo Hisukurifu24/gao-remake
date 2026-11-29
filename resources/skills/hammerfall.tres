@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/sand_burst.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/Upgrade.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/UpgradeDisabled.png" id="icon_off"]
+[ext_resource type="Resource" path="res://resources/statuses/dazed.tres" id="status"]
+
+[resource]
+script = ExtResource("skill")
+id = &"hammerfall"
+display_name = "Hammerfall"
+description = "Three blows that shake the floor under everything in front of you. Some of them are left reeling."
+kind = 0
+target = 1
+damage = 3
+style = 4
+power = 45
+hits = 3
+accuracy = 90
+crit_chance = 6
+stagger = 12
+cooldown = 4
+post_motion = 1
+charge = 0
+connects_from = Array[StringName]([])
+applies = ExtResource("status")
+apply_chance = 30
+unlock_mastery = 620
+announce = "%s: Hammerfall!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 1
+cue_rhythm = 4

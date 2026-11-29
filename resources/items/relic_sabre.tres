@@ -11,6 +11,7 @@ description = "A kingdom's sabre, kept by a boss of the ruins long after the kin
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 3
 rarity = 2
 attack_bonus = 25
 defense_bonus = 1

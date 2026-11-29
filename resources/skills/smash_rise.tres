@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/impact.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/Explosion.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/ExplosionDisabled.png" id="icon_off"]
+[ext_resource type="Resource" path="res://resources/statuses/shaken.tres" id="status"]
+
+[resource]
+script = ExtResource("skill")
+id = &"smash_rise"
+display_name = "Smash Rise"
+description = "Down, then up through the same spot. Leaves it shaken: its guard breaks sooner. Connects from Power Strike."
+kind = 0
+target = 0
+damage = 3
+style = 4
+power = 100
+hits = 2
+accuracy = 92
+crit_chance = 8
+stagger = 22
+cooldown = 3
+post_motion = 0
+charge = 0
+connects_from = Array[StringName]([&"power_strike"])
+applies = ExtResource("status")
+apply_chance = 100
+unlock_mastery = 180
+announce = "%s: Smash Rise!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 0.6
+cue_rhythm = 3

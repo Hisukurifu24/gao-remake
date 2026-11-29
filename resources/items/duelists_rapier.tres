@@ -11,6 +11,7 @@ description = "A camp duellist's blade, light and quick, won off them fair and s
 icon = ExtResource("icon")
 kind = 1
 damage = 2
+style = 2
 rarity = 2
 attack_bonus = 11
 speed_bonus = 2

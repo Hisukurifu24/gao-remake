@@ -1,7 +1,7 @@
 extends MenuPage
 ## Status: who you are and how far you have come -- face, level, health and
 ## experience, what the gear adds to each stat, what you are wearing, where you
-## are, and how long you have been at it.
+## are, how far your weapon's style is trained, and how long you have been at it.
 
 const FACE := "res://assets/ninja_adventure/Actor/Character/SamuraiBlue/Faceset.png"
 ## [label, GameState's base field, Inventory's bonus name, GameState's total getter].
@@ -25,6 +25,7 @@ var _stat_values: Array[Label] = []
 var _stat_gear: Array[Label] = []
 var _gear_icons: Array[TextureRect] = []
 var _gear_names: Array[Label] = []
+var _mastery: Label
 var _floors: Label
 var _played: Label
 
@@ -112,6 +113,8 @@ func _init() -> void:
 		var item_label := label("", &"", line)
 		item_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_gear_names.append(item_label)
+	# The style in hand: its mastery, and the sword skill it teaches next.
+	_mastery = label("", &"HintLabel", worn)
 
 	var footer := box(false, 16, right)
 	_floors = label("", &"", footer)
@@ -153,9 +156,25 @@ func shown() -> void:
 		_gear_names[i].add_theme_color_override(&"font_color",
 				UiPalette.rarity_ink(stack.item.rarity) if stack != null else UiPalette.LOCKED)
 
+	_mastery.text = mastery_line()
+
 	var cleared := 0
 	for n in range(1, FloorTuning.TOP_FLOOR + 1):
 		if GameState.is_floor_cleared(n):
 			cleared += 1
 	_floors.text = "Floors cleared %d / %d" % [cleared, FloorTuning.TOP_FLOOR]
 	_played.text = "Played %s" % SaveCard.play_time(int(GameState.play_time))
+
+
+## "Rapier mastery 212 / 1000 -- next: Star Splash at 380", or what bare hands
+## and a style mastered say instead.
+static func mastery_line() -> String:
+	var style := GameState.weapon_style()
+	if style == Skill.Style.NONE:
+		return "Bare hands: wear a weapon to use its sword skills"
+	var trained := GameState.mastery(style)
+	var line := "%s mastery %d / %d" % [Skill.style_name(style), trained, FloorTuning.MASTERY_MAX]
+	var next := SkillLibrary.next_of(style, trained)
+	if next == null:
+		return line + " -- every skill learned"
+	return line + " -- next: %s at %d" % [next.label(), next.unlock_mastery]

@@ -11,6 +11,7 @@ description = "Folded in the drakes' own fire. Runs hot in the hand; you learn t
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 1
 rarity = 2
 attack_bonus = 42
 speed_bonus = -2

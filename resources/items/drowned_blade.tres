@@ -11,6 +11,7 @@ description = "Gulmaw swallowed it with whoever was carrying it. The fen got\nin
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 1
 rarity = 2
 attack_bonus = 27
 defense_bonus = 2

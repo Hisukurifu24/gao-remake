@@ -124,6 +124,12 @@ signal game_menu_toggled(open: bool)
 signal hp_changed(hp: int, max_hp: int)
 signal xp_gained(amount: int)
 signal leveled_up(new_level: int)
+## A weapon style's mastery moved ([method GameState.set_mastery]); [param style]
+## is a [enum Skill.Style].
+signal mastery_changed(style: int, mastery: int)
+## A sword skill came into reach as its style's mastery crossed its threshold. For
+## views; the next fight's [Combatant] reads what is known from [GameState].
+signal skill_learned(skill_id: StringName)
 signal floor_cleared(floor_number: int)
 ## The player touched the teleport gate on [param floor_number] and wants to go
 ## somewhere. A *request*, like [signal item_granted]: the gate menu is its only

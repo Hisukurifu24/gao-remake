@@ -205,6 +205,9 @@ func _test_round_trip() -> void:
 	Inventory.enhance(Inventory.worn(&"weapon"))
 	Inventory.equip(ItemLibrary.get_item(&"guard_ring"))
 	GameState.heal_to_full()
+	# Two styles trained, one of them by a kill with the sword in hand.
+	GameState.set_mastery(Skill.Style.ONE_HANDED, 64)
+	GameState.set_mastery(Skill.Style.MACE, 212)
 
 	QuestLog.clear()
 	_check(QuestLog.start(&"argo_first_errand"), "(setup) Argo's errand can be taken")
@@ -282,6 +285,11 @@ func _test_round_trip() -> void:
 		data["game"].erase("play_time")
 	_check(JSON.stringify(after) == JSON.stringify(before),
 			"a save of the loaded game is the save it was loaded from, field for field")
+	# The boars Argo's errand wanted were kills with the sword in hand, a trailing style.
+	_check(GameState.mastery(Skill.Style.MACE) == 212
+			and GameState.mastery(Skill.Style.ONE_HANDED) == 64 + 3 * GameState.MASTERY_CATCH_UP,
+			"every style's mastery comes back (%d, %d)" % [GameState.mastery(Skill.Style.ONE_HANDED),
+				GameState.mastery(Skill.Style.MACE)])
 	_check(GameState.world_seed == 424242 and map.floor_number == 2 and _fingerprint(map) == fingerprint,
 			"the same floor 2 grows back from the saved seed, wall for wall")
 	_check(player.position.is_equal_approx(spot) and player.facing == Vector2.LEFT,
@@ -795,6 +803,23 @@ func _test_modes_in_memory() -> void:
 			and repicked["game"]["explored"].has("floor_%d" % kept_floor),
 			"a version 9 save forgets a floor above 90 that picked again (world %d, floor %d) and keeps one that didn't (%d)" % [
 				moved_world, moved_floor, kept_floor])
+	# Version 10 knew sword skills by level: every style starts where the level expects.
+	var trained := SaveGame._migrate({"game": {"level": 40}}, 10)
+	var expected := FloorTuning.mastery_for_level(40)
+	var every_style := true
+	for style in SkillLibrary.STYLES:
+		every_style = every_style and trained["game"].get("mastery", {}).get(Skill.STYLE_KEYS[style]) == expected
+	_check(every_style and expected > 0, "a version 10 save trains every style as far as its level expects (%d)" % expected)
+	GameState.from_save(trained["game"])
+	Inventory.clear()
+	var blade := ItemLibrary.get_item(&"anneal_blade")
+	Inventory.add(blade)
+	Inventory.equip(blade)
+	var vorpal := SkillLibrary.get_skill(&"vorpal_strike")
+	_check(vorpal in GameState.known_skills(), "so a level-40 swordsman still knows Vorpal Strike")
+	var kept := SaveGame._migrate({"game": {"level": 40, "mastery": {"rapier": 7}}}, 10)
+	_check(kept["game"]["mastery"] == {"rapier": 7}, "and a save that already has mastery keeps it")
+	Inventory.clear()
 	GameState.from_save({"mode": "nonsense"})
 	_check(GameState.mode == GameState.Mode.STANDARD, "a mode nobody knows loads as standard")
 	GameState.from_save({})
@@ -825,6 +850,9 @@ func _test_new_game() -> void:
 			"a new game starts over: level 1, no Col, full HP, no flags, nothing cleared")
 	_check(Inventory.is_empty() and QuestLog.active_count() == 0 and QuestLog.completed_count() == 0,
 			"with an empty bag and an empty journal")
+	_check(Inventory.equipped(&"weapon") != null and Inventory.equipped(&"weapon").id == SaveGame.STARTING_WEAPON
+			and SkillLibrary.get_skill(&"slant") in GameState.known_skills(),
+			"and a sword in hand, which knows Slant")
 	_check(GameState.world_seed != old_seed and GameState.mode == GameState.Mode.STANDARD,
 			"on a new seed, as a standard game")
 	_check(SceneRouter.current_map() != null and GameState.current_floor == 1,

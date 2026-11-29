@@ -60,6 +60,14 @@ var defending := false
 var post_motion := 0
 ## Set when poise runs out: the next turn is lost and damage taken goes up.
 var staggered := false
+## The skill its last action was, by id, for Skill Connect
+## ([member Skill.connects_from]); empty after anything else -- Defend, an item, a
+## lost turn, a charge drawn up.
+var last_skill: StringName = &""
+## A charge-up drawn back and not yet released ([member Skill.charge]), and who it
+## was aimed at. Released on its next turn without asking; lost to a lost turn.
+var charging: Skill = null
+var charge_target: Combatant = null
 
 ## The HP bars still to come after this one ([BossPhase]), in order, and how many
 ## bars it started with. [member max_hp] is one bar's worth.
@@ -120,7 +128,7 @@ static func from_player() -> Combatant:
 	c.speed = GameState.total_speed()
 	c.max_poise = GameState.max_poise()
 	c.poise = c.max_poise
-	c.skills = SkillLibrary.for_level(GameState.level)
+	c.skills = GameState.known_skills()
 	c.weapon_damage = GameState.weapon_damage()
 	return c
 
@@ -172,6 +180,16 @@ func effective_defense() -> int:
 
 func effective_speed() -> int:
 	return maxi(1, roundi(speed * _stat_multiplier(StatusEffect.Kind.SPEED_MOD)))
+
+
+## How much of a blow's damage it takes, by its statuses ([constant StatusEffect.Kind.DAMAGE_TAKEN_MOD]).
+func damage_taken_scale() -> float:
+	return _stat_multiplier(StatusEffect.Kind.DAMAGE_TAKEN_MOD)
+
+
+## How much of a blow's poise it takes ([constant StatusEffect.Kind.POISE_TAKEN_MOD]).
+func poise_taken_scale() -> float:
+	return _stat_multiplier(StatusEffect.Kind.POISE_TAKEN_MOD)
 
 
 ## Loses its turn this round: stunned by a status, or reeling from a stagger.
@@ -239,6 +257,8 @@ func enter_phase() -> BossPhase:
 	statuses.clear()
 	staggered = false
 	post_motion = 0
+	charging = null
+	charge_target = null
 	poise = max_poise
 	if not next.display_name.is_empty():
 		display_name = next.display_name

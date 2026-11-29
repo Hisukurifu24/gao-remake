@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/slash_double.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/Death.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/DeathDisabled.png" id="icon_off"]
+[ext_resource type="Resource" path="res://resources/statuses/exposed.tres" id="status"]
+
+[resource]
+script = ExtResource("skill")
+id = &"zekkuu"
+display_name = "Zekkuu"
+description = "Six cuts through empty air and whatever is standing in it, leaving it open. Connects from Gengetsu or Tsujikaze."
+kind = 0
+target = 0
+damage = 1
+style = 3
+power = 70
+hits = 6
+accuracy = 92
+crit_chance = 10
+stagger = 8
+cooldown = 5
+post_motion = 1
+charge = 0
+connects_from = Array[StringName]([&"gengetsu", &"tsujikaze"])
+applies = ExtResource("status")
+apply_chance = 100
+unlock_mastery = 900
+announce = "%s: Zekkuu!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 1.15
+cue_rhythm = 4

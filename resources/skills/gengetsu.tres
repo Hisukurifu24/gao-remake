@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/cut_double.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/MagicWeapon.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/MagicWeaponDisabled.png" id="icon_off"]
+
+[resource]
+script = ExtResource("skill")
+id = &"gengetsu"
+display_name = "Gengetsu"
+description = "Three cuts that follow the moon's phases. Straight after Reaver, the four run together."
+kind = 0
+target = 0
+damage = 1
+style = 3
+power = 72
+hits = 3
+accuracy = 92
+crit_chance = 10
+stagger = 10
+cooldown = 3
+post_motion = 0
+charge = 0
+connects_from = Array[StringName]([&"reaver"])
+unlock_mastery = 180
+announce = "%s: Gengetsu!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 0.9
+cue_rhythm = 4

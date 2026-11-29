@@ -11,6 +11,7 @@ description = "The last thing Ignath forged, still warm at the hilt, where\nan e
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 1
 rarity = 2
 attack_bonus = 44
 defense_bonus = 1

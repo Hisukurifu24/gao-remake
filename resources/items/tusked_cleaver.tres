@@ -11,6 +11,7 @@ description = "Hacked from the tusk of a boss of the meadows.\nHeavier at the ti
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 3
 rarity = 2
 attack_bonus = 9
 speed_bonus = 1

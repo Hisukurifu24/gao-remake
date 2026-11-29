@@ -11,6 +11,7 @@ description = "Illfang's drop, and the reason the front line queued for the firs
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 1
 rarity = 2
 attack_bonus = 10
 defense_bonus = 2

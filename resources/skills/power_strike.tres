@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/impact.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Job & Action/Repair.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Job & Action/RepairDisabled.png" id="icon_off"]
+
+[resource]
+script = ExtResource("skill")
+id = &"power_strike"
+display_name = "Power Strike"
+description = "The mace's first skill: the whole weight of the head brought down on one spot."
+kind = 0
+target = 0
+damage = 3
+style = 4
+power = 145
+hits = 1
+accuracy = 95
+crit_chance = 5
+stagger = 24
+cooldown = 2
+post_motion = 0
+charge = 0
+connects_from = Array[StringName]([])
+unlock_mastery = 0
+announce = "%s: Power Strike!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 0.65
+cue_rhythm = 1

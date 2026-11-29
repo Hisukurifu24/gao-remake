@@ -11,6 +11,7 @@ description = "Cut from the Hollow Warden's core and still warm when it came out
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 1
 rarity = 2
 attack_bonus = 15
 defense_bonus = 2

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/sand_burst.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/Downgrade.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/DowngradeDisabled.png" id="icon_off"]
+[ext_resource type="Resource" path="res://resources/statuses/sundered.tres" id="status"]
+
+[resource]
+script = ExtResource("skill")
+id = &"bastion_break"
+display_name = "Bastion Break"
+description = "A blow aimed at armour rather than flesh. What it lands on is sundered: its defence cracks."
+kind = 0
+target = 0
+damage = 3
+style = 4
+power = 230
+hits = 1
+accuracy = 88
+crit_chance = 8
+stagger = 34
+cooldown = 4
+post_motion = 2
+charge = 0
+connects_from = Array[StringName]([])
+applies = ExtResource("status")
+apply_chance = 100
+unlock_mastery = 65
+announce = "%s: Bastion Break!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 1.05
+cue_rhythm = 1

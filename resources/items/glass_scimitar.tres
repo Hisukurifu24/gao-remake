@@ -11,6 +11,7 @@ description = "Sand fired to glass and folded until it holds an edge. Cuts deep 
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 3
 rarity = 2
 attack_bonus = 30
 defense_bonus = -4

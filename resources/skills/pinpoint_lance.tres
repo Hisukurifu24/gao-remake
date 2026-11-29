@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/cut.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/Vision.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/VisionDisabled.png" id="icon_off"]
+[ext_resource type="Resource" path="res://resources/statuses/slowed.tres" id="status"]
+
+[resource]
+script = ExtResource("skill")
+id = &"pinpoint_lance"
+display_name = "Pinpoint Lance"
+description = "A thrust into a joint, placed rather than swung. It never misses, and what it hits moves slower."
+kind = 0
+target = 0
+damage = 2
+style = 2
+power = 170
+hits = 1
+accuracy = 100
+crit_chance = 20
+stagger = 30
+cooldown = 3
+post_motion = 0
+charge = 0
+connects_from = Array[StringName]([])
+applies = ExtResource("status")
+apply_chance = 100
+unlock_mastery = 620
+announce = "%s: Pinpoint Lance!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 0.65
+cue_rhythm = 3

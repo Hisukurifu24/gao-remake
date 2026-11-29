@@ -11,6 +11,7 @@ description = "Starter steel, and barely steel at that. Still better than your f
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 1
 rarity = 0
 attack_bonus = 3
 price = 80

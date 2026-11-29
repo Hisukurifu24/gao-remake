@@ -25,6 +25,11 @@ const OUTRO_TIME := 1.1
 ## half too, centred in the same slot, so the text lines up down the menu.
 const ICON_SLOT := Vector2(12, 12)
 const ICON := "res://assets/ninja_adventure/Ui/Skill Icon/"
+## The most rows the menu shows at once; a longer list (a style's eight skills and
+## the general two) scrolls under the cursor.
+const MAX_ROWS := 6
+## Beside a skill that would land as a Skill Connect if chosen now.
+const CONNECT_MARK := "Connect"
 ## Root commands that aren't a skill. Attack wears the plain attack's own.
 const COMMAND_ICONS := {
 	Command.SKILLS: ["Spell/AttackUpgrade", "Spell/AttackUpgradeDisabled"],
@@ -49,6 +54,8 @@ var _target_rows: Array[Combatant] = []
 ## The text of each menu row, without the cursor. Kept beside the Labels so
 ## repainting the selection doesn't have to parse what it drew last time.
 var _rows_text := PackedStringArray()
+## The first row shown, when there are more than [constant MAX_ROWS].
+var _first := 0
 ## Held between choosing a skill and choosing who it lands on.
 var _staged: Skill = null
 var _actor: Combatant = null
@@ -275,7 +282,11 @@ func _show_skills() -> void:
 	for i in _skill_rows.size():
 		var skill := _skill_rows[i]
 		var left := _actor.cooldown_left(skill)
-		labels.append("%s  (%d)" % [skill.label(), left] if left > 0 else skill.label())
+		var text := "%s  (%d)" % [skill.label(), left] if left > 0 else skill.label()
+		# What would land as a Skill Connect says so before it is chosen.
+		if left <= 0 and skill.connects_after(_actor.last_skill):
+			text += "  " + CONNECT_MARK
+		labels.append(text)
 		if left > 0:
 			locked.append(i)
 		icons.append(skill.icon_disabled if left > 0 and skill.icon_disabled != null else skill.icon)
@@ -320,6 +331,7 @@ func _populate(labels: PackedStringArray, locked: PackedInt32Array,
 		row.queue_free()
 
 	_selected = -1
+	_first = 0
 	for i in labels.size():
 		# Cursor, icon, text: the cursor is its own label so the icons stay in
 		# a column whichever row it is on.
@@ -360,8 +372,18 @@ func _move_selection(step: int) -> void:
 
 
 func _paint() -> void:
-	for i in _list.get_child_count():
+	# The window follows the cursor; a "^" or "v" in the cursor column says there
+	# is more past an edge.
+	var count := _list.get_child_count()
+	if _selected < _first:
+		_first = _selected
+	elif _selected >= _first + MAX_ROWS:
+		_first = _selected - MAX_ROWS + 1
+	_first = clampi(_first, 0, maxi(0, count - MAX_ROWS))
+	var last := mini(count, _first + MAX_ROWS) - 1
+	for i in count:
 		var row := _list.get_child(i)
+		row.visible = i >= _first and i <= last
 		var color := UiPalette.GLASS_TEXT
 		if row.get_meta(&"locked", false):
 			color = UiPalette.GLASS_LOCKED
@@ -372,6 +394,10 @@ func _paint() -> void:
 		for label in [cursor, text]:
 			label.add_theme_color_override(&"font_color", color)
 		cursor.text = ">" if i == _selected else ""
+		if i != _selected and i == _first and _first > 0:
+			cursor.text = "^"
+		elif i != _selected and i == last and last < count - 1:
+			cursor.text = "v"
 		text.text = _rows_text[i]
 
 	# What the row under the cursor does goes in the message line, which has
@@ -383,8 +409,7 @@ func _paint() -> void:
 		# What it lands as goes first -- the plain attack's is the weapon's -- since
 		# that is what a "Weak!" asked you to remember.
 		var skill: Skill = _skill_rows[_selected]
-		var damage := Skill.damage_name(_actor.damage_of(skill)) if skill.kind == Skill.Kind.STRIKE else ""
-		hint = skill.description if damage.is_empty() else "%s: %s" % [damage, skill.description]
+		hint = skill_hint(skill, _actor.damage_of(skill))
 	elif _phase == Phase.ITEMS and _selected < _item_rows.size():
 		hint = _item_rows[_selected].item.description
 	_show_line(hint if not hint.is_empty() else _said, not hint.is_empty())
@@ -392,6 +417,20 @@ func _paint() -> void:
 	# Collapse onto the new rows: the panel is anchored bottom-right and grows up
 	# and left.
 	UiLayout.shrink_wrap(_menu)
+
+
+## What the message line says of [param skill] under the cursor, landing as
+## [param damage]: what it is made of and its shape first -- "Slash, 4 hits:",
+## "Pierce, charged:" -- then its own words.
+static func skill_hint(skill: Skill, damage: Skill.Damage) -> String:
+	var tags := PackedStringArray()
+	if skill.kind == Skill.Kind.STRIKE and damage != Skill.Damage.NONE:
+		tags.append(Skill.damage_name(damage))
+	if skill.hits > 1:
+		tags.append("%d hits" % skill.hits)
+	if skill.charge > 0:
+		tags.append("charged")
+	return skill.description if tags.is_empty() else "%s: %s" % [", ".join(tags), skill.description]
 
 
 ## Tells whoever draws the enemies which one the cursor is on, so targeting

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/rock_spike.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/RockSpike.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/RockSpikeDisabled.png" id="icon_off"]
+
+[resource]
+script = ExtResource("skill")
+id = &"quake_breaker"
+display_name = "Quake Breaker"
+description = "A blow into the ground that throws everything in front of you off balance."
+kind = 0
+target = 1
+damage = 3
+style = 4
+power = 90
+hits = 1
+accuracy = 92
+crit_chance = 5
+stagger = 18
+cooldown = 3
+post_motion = 1
+charge = 0
+connects_from = Array[StringName]([])
+unlock_mastery = 20
+announce = "%s: Quake Breaker!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 0.85
+cue_rhythm = 4

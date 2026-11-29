@@ -85,6 +85,15 @@ func _ready() -> void:
 	while GameState.is_input_locked():
 		await get_tree().process_frame
 	await _frames(2)
+	# A sword in hand with every one of its skills, as a new game starts with the
+	# sword: the fights below swing Slant and Vorpal Strike.
+	SaveGame.give_starting_kit()
+	GameState.set_mastery(Skill.Style.ONE_HANDED, FloorTuning.MASTERY_MAX)
+	if "--skills" in OS.get_cmdline_user_args():
+		await _capture_skills(main)
+		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
+		get_tree().quit()
+		return
 	if "--cracks" in OS.get_cmdline_user_args():
 		for shot: Array in CRACK_SHOTS:
 			await _capture_crack(main, shot[0], shot[1])
@@ -458,6 +467,75 @@ func _capture_affinity() -> void:
 				await _wait(0.5)
 				await _capture("07w_combat_weak" if affinity > 0 else "07w_combat_resist")
 				break
+	await _finish()
+
+
+## Sword skills by style and mastery: the skill menu with a whole ladder in it,
+## scrolled, a connect offered, a multi-hit landing blow by blow, a charge drawn
+## back, and the Status tab's mastery line -- for a sword and a rapier.
+func _capture_skills(main: Node) -> void:
+	GameState.level = 70
+	GameState.attack = 2
+	GameState.defense = 100000
+	GameState.set_hp(GameState.total_max_hp())
+	FloorGenerator.shape_override = FloorDefinition.Shape.CLASSIC
+	var map := await _enter(FIGHT_FLOOR)
+	FloorGenerator.shape_override = -1
+	var walls := map.get_node("Walls") as TileMapLayer
+	var lab: Rect2i = map.get_meta(&"labyrinth")
+	var player := map.get_node("Player") as Player
+	var monsters := _monsters_on(map)
+	var room := _room_cell(map, walls, lab, player.position)
+	await _start_fight(player, monsters.pop_back(), walls, room[0], room[1])
+	await _until_command()
+	await _press(&"move_down")
+	await _press(&"interact")
+	await _capture("07x_skills_menu")
+	for i in 7:
+		await _press(&"move_down")
+	await _capture("07x_skills_scrolled")
+	await _press(&"ui_cancel")
+	var foe: Combatant = CombatManager.living_enemies()[0]
+	_submit(CombatAction.use(SkillLibrary.get_skill(&"slant"), foe))
+	await _until_command()
+	await _press(&"move_down")
+	await _press(&"interact")
+	await _capture("07x_skills_connect")
+	await _press(&"ui_cancel")
+	foe.hp = foe.max_hp
+	_submit(CombatAction.use(SkillLibrary.get_skill(&"vertical_square"), foe))
+	# Past its press (cue_lead) and the lunge, into the second and third blows.
+	await _wait(SkillLibrary.get_skill(&"vertical_square").cue_lead + TimingWindow.REACH + 0.35)
+	await _capture("07x_skills_multihit")
+	await _until_command()
+	foe.hp = foe.max_hp
+	_submit(CombatAction.use(SkillLibrary.get_skill(&"nova_ascension"), foe))
+	await _wait(0.3)
+	await _capture("07x_skills_charge")
+	await _until_command()
+	await _finish()
+
+	var menu := main.get_node("GameMenu")
+	menu.call(&"open", 0, true)
+	await _wait(0.2)
+	await _capture("07x_status_sword")
+	menu.call(&"close")
+	await _frames(2)
+	var rapier := ItemLibrary.get_item(&"duelists_rapier")
+	Inventory.add(rapier)
+	Inventory.equip(rapier)
+	GameState.set_mastery(Skill.Style.RAPIER, 400)
+	menu.call(&"open", 0, true)
+	await _wait(0.2)
+	await _capture("07x_status_rapier")
+	menu.call(&"close")
+	await _frames(2)
+	await _start_fight(player, monsters.pop_back(), walls, room[0], room[1])
+	await _until_command()
+	await _press(&"move_down")
+	await _press(&"interact")
+	await _capture("07x_skills_rapier")
+	await _press(&"ui_cancel")
 	await _finish()
 
 

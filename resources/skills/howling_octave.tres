@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/slash_double.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/BookWind.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/BookWindDisabled.png" id="icon_off"]
+
+[resource]
+script = ExtResource("skill")
+id = &"howling_octave"
+display_name = "Howling Octave"
+description = "Eight blows without a breath between them. Connects from Vertical Square or Sonic Leap -- and leaves you wide open after."
+kind = 0
+target = 0
+damage = 1
+style = 1
+power = 30
+hits = 8
+accuracy = 90
+crit_chance = 8
+stagger = 6
+cooldown = 4
+post_motion = 1
+charge = 0
+connects_from = Array[StringName]([&"vertical_square", &"sonic_leap"])
+unlock_mastery = 620
+announce = "%s: Howling Octave!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 1.1
+cue_rhythm = 4

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/slash_double.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Meteo/Moon.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Meteo/MoonDisabled.png" id="icon_off"]
+
+[resource]
+script = ExtResource("skill")
+id = &"fell_crescent"
+display_name = "Fell Crescent"
+description = "A leaping cut that falls like a crescent moon. Hits hard enough to break a guard wide open."
+kind = 0
+target = 0
+damage = 1
+style = 3
+power = 170
+hits = 1
+accuracy = 90
+crit_chance = 12
+stagger = 32
+cooldown = 3
+post_motion = 1
+charge = 0
+connects_from = Array[StringName]([])
+unlock_mastery = 40
+announce = "%s: Fell Crescent!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 0.7
+cue_rhythm = 1

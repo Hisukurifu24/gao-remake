@@ -37,6 +37,8 @@ const MAX_ROUNDS := 50
 ## A held change ([member BossPhase.hold]): the broken shape flickers this share
 ## of the hold in silence before anything is said.
 const HELD_BREAK := 0.5
+## A multi-hit skill's blows land this share of [member step_delay] apart.
+const HIT_BEAT_SHARE := 0.2
 
 ## Seconds the loop waits after each step so a view can animate it. Tests set
 ## this to 0; the runner then yields a frame instead, keeping the loop async
@@ -282,6 +284,15 @@ func _take_turn(actor: Combatant, result: CombatResult) -> bool:
 		return await _settle(result)
 
 	if incapacitated:
+		# A charge drawn back is the first thing a lost turn costs.
+		if actor.charging != null:
+			var lost := CombatReport.make(CombatReport.Kind.CHARGE_LOST, actor,
+					"%s loses the charge on %s!" % [actor.display_name, actor.charging.label()])
+			lost.skill = actor.charging
+			actor.charging = null
+			actor.charge_target = null
+			await _report(lost)
+		actor.last_skill = &""
 		var reason := "reels, off balance" if was_staggered else "cannot move"
 		var skipped := CombatReport.make(CombatReport.Kind.SKIPPED, actor,
 				"%s %s." % [actor.display_name, reason])
@@ -291,7 +302,12 @@ func _take_turn(actor: Combatant, result: CombatResult) -> bool:
 		return await _settle(result)
 
 	_broke_poise = false
-	var action := await _decide(actor)
+	var action: CombatAction = null
+	if actor.charging != null:
+		# A charge drawn back lands now, nobody asked.
+		action = CombatAction.use(actor.charging, actor.charge_target)
+	else:
+		action = await _decide(actor)
 	await _resolve(actor, action, result)
 	# Read before settling: a bar breaking there may strike out of turn (a
 	# parting, an opener), and its stagger is the boss's, not this actor's.
@@ -357,6 +373,9 @@ func _decide(actor: Combatant) -> CombatAction:
 
 
 func _resolve(actor: Combatant, action: CombatAction, result: CombatResult) -> void:
+	# Anything but a skill breaks a chain; a skill sets its own link as it resolves.
+	if action.kind != CombatAction.Kind.SKILL:
+		actor.last_skill = &""
 	match action.kind:
 		CombatAction.Kind.DEFEND:
 			actor.defending = true
@@ -418,15 +437,39 @@ func _resolve_flee(actor: Combatant, result: CombatResult) -> void:
 
 func _resolve_skill(actor: Combatant, action: CombatAction) -> void:
 	var skill := action.skill
+	# A charge-up chosen is a turn spent drawing it back ([member Skill.charge]);
+	# the turn loop releases it on the next one, as this same call.
+	if skill.charge > 0 and actor.charging != skill:
+		actor.charging = skill
+		actor.charge_target = action.target
+		actor.last_skill = &""
+		var drawn := CombatReport.make(CombatReport.Kind.CHARGE, actor,
+				"%s draws back for %s..." % [actor.display_name, skill.label()])
+		drawn.skill = skill
+		await _report(drawn)
+		return
+	var released := actor.charging == skill
+	actor.charging = null
+	actor.charge_target = null
+
 	var report := CombatReport.make(CombatReport.Kind.SKILL, actor, skill.announcement(actor.display_name))
 	report.skill = skill
+	# Skill Connect: straight out of a skill it connects from, it lands harder and
+	# the earlier skill's recovery is cancelled. A charge released connects from
+	# nothing -- the turn spent drawing it back was the break.
+	report.connected = not released and skill.connects_after(actor.last_skill)
+	if report.connected:
+		actor.post_motion = 0
+		report.text = "Skill Connect! " + report.text
+	actor.last_skill = skill.id
 
 	var targets := _targets_for(actor, skill, action.target)
 	report.timed = await _time(actor, skill, targets)
 	for target in targets:
 		match skill.kind:
 			Skill.Kind.STRIKE:
-				report.add_hit(_apply_strike(actor, target, skill, report.timed))
+				for hit in _apply_strikes(actor, target, skill, report.timed, report.connected):
+					report.add_hit(hit)
 			Skill.Kind.HEAL:
 				var hit := CombatReport.Hit.new(target)
 				hit.amount = target.heal(CombatMath.healing(actor, skill))
@@ -472,9 +515,31 @@ func _time(actor: Combatant, skill: Skill, targets: Array[Combatant]) -> bool:
 	return window.is_timed()
 
 
-func _apply_strike(actor: Combatant, target: Combatant, skill: Skill, timed := false) -> CombatReport.Hit:
+## Every blow [param skill] lands on [param target] ([member Skill.hits]), each
+## rolled on its own, then its status once if any of them landed. A target that
+## falls or breaks a bar takes no more of them: what was left is lost, as a bar's
+## overflow is. With one hit the dice are asked what they always were.
+func _apply_strikes(actor: Combatant, target: Combatant, skill: Skill, timed := false,
+		connected := false) -> Array[CombatReport.Hit]:
+	var hits: Array[CombatReport.Hit] = []
+	var landed := false
+	for beat in maxi(1, skill.hits):
+		if not target.is_alive() or target.breaking:
+			break
+		var hit := _apply_strike(actor, target, skill, timed, connected)
+		hit.beat = beat
+		hits.append(hit)
+		landed = landed or not hit.missed
+	# A bar just broken starts its phase clean; nothing rides over into it.
+	if landed and target.is_alive() and not target.breaking and CombatMath.rolls_status(skill, _rng):
+		target.apply_status(skill.applies)
+	return hits
+
+
+func _apply_strike(actor: Combatant, target: Combatant, skill: Skill, timed := false,
+		connected := false) -> CombatReport.Hit:
 	var hit := CombatReport.Hit.new(target)
-	var roll := CombatMath.strike(actor, target, skill, _rng, timed)
+	var roll := CombatMath.strike(actor, target, skill, _rng, timed, connected)
 	if roll["missed"]:
 		hit.missed = true
 		return hit
@@ -485,11 +550,8 @@ func _apply_strike(actor: Combatant, target: Combatant, skill: Skill, timed := f
 		# A duel is decided at half; nobody goes down in one.
 		amount = mini(amount, target.hp - 1)
 	hit.amount = -target.take_damage(amount)
-	hit.staggered = target.take_stagger(CombatMath.poise_damage(actor, skill, hit.affinity, timed))
+	hit.staggered = target.take_stagger(CombatMath.poise_damage(actor, skill, hit.affinity, timed, target))
 	_broke_poise = _broke_poise or hit.staggered
-	# A bar just broken starts its phase clean; nothing rides over into it.
-	if target.is_alive() and not target.breaking and CombatMath.rolls_status(skill, _rng):
-		target.apply_status(skill.applies)
 	return hit
 
 
@@ -514,7 +576,7 @@ func _targets_for(actor: Combatant, skill: Skill, chosen: Combatant) -> Array[Co
 		_:
 			if chosen != null and chosen.is_alive() and chosen in opposition:
 				return [chosen]
-			return [opposition[0]] if not opposition.is_empty() else []
+			return [opposition[0]] if not opposition.is_empty() else [] as Array[Combatant]
 
 
 func _announce_defeat(fallen: Combatant) -> void:
@@ -739,16 +801,23 @@ func _end(result: CombatResult) -> void:
 
 func _report(report: CombatReport) -> void:
 	action_resolved.emit(report)
-	await _pause()
+	await _pause(report.beats() - 1)
 
 
-## The beat between steps. Yields a frame even at zero delay so the loop stays a
-## coroutine and a view always gets a chance to draw.
-func _pause() -> void:
+## The beat between steps, and [param extra_beats] of [method hit_beat] more for
+## the blows of a multi-hit skill to land. Yields a frame even at zero delay so the
+## loop stays a coroutine and a view always gets a chance to draw.
+func _pause(extra_beats := 0) -> void:
 	if step_delay > 0.0:
-		await get_tree().create_timer(step_delay).timeout
+		await get_tree().create_timer(step_delay + maxi(0, extra_beats) * hit_beat()).timeout
 	else:
 		await get_tree().process_frame
+
+
+## Seconds between the blows of a multi-hit skill ([member Skill.hits]), for the
+## view that lands them one after another: a share of [member step_delay].
+func hit_beat() -> float:
+	return step_delay * HIT_BEAT_SHARE
 
 
 func _living(group: Array[Combatant]) -> Array[Combatant]:

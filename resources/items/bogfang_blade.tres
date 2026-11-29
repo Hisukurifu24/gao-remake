@@ -11,6 +11,7 @@ description = "A fang as long as your arm, from a boss of the fens.\nIt still sm
 icon = ExtResource("icon")
 kind = 1
 damage = 2
+style = 1
 rarity = 2
 attack_bonus = 29
 defense_bonus = 1

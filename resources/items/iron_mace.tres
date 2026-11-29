@@ -11,6 +11,7 @@ description = "A smith's kind of weapon: an iron head on a short haft. It doesn'
 icon = ExtResource("icon")
 kind = 1
 damage = 3
+style = 4
 rarity = 1
 attack_bonus = 6
 defense_bonus = 1

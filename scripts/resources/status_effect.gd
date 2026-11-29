@@ -17,6 +17,11 @@ enum Kind {
 	DEFENSE_MOD,       ## as above.
 	SPEED_MOD,         ## as above; changes turn order from the next round.
 	STUN,              ## The carrier loses its turn entirely.
+	## [member magnitude] percent more (or less) of every blow's damage taken. Added
+	## after the stat kinds so no saved or authored kind moved.
+	DAMAGE_TAKEN_MOD,
+	## As above for the poise every blow takes: a guard that breaks sooner.
+	POISE_TAKEN_MOD,
 }
 
 @export var id: StringName = &""
@@ -39,9 +44,11 @@ enum Kind {
 @export var is_debuff := true
 
 
-## True for the kinds that change a stat rather than move HP around.
+## True for the kinds that scale a number rather than move HP around: a stat, or
+## what the carrier takes.
 func is_modifier() -> bool:
-	return kind in [Kind.ATTACK_MOD, Kind.DEFENSE_MOD, Kind.SPEED_MOD]
+	return kind in [Kind.ATTACK_MOD, Kind.DEFENSE_MOD, Kind.SPEED_MOD,
+			Kind.DAMAGE_TAKEN_MOD, Kind.POISE_TAKEN_MOD]
 
 
 ## A multiplier for the stat this effect modifies, 1.0 for everything else.

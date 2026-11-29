@@ -23,7 +23,9 @@ extends Node
 ## (a [code].fight[/code] file beside the slot), so closing the game to get out of
 ## a losing one is losing it. A marathon is never saved at all.
 
-const VERSION := 10
+const VERSION := 11
+## The weapon a new game starts with on ([method give_starting_kit]).
+const STARTING_WEAPON := &"bronze_sword"
 ## The floors version 4's world built by hand. Floor 40 joined them in version 5.
 const V4_AUTHORED: Array[int] = [1, 10, 25]
 ## The floors version 5's world built by hand. Floor 50 joined them in version 6.
@@ -318,6 +320,17 @@ func _migrate(data: Dictionary, from_version: int) -> Dictionary:
 	if from_version < 10:
 		# And version 9 generated floor 90, which is the Vigil now.
 		_became_authored(data, V9_AUTHORED, FloorRegistry.AUTHORED.keys())
+	if from_version < 11:
+		# Version 10 knew every sword skill by level, whatever was in hand. Every
+		# style starts at the mastery the save's level expects, so nobody loads a
+		# game to find a skill they had gone.
+		var game: Variant = data.get("game")
+		if game is Dictionary and not game.has("mastery"):
+			var expected := FloorTuning.mastery_for_level(maxi(1, SaveCodec.whole(game.get("level"), 1)))
+			var trained := {}
+			for style in SkillLibrary.STYLES:
+				trained[Skill.STYLE_KEYS[style]] = expected
+			game["mastery"] = trained
 	return data
 
 
@@ -399,9 +412,22 @@ func new_game(to_slot: int, mode := GameState.Mode.STANDARD, avatar := "") -> vo
 		GameState.player_name = cleaned
 	QuestLog.from_save({})
 	Inventory.from_save({})
+	give_starting_kit()
 	slot = 0 if mode == GameState.Mode.MARATHON else clampi(to_slot, 0, SLOTS)
 	_clear_fight(slot)
 	await SceneRouter.enter_floor(1)
+
+
+## What a new game starts holding: [constant STARTING_WEAPON], worn. A style's
+## sword skills come with a weapon of it, and a player with none would start the
+## game with nothing but a plain swing. Put on after the empty save is loaded, so
+## an old save that never had it is not given one.
+func give_starting_kit() -> void:
+	if Inventory.equipped(&"weapon") != null:
+		return
+	var sword := ItemLibrary.get_item(STARTING_WEAPON)
+	if sword != null and Inventory.add(sword) == 1:
+		Inventory.equip(sword)
 
 
 ## Leaves the game for the title screen, saving it first when [param save_first]

@@ -96,6 +96,7 @@ func _ready() -> void:
 	EventBus.map_area_entered.connect(_on_map_area_entered)
 	EventBus.title_requested.connect(_on_title_requested)
 	EventBus.leveled_up.connect(_on_leveled_up)
+	EventBus.skill_learned.connect(_on_skill_learned)
 	EventBus.quest_accepted.connect(func(_id: StringName) -> void: play(&"quest_accepted"))
 	EventBus.quest_completed.connect(func(_id: StringName) -> void: play(&"quest_done"))
 	EventBus.boss_room_found.connect(func(_floor: int) -> void: play(&"secret"))
@@ -314,6 +315,15 @@ func _on_leveled_up(_level: int) -> void:
 			_after_fight.append(&"level_up")
 		return
 	play(&"level_up")
+
+
+## A sword skill in reach: held, like a level, until the fight it was earned in is won.
+func _on_skill_learned(_id: StringName) -> void:
+	if CombatManager.is_running():
+		if &"solved" not in _after_fight:
+			_after_fight.append(&"solved")
+		return
+	play(&"solved")
 
 
 ## The world paying: a chest, a sale, a quest, a purse picked up. A fight's pay

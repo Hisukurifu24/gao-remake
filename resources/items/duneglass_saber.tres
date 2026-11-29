@@ -11,6 +11,7 @@ description = "Sand fused to glass where a boss of the desert fell.\nLight, and 
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 3
 rarity = 2
 attack_bonus = 34
 speed_bonus = 2

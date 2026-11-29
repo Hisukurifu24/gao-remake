@@ -114,6 +114,20 @@ func _test_content() -> void:
 			kinds[item.damage] = true
 	_check(untyped.is_empty(), "every weapon, and only a weapon, names its damage (%s)" % untyped)
 	_check(kinds.size() == 3, "there are weapons of all three damage types")
+	# And its style decides its sword skills: a weapon with none would offer only the
+	# general ones, and anything else naming one would be saying something untrue.
+	var styleless := PackedStringArray()
+	var styles := {}
+	for item in ItemLibrary.all():
+		if (item.kind == Item.Kind.WEAPON) != (item.style != Skill.Style.NONE):
+			styleless.append(item.id)
+		if item.kind == Item.Kind.WEAPON:
+			styles[item.style] = true
+	_check(styleless.is_empty(), "every weapon, and only a weapon, names its style (%s)" % styleless)
+	_check(styles.size() == SkillLibrary.STYLES.size(), "there are weapons of every style")
+	_check(ItemLibrary.get_item(SaveGame.STARTING_WEAPON) != null
+			and ItemLibrary.get_item(SaveGame.STARTING_WEAPON).style != Skill.Style.NONE,
+			"a new game starts with a weapon of a style")
 	var maces := PackedStringArray()
 	for id in ShopLibrary.SHOPS:
 		for ware in ShopLibrary.get_shop(StringName(id)).wares:

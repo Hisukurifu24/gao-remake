@@ -11,6 +11,7 @@ description = "Frost grows along it in any weather. Taken from a boss of the sno
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 1
 rarity = 2
 attack_bonus = 40
 defense_bonus = 1

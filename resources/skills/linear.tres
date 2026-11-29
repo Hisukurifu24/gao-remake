@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/cut.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Items & Weapon/Kunai.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Items & Weapon/KunaiDisabled.png" id="icon_off"]
+
+[resource]
+script = ExtResource("skill")
+id = &"linear"
+display_name = "Linear"
+description = "The rapier's first skill: one straight thrust, so fast it is ready again on your next turn."
+kind = 0
+target = 0
+damage = 2
+style = 2
+power = 120
+hits = 1
+accuracy = 100
+crit_chance = 10
+stagger = 14
+cooldown = 1
+post_motion = 0
+charge = 0
+connects_from = Array[StringName]([])
+unlock_mastery = 0
+announce = "%s: Linear!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 0.4
+cue_rhythm = 2

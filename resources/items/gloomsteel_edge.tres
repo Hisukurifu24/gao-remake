@@ -11,6 +11,7 @@ description = "Black steel from a boss of the caves, that drinks the lantern lig
 icon = ExtResource("icon")
 kind = 1
 damage = 2
+style = 2
 rarity = 2
 attack_bonus = 20
 defense_bonus = 2

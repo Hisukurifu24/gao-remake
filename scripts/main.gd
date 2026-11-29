@@ -44,6 +44,7 @@ func _continue(args: Dictionary) -> bool:
 		print(notice)
 	if args.has("new") or not SaveGame.exists(chosen):
 		SaveGame.slot = chosen
+		SaveGame.give_starting_kit()
 		return false
 	if await SaveGame.load_slot(chosen):
 		return true
@@ -83,6 +84,9 @@ func _apply_debug_start(args: Dictionary) -> int:
 	var target_level := int(args.get("level", FloorTuning.enemy_level(floor_number)))
 	while GameState.level < target_level:
 		GameState.grant_xp(GameState.xp_to_next_level() - GameState.xp)
+	# The sword a new game starts with, trained as far as the climb would have.
+	SaveGame.give_starting_kit()
+	GameState.set_mastery(GameState.weapon_style(), FloorTuning.expected_mastery(floor_number))
 	GameState.heal_to_full()
 	print("Debug start: floor %d at level %d" % [floor_number, GameState.level])
 	return floor_number

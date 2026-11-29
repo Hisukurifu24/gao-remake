@@ -11,6 +11,7 @@ description = "Tarnwick's answer to the golems that walk down off the ice.\nSlow
 icon = ExtResource("icon")
 kind = 1
 damage = 3
+style = 4
 rarity = 1
 attack_bonus = 36
 defense_bonus = 2

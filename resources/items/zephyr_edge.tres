@@ -11,6 +11,7 @@ description = "A blade that weighs no more than the wind a boss of the sky\nwas 
 icon = ExtResource("icon")
 kind = 1
 damage = 2
+style = 2
 rarity = 2
 attack_bonus = 50
 speed_bonus = 3

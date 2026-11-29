@@ -3216,10 +3216,9 @@ the first slice is **the save/load core and its tests** -- no menus yet.
 - [ ] **Combat UI wants more love** -- not specified yet; the next playtest should
   say what (the command menu, the plates, the target cursor, the log). Candidates
   already on the list: the menu ring under *Suggestions*, timed hits' input window.
-- [ ] **More variety in sword skills** -- today `SkillLibrary.for_level()` hands
-  out a fixed list by level. Ties into what M4 deferred: skill trees / weapon
-  styles, charge-ups and combo chains, statuses with more shapes than
-  damage-over-time. Damage types, which had to come first, are in (below).
+- [x] **More variety in sword skills** -- *decided with the user 2026-11-29*; see
+  **Sword skills: styles and mastery** below. Six skills, all known by level 10, on a
+  climb to level ~120, and the same six whatever was in your hand.
 - [x] **Damage types: slash, pierce, blunt** (2026-11-26). Aincrad's three and no
   more -- no magic in the death game, so no magical type and no elements; Hisukurifu's
   spells stay his own, the GM breaking the world's rules.
@@ -3397,6 +3396,94 @@ the first slice is **the save/load core and its tests** -- no menus yet.
   on `xp_gained` and `col_granted`, drawn by `FloatText`, which `LootDrop` shares): a
   fight's two stacked one over the other, gold and pale blue.
 
+### Sword skills: styles and mastery *(decided with the user 2026-11-29)*
+
+The finding: six player skills, all known by level 10, on a climb that runs to level
+~120 -- a hundred levels of learning nothing -- and the same six whatever weapon is in
+your hand. The user chose, of the options put to them: **weapon mastery** (SAO's
+proficiency) over level unlocks or a skill tree; **skills by weapon style**; **every
+known skill in the menu** (no slots); and all four new mechanics -- **Skill Connect**,
+**charge-ups**, **multi-hit skills** and **new status shapes**.
+
+- **Four styles** (`Skill.Style`): One-Handed Sword, Rapier, Curved Blade, Mace. Every
+  weapon names one (`Item.style`; the inventory test holds it to that). Bare hands have
+  none. A style skill (`Skill.style`) is offered only with a weapon of its style in hand;
+  the general skills (`Style.NONE`: Second Wind, Flash Hit) with anything, and still
+  unlock by level.
+- **Mastery** (`GameState`, one number per style, 0-`MASTERY_MAX` 1000, saved): +1 for
+  every enemy defeated with a weapon of that style worn (`EventBus.enemy_defeated`, so
+  combat never learns mastery exists), **x3 while that style trails your best one** --
+  picking up a mace on floor 60 is a catch-up, not a restart. A style skill unlocks at
+  `Skill.unlock_mastery`. `FloorTuning.expected_mastery(floor)` is what a player arriving
+  there has if they kill the floor's `monster_count` and its boss every floor below with
+  one style: ~80 at floor 10, ~540 at 50, 1000 by about floor 80. The thresholds are set
+  against it, and the balance section fights with the mastery its level expects
+  (`FloorTuning.mastery_for_level`). The first four sword thresholds (0, 20, 40, 65)
+  reproduce the old unlock levels (1, 4, 7, 10), so the early climb is the climb it was.
+- **Eight skills a style**: four by floor ~8, then one at mastery 180 (~floor 19), 380
+  (~36), 620 (~56) and 900 (~76). Each style's ladder has the same shape -- a quick
+  opener, a sweep or second, a guard-breaker, a heavy blow, then the four late ones in
+  some order: a multi-hit, a charge, a combo, a status -- so no style is the one to pick.
+- **Multi-hit** (`Skill.hits`): `power` is *per hit*; each hit rolls accuracy, crit and
+  variance and takes poise on its own, one press times them all, and a target that dies
+  or breaks a bar stops taking them. The status rolls once a target, after its hits.
+  `CombatReport.Hit.beat` is which hit it was, and the stage lands them one after another.
+  With `hits` 1 the dice are asked exactly what they always were.
+- **Charge-ups** (`Skill.charge`): the turn it is chosen is spent drawing it back
+  (`CombatReport.Kind.CHARGE`); on the actor's next turn it is
+  released without asking, and its cooldown starts. A stagger or a stun first loses it
+  (`CHARGE_LOST`). A release connects from nothing: the turn spent drawing it was the break.
+- **Skill Connect** (`Skill.connects_from`): used on the turn straight after one of those
+  skills (or as the follow-up a stagger pays), a skill lands `CombatMath.CONNECT_TAKEN`
+  harder and the earlier skill's post-motion is cancelled. Anything else in between --
+  Defend, an item, a lost turn, a charge -- breaks the chain (`Combatant.last_skill`). The
+  menu marks a skill that would connect; "Connect!" floats over the player.
+- **New status shapes** (`StatusEffect.Kind`): `DAMAGE_TAKEN_MOD` (**Exposed**, takes
+  more of every blow) and `POISE_TAKEN_MOD` (**Shaken**, breaks sooner) -- and player
+  skills that finally put the old ones on monsters: bleed, sunder, daze, slow.
+- **A new game starts with a Bronze Sword worn** (`SaveGame.STARTING_WEAPON`): with no
+  weapon there are no style skills, and a level-1 player had Slant.
+- **Old saves** (version 11): every style starts at the mastery the save's level expects,
+  so nobody loses a skill they had.
+- **The skill menu shows six rows at a time** and scrolls (`BattleHud.MAX_ROWS`). Status
+  shows the worn style, its mastery and the next skill; the bag names a weapon's style.
+
+**Tuned by measurement (2026-11-29).** The first cut made the measured player *worse*
+at the top: Hisukurifu at the level his floor expects went from 13/24 with the old six
+sword skills to 5/24 with all eight, and taking the new skills out one at a time put all
+of it on the three that added **post-motion** (Vertical Square, Howling Octave, Nova
+Ascension -- Rage Spike, with none, was neutral). The auto-player chooses by damage, as
+an attentive player does, and every extra turn eating 1.35x from the hardest hitter in
+the game cost more than the damage bought. So the rule the ladders follow now: a
+**charge pays with its charge** (no post-motion), the 180 tier's combos have none, the
+380 and 620 tiers at most 1, and only a finisher keeps 2. Then every style was probed
+against the sword (16-24 fights a cell, each with its natural plain attack): the curved
+blade and the mace were short at the top (5 and 6 of 16 against 9) until their tier-65
+heavy blows came up to Vorpal Strike's weight (Ukifune 220, Bastion Break 230 at
+post-motion 1, Triangular 3x75) and Zekkuu and Mother's Rosario to post-motion 1; the
+mace then overshot -- 20/24, and 10/24 twelve levels short, where the check allows a
+quarter -- since Sunder cuts through the Immortal Object, so Bastion Break went back to
+post-motion 2 and Titan's Wrath to 4x100 at 2. Against Hisukurifu at his floor's level,
+24 fights each: sword 14, rapier 15, curved 18, mace 14; twelve levels short 5, 3, 7
+and 7. The curved
+blade's 11/16 against floor 70's Ember Drake is the trade working: the drake resists
+slash, and every curved skill cuts.
+
+**What moved in the balance section, and what was decided (with the user, 2026-11-29).**
+The sword at the mastery its level expects is the climb that was, everywhere but two
+places. Floor 100 measured 14/24 against 13/24 with the old six -- even -- but its
+8-fight cell went from 5/8 to 3/8 as the dice fell differently, under its bar of half;
+the user chose to fight that cell 24 times at the same bar rather than tune to the
+seeds. Floor 60 (Rimefire, weak to blunt) went from 21/24 to 16/24 and still passes: the
+measured player chooses by damage, and Vertical Square and Howling Octave now outscore
+Flash Hit's blunt, so it gives up the weakness's double poise for bigger slash numbers.
+Accepted as it stands; teaching the measured player to value poise is the lever if it
+ever matters (it would re-measure the whole section).
+
+**Follow-ups this leaves**: the curved blade and the mace have no weapon past floor ~61,
+and the rapier none between 30 and 80 -- a style's skills are only as good as the steel
+it can find, so they want a few weapons each. Monsters have no charges or connects; the
+AI ignores both (charge skills are never given to one).
 
 ---
 
@@ -3805,8 +3892,10 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    wards nested one inside the next and a postern barred from the inside -- the last of the
    authored floors. **And M7's polish (2026-11-25)**: shake beyond the fight's,
    transitions and a floor's card, and a pad -- the last open line of M7. What is left is
-   the design list: a party of two, sword-skill variety (damage types landed 2026-11-26: slash,
-   pierce, blunt; the stagger's follow-up and timed hits the same day).
+   the design list: a party of two (damage types landed 2026-11-26: slash, pierce, blunt;
+   the stagger's follow-up and timed hits the same day). **Sword-skill variety landed
+   2026-11-29**: four weapon styles, eight skills each, unlocked by mastery across the
+   whole climb, with multi-hit skills, charge-ups, Skill Connect and two new statuses.
 3. **M5.6 — Col.** Decided 2026-10-04; **first slice built 2026-10-07**: Col from
    monsters, chests (the most in sealed ones), quests and selling; shops in the town,
    Ashlow and Lanternfall; fixed prices, stock unlocked by floor; your Col drops where
@@ -3847,5 +3936,6 @@ what each one would touch — is under *Deliberately deferred from M4*.
 **Phases are in** (2026-10-28, HP bars). **So are damage types** (2026-11-26): slash,
 pierce and blunt, monsters weak to one and resisting another, a weakness breaking a
 guard twice as fast -- **and the stagger's follow-up** (2026-11-26), which pays exactly
-the planning weaknesses ask for -- **and timed hits** (2026-11-26), a press on every blow. Next on the combat list: sword-skill
-variety, and whatever the next playtest says about the combat UI.
+the planning weaknesses ask for -- **and timed hits** (2026-11-26), a press on every blow -- **and sword skills by weapon style and mastery** (2026-11-29).
+Next on the combat list: a weapon or two more for the curved blade, the mace and the
+rapier where their steel runs out, and whatever the next playtest says about the combat UI.

@@ -27,6 +27,14 @@ var _items: Array[StringName] = []
 ## What the auto-player does when asked for a command.
 var _policy := &"attack"
 var _policy_skill: Skill = null
+## What the &"sequence" policy does, one entry a command (null is Defend), and how
+## far into it the fight is.
+var _sequence: Array[Skill] = []
+var _sequence_at := 0
+## Sword skills learned, by id, while [method _spy_learning] listens.
+var _learned: Array[StringName] = []
+## Staggers the player the moment they draw a charge back, to show it lost.
+var _break_charges := false
 ## What the auto-player does with a [TimingWindow]: &"none" leaves it unclaimed (as
 ## every fight before timed hits), &"timed" presses on the mark, &"early" mashes,
 ## &"idle" claims it and never presses.
@@ -65,6 +73,8 @@ func _run() -> void:
 	await _test_rules()
 	await _test_opening()
 	await _test_follow_up()
+	_test_mastery()
+	await _test_sword_skills()
 	await _test_timing()
 	await _test_duels()
 	await _test_phases()
@@ -82,12 +92,53 @@ func _test_content() -> void:
 			"every listed player skill loads (%d of %d)" % [
 				SkillLibrary.all().size(), SkillLibrary.PLAYER_SKILLS.size()])
 
-	var level_1 := SkillLibrary.for_level(1)
-	var level_20 := SkillLibrary.for_level(20)
-	_check(level_1.size() < level_20.size(), "skills unlock with level (%d at 1, %d at 20)" % [
-			level_1.size(), level_20.size()])
+	var novice := SkillLibrary.known(Skill.Style.ONE_HANDED, 0, 1)
+	var master := SkillLibrary.known(Skill.Style.ONE_HANDED, FloorTuning.MASTERY_MAX, 20)
+	_check(novice.size() < master.size(), "skills unlock with mastery (%d at none, %d mastered)" % [
+			novice.size(), master.size()])
 	_check(SkillLibrary.get_skill(&"vorpal_strike") != null, "a skill can be found by id")
-	_check(SkillLibrary.unlock_level_of(&"nonsense") == -1, "an unknown skill id reports no level")
+	_check(SkillLibrary.get_skill(&"nonsense") == null, "an unknown skill id finds nothing")
+
+	# Every style a ladder of eight, first at no mastery and the last before the top,
+	# each its own -- and every general skill for any hand.
+	for style in SkillLibrary.STYLES:
+		var ladder := SkillLibrary.of_style(style)
+		var climbing := true
+		for i in range(1, ladder.size()):
+			climbing = climbing and ladder[i].unlock_mastery > ladder[i - 1].unlock_mastery
+		_check(ladder.size() == 8 and ladder[0].unlock_mastery == 0 and climbing
+				and ladder[-1].unlock_mastery < FloorTuning.MASTERY_MAX,
+				"%s teaches eight skills, the first at once, each further on (%s)" % [
+					Skill.style_name(style), ladder.map(func(s: Skill) -> int: return s.unlock_mastery)])
+		_check(ladder.any(func(s: Skill) -> bool: return s.hits > 1)
+				and ladder.any(func(s: Skill) -> bool: return s.charge > 0)
+				and ladder.any(func(s: Skill) -> bool: return not s.connects_from.is_empty())
+				and ladder.any(func(s: Skill) -> bool: return s.applies != null),
+				"and has a multi-hit, a charge, a connect and a status among them")
+		# What a skill connects from must be in the same hand, or it never connects.
+		var strays := PackedStringArray()
+		for skill in ladder:
+			for from in skill.connects_from:
+				var source := SkillLibrary.get_skill(from)
+				if source == null or source.style != style or source.unlock_mastery > skill.unlock_mastery:
+					strays.append("%s<-%s" % [skill.id, from])
+		_check(strays.is_empty(), "and each connects only from a skill of its style learned first (%s)" % strays)
+	var general := SkillLibrary.of_style(Skill.Style.NONE)
+	_check(not general.is_empty() and SkillLibrary.known(Skill.Style.NONE, 1000, 99) == general,
+			"bare hands know the general skills and nothing more")
+	# The early climb is the climb it was: the sword's first four at the levels
+	# they used to unlock at.
+	var at_level := {}
+	for level in [1, 3, 4, 6, 7, 9, 10]:
+		at_level[level] = SkillLibrary.known(Skill.Style.ONE_HANDED,
+				FloorTuning.mastery_for_level(level), level).filter(
+				func(s: Skill) -> bool: return s.style != Skill.Style.NONE).size()
+	_check(at_level == {1: 1, 3: 1, 4: 2, 6: 2, 7: 3, 9: 3, 10: 4},
+			"the sword's first four come at levels 1, 4, 7 and 10, as they always did (%s)" % at_level)
+	_check(FloorTuning.expected_mastery(1) == 0 and FloorTuning.expected_mastery(80) < FloorTuning.MASTERY_MAX
+			and FloorTuning.expected_mastery(82) == FloorTuning.MASTERY_MAX,
+			"mastery tops out around floor 80 (%d at 50, %d at 80)" % [
+				FloorTuning.expected_mastery(50), FloorTuning.expected_mastery(80)])
 
 	var missing := PackedStringArray()
 	for id in Bestiary.ENEMIES:
@@ -619,6 +670,169 @@ func _test_follow_up() -> void:
 	_log.clear()
 
 
+## Weapon mastery ([GameState]): the weapon in hand decides the skills, kills train
+## its style, a trailing style catches up, and crossing a threshold says so.
+func _test_mastery() -> void:
+	print("\n-- weapon mastery --")
+	Inventory.clear()
+	_check(GameState.weapon_style() == Skill.Style.NONE
+			and GameState.known_skills().all(func(s: Skill) -> bool: return s.style == Skill.Style.NONE),
+			"bare hands have no style and only the general skills")
+	var rapier := ItemLibrary.get_item(&"duelists_rapier")
+	Inventory.add(rapier)
+	Inventory.equip(rapier)
+	for style in SkillLibrary.STYLES:
+		GameState.set_mastery(style, 0)
+	GameState.level = 1
+	_check(GameState.weapon_style() == Skill.Style.RAPIER
+			and GameState.known_skills().map(func(s: Skill) -> StringName: return s.id) == [&"linear"],
+			"a rapier in hand at no mastery knows Linear and nothing else (%s)" % [
+				GameState.known_skills().map(func(s: Skill) -> StringName: return s.id)])
+
+	EventBus.skill_learned.connect(_spy_learned)
+	_learned.clear()
+	GameState.set_mastery(Skill.Style.RAPIER, 19)
+	GameState.gain_mastery()
+	_check(GameState.mastery(Skill.Style.RAPIER) == 20 and _learned == [&"parallel_sting"],
+			"a kill trains the style in hand, and crossing a threshold teaches its skill (%s)" % [_learned])
+	_check(SkillLibrary.get_skill(&"parallel_sting") in GameState.known_skills(), "which is then known")
+	# A style behind the best one learns three times as fast; at the front, once.
+	GameState.set_mastery(Skill.Style.MACE, 300)
+	GameState.gain_mastery(2)
+	_check(GameState.mastery(Skill.Style.RAPIER) == 20 + 2 * GameState.MASTERY_CATCH_UP,
+			"a trailing style catches up (%d)" % GameState.mastery(Skill.Style.RAPIER))
+	GameState.set_mastery(Skill.Style.RAPIER, FloorTuning.MASTERY_MAX)
+	GameState.gain_mastery()
+	_check(GameState.mastery(Skill.Style.RAPIER) == FloorTuning.MASTERY_MAX
+			and GameState.known_skills().size() == SkillLibrary.of_style(Skill.Style.RAPIER).size()
+				+ SkillLibrary.known(Skill.Style.NONE, 0, 1).size(),
+			"and mastery tops out with every skill known")
+	Inventory.clear()
+	var before := GameState.mastery(Skill.Style.MACE)
+	GameState.gain_mastery()
+	_check(GameState.mastery(Skill.Style.MACE) == before, "bare hands train nothing")
+	EventBus.skill_learned.disconnect(_spy_learned)
+	for style in SkillLibrary.STYLES:
+		GameState.set_mastery(style, 0)
+
+
+func _spy_learned(skill_id: StringName) -> void:
+	_learned.append(skill_id)
+
+
+## The four new shapes: a multi-hit skill's blows, a charge drawn back and
+## released (or lost), Skill Connect, and the two new statuses.
+func _test_sword_skills() -> void:
+	print("\n-- sword skills --")
+	# The statuses first, on bare numbers: Exposed takes more of a blow, Shaken more
+	# of its poise.
+	var exposed: StatusEffect = load("res://resources/statuses/exposed.tres")
+	var shaken: StatusEffect = load("res://resources/statuses/shaken.tres")
+	var hero := _dummy("Hero", 10, 500, 10, 60)
+	hero.is_player = true
+	var mark := _dummy("Mark", 10, 500, 10)
+	var plain := CombatMath.taken_multiplier(mark)
+	var poise := CombatMath.poise_damage(hero, SkillLibrary.get_skill(&"slant"), 0, false, mark)
+	mark.apply_status(exposed)
+	mark.apply_status(shaken)
+	_check(is_equal_approx(CombatMath.taken_multiplier(mark), plain * 1.25),
+			"Exposed takes a quarter more of every blow")
+	_check(CombatMath.poise_damage(hero, SkillLibrary.get_skill(&"slant"), 0, false, mark) == roundi(poise * 1.5),
+			"Shaken takes half as much poise again")
+	_check(mark.effective_attack() == mark.attack and mark.effective_defense() == mark.defense,
+			"and neither touches a stat")
+	# A connect lands harder, roll for roll.
+	var rng_a := RandomNumberGenerator.new()
+	var rng_b := RandomNumberGenerator.new()
+	rng_a.seed = 77
+	rng_b.seed = 77
+	var square := SkillLibrary.get_skill(&"vertical_square")
+	var loose: Dictionary = CombatMath.strike(hero, _dummy("A", 10, 500, 10), square, rng_a)
+	var linked: Dictionary = CombatMath.strike(hero, _dummy("B", 10, 500, 10), square, rng_b, false, true)
+	_check(not loose["missed"] and absf(float(linked["amount"]) / loose["amount"] - CombatMath.CONNECT_TAKEN) < 0.05,
+			"a Skill Connect lands %.2fx (%d against %d)" % [CombatMath.CONNECT_TAKEN, linked["amount"], loose["amount"]])
+
+	# Fights: a player with every sword skill against a monster sturdy enough to
+	# take them all, each check its own small run.
+	_policy = &"sequence"
+	_spy(true)
+	var sturdy := Bestiary.get_enemy(&"lizardman_soldier")
+
+	# Multi-hit: blow by blow, numbered from 0, and all of them on a target that
+	# stands through them.
+	_sequence = [square]
+	await _skill_fight(sturdy, 7100)
+	var squared := _reports.filter(func(r: CombatReport) -> bool: return r.skill == square and r.actor.is_player)
+	var blows: Array = squared[0].hits if not squared.is_empty() else []
+	var numbered := true
+	for i in blows.size():
+		numbered = numbered and (blows[i] as CombatReport.Hit).beat == i
+	_check(blows.size() == square.hits and numbered and squared[0].beats() == square.hits,
+			"Vertical Square lands four blows, one after another (%d)" % blows.size())
+	_check(blows.filter(func(h: CombatReport.Hit) -> bool: return not h.missed).size() >= 2,
+			"each rolled on its own")
+
+	# Connect: Slant then Vertical Square connects; with a Defend between, it doesn't.
+	_sequence = [SkillLibrary.get_skill(&"slant"), square]
+	await _skill_fight(sturdy, 7200)
+	var chained := _reports.filter(func(r: CombatReport) -> bool: return r.skill == square and r.actor.is_player)
+	_check(not chained.is_empty() and chained[0].connected and chained[0].text.begins_with("Skill Connect!"),
+			"Slant then Vertical Square is a Skill Connect")
+	_sequence = [SkillLibrary.get_skill(&"slant"), null, square]
+	await _skill_fight(sturdy, 7300)
+	var broken := _reports.filter(func(r: CombatReport) -> bool: return r.skill == square and r.actor.is_player)
+	_check(not broken.is_empty() and not broken[0].connected, "a Defend between breaks the chain")
+
+	# Charge: drawn back on one turn, released on the next without being asked.
+	var nova := SkillLibrary.get_skill(&"nova_ascension")
+	_sequence = [nova]
+	await _skill_fight(sturdy, 7400)
+	var order := _reports.filter(_is_player_action)
+	_check(order.size() >= 2 and order[0].kind == CombatReport.Kind.CHARGE and order[0].hits.is_empty()
+			and order[1].kind == CombatReport.Kind.SKILL and order[1].skill == nova,
+			"Nova Ascension is drawn back on one turn and lands on the next")
+	var released: Array = order[1].hits if order.size() >= 2 else []
+	_check(released.size() == nova.hits or (not released.is_empty()
+			and not (released[-1] as CombatReport.Hit).target.is_alive()),
+			"all ten of it, unless the target falls first (%d)" % released.size())
+	# And a stagger while it is drawn back loses it.
+	_break_charges = true
+	await _skill_fight(sturdy, 7500)
+	_break_charges = false
+	var lost := _reports.filter(func(r: CombatReport) -> bool: return r.kind == CombatReport.Kind.CHARGE_LOST)
+	var landed := _reports.filter(func(r: CombatReport) -> bool: return r.skill == nova and r.kind == CombatReport.Kind.SKILL)
+	_check(lost.size() == 1 and landed.is_empty(), "a stagger while it is drawn back loses it")
+
+	# A won fight with a sword trains it, a point a kill.
+	_sequence = []
+	GameState.set_mastery(Skill.Style.ONE_HANDED, 100)
+	GameState.set_mastery(Skill.Style.MACE, 0)
+	CombatManager.set_seed(7600)
+	var result: CombatResult = await CombatManager.start(Bestiary.single_encounter(
+			Bestiary.get_enemy(&"frenzy_boar"), 1))
+	_check(result.victory and GameState.mastery(Skill.Style.ONE_HANDED) == 101,
+			"a kill with a sword in hand is a point of its mastery (%d)" % GameState.mastery(Skill.Style.ONE_HANDED))
+	_spy(false)
+	_policy = &"attack"
+
+
+## A report of the player doing something with their turn: a charge, a skill, a guard.
+func _is_player_action(report: CombatReport) -> bool:
+	return report.actor != null and report.actor.is_player and report.kind in [
+			CombatReport.Kind.CHARGE, CombatReport.Kind.SKILL, CombatReport.Kind.DEFEND]
+
+
+## One fight of the &"sequence" policy against [param type] at the player's level,
+## the player at level 70 with every one-handed skill.
+func _skill_fight(type: EnemyType, with_seed: int) -> void:
+	_set_player(70)
+	GameState.set_mastery(Skill.Style.ONE_HANDED, FloorTuning.MASTERY_MAX)
+	_sequence_at = 0
+	_reports.clear()
+	CombatManager.set_seed(with_seed)
+	await CombatManager.start(Bestiary.single_encounter(type, 70))
+
+
 ## Timed hits ([TimingWindow]): the grade, what a timed blow is worth, and the
 ## runner asking for exactly the presses it should and nothing else.
 func _test_timing() -> void:
@@ -744,13 +958,20 @@ func _test_cues() -> void:
 	# Every strike in the game names its own -- the player's, every monster's, and
 	# every monster's plain attack (a form's too, where it has one).
 	var rampage: Skill = load(Bestiary.BOSS_SKILL)
-	var hand: Array[Skill] = [SkillLibrary.basic_attack()]
+	var strikes: Array[Skill] = [SkillLibrary.basic_attack()]
 	for skill in SkillLibrary.all():
 		if skill.kind == Skill.Kind.STRIKE:
-			hand.append(skill)
-	var strikes: Array[Skill] = hand.duplicate()
+			strikes.append(skill)
 	strikes.append(rampage)
-	var kits := {&"player": hand.map(func(s: Skill) -> Array: return [s.cue_lead, s.cue_rhythm])}
+	# The player's hand is a style's: the plain attack, the general skills and that
+	# style's ladder -- never two styles at once.
+	var kits := {}
+	for style in SkillLibrary.STYLES:
+		var hand: Array[Skill] = [SkillLibrary.basic_attack()]
+		hand.append_array(SkillLibrary.known(style, FloorTuning.MASTERY_MAX, 999))
+		kits[StringName("player " + Skill.style_name(style))] = hand.filter(
+				func(s: Skill) -> bool: return s.kind == Skill.Kind.STRIKE).map(
+				func(s: Skill) -> Array: return [s.cue_lead, s.cue_rhythm])
 	var bare: Array[String] = []
 	for id in Bestiary.ENEMIES:
 		var type := Bestiary.get_enemy(id)
@@ -1127,6 +1348,7 @@ func _test_balance() -> void:
 	blade.id = &"balance_blade"
 	blade.kind = Item.Kind.WEAPON
 	blade.damage = Skill.Damage.SLASH
+	blade.style = Skill.Style.ONE_HANDED
 	Inventory.clear()
 	Inventory.add(blade)
 	Inventory.equip(blade)
@@ -1144,11 +1366,16 @@ func _test_balance() -> void:
 		if floor_number > 1 and floor_number not in floors:
 			floors.append(floor_number)
 	floors.sort()
+	# The last fight is fought 24 times, at the same bar of half: it is meant to be
+	# near even, and 8 fights of a near-even fight read 3/8 or 5/8 as the dice fall.
+	# Measured 2026-11-29 at 14/24 with every sword skill, 13/24 with the six that
+	# came by level before -- the 8-fight cell had gone from 5/8 to 3/8 between them.
 	for floor_number in floors:
 		var level := FloorTuning.enemy_level(floor_number) + 6
-		var wins := await _win_rate(floor_number, level, 8)
-		_check(wins >= 4, "floor %d's boss is beatable at level %d (%d/8)" % [
-				floor_number, level, wins])
+		var trials := 24 if floor_number == FloorTuning.TOP_FLOOR else 8
+		var wins := await _win_rate(floor_number, level, trials)
+		_check(wins * 2 >= trials, "floor %d's boss is beatable at level %d (%d/%d)" % [
+				floor_number, level, wins, trials])
 
 	var fair := await _win_rate(50, 12, 4)
 	_check(fair == 0, "a badly underlevelled player loses to a floor 50 boss (%d/4)" % fair)
@@ -1255,6 +1482,13 @@ func _on_command_requested(actor: Combatant) -> void:
 			accepted = CombatManager.submit(CombatAction.use(_policy_skill, enemies[0]))
 		&"play":
 			accepted = _play_well(actor, enemies)
+		&"sequence":
+			# One step of [member _sequence] a command, then plain attacks; null is
+			# Defend.
+			var step: Skill = _sequence[_sequence_at] if _sequence_at < _sequence.size() else SkillLibrary.basic_attack()
+			_sequence_at += 1
+			accepted = CombatManager.submit(CombatAction.defend() if step == null
+					else CombatAction.use(step, enemies[0]))
 		_:
 			accepted = CombatManager.submit(
 					CombatAction.use(SkillLibrary.basic_attack(), enemies[0]))
@@ -1290,10 +1524,14 @@ func _play_well(actor: Combatant, enemies: Array[Combatant]) -> bool:
 	return CombatManager.submit(CombatAction.use(best, target))
 
 
-## What [param skill] is worth against [param target]: its power, as the target's
-## affinity to it takes it.
+## What [param skill] is worth against [param target]: its power over all its hits,
+## as the target's affinity to it takes it, a Skill Connect's bonus if it would
+## connect, and spread over the turn a charge costs.
 func _worth(actor: Combatant, target: Combatant, skill: Skill) -> float:
-	return skill.power * CombatMath.affinity_taken(target.affinity_to(actor.damage_of(skill)))
+	var worth := skill.power * skill.hits * CombatMath.affinity_taken(target.affinity_to(actor.damage_of(skill)))
+	if skill.connects_after(actor.last_skill):
+		worth *= CombatMath.CONNECT_TAKEN
+	return worth / (1.0 + skill.charge)
 
 
 ## A bare combatant with the stats a check needs and nothing else.
@@ -1312,7 +1550,10 @@ func _dummy(dummy_name: String, defense: int, max_hp: int, speed: int, attack :=
 
 
 ## The player as GameState would have them at [param level], following the curve
-## in GameState._level_up().
+## in GameState._level_up() -- a sword in hand, trained as far as that level
+## expects ([method FloorTuning.mastery_for_level]). With nothing worn the sword is
+## [method _bare_sword]: a one-handed style that lands as bare hands do and adds
+## nothing, so every fight here is the fight it was when skills came by level.
 func _set_player(level: int) -> void:
 	GameState.level = level
 	GameState.max_hp = 60 + 6 * (level - 1)
@@ -1321,6 +1562,21 @@ func _set_player(level: int) -> void:
 	GameState.speed = 10 + (level / 2)
 	GameState.hp = GameState.max_hp
 	GameState.xp = 0
+	if GameState.weapon_style() == Skill.Style.NONE:
+		var sword := _bare_sword()
+		Inventory.add(sword)
+		Inventory.equip(sword)
+	GameState.set_mastery(GameState.weapon_style(), FloorTuning.mastery_for_level(level))
+
+
+## A one-handed sword with nothing to it: no bonus, no damage of its own (so bare
+## hands' blunt). What a fight here holds when the check doesn't care.
+func _bare_sword() -> Item:
+	var sword := Item.new()
+	sword.id = &"test_sword"
+	sword.kind = Item.Kind.WEAPON
+	sword.style = Skill.Style.ONE_HANDED
+	return sword
 
 
 func _spy(on: bool) -> void:
@@ -1339,6 +1595,8 @@ func _spy(on: bool) -> void:
 
 func _spy_report(report: CombatReport) -> void:
 	_reports.append(report)
+	if _break_charges and report.kind == CombatReport.Kind.CHARGE and report.actor.is_player:
+		report.actor.staggered = true
 
 
 func _spy_defeat(enemy_id: StringName) -> void:

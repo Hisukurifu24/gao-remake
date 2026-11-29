@@ -134,6 +134,33 @@ static func infested_count(floor_number: int) -> int:
 	return monster_count(floor_number) / 2
 
 
+## A weapon style's mastery tops out here, as SAO's proficiency does.
+const MASTERY_MAX := 1000
+
+
+## The mastery a player arrives at [param floor_number] with, having fought every
+## floor below it with one style: its [method monster_count] and its boss, one point
+## a kill ([GameState]). ~80 at floor 10, ~540 at 50, the top by about floor 80. A
+## style's skills unlock against it ([member Skill.unlock_mastery]). Fractional
+## floors interpolate, for [method mastery_for_level].
+static func expected_mastery(floor_number: float) -> int:
+	var whole := clampi(floori(floor_number), 1, TOP_FLOOR)
+	var total := 0
+	for n in range(1, whole):
+		total += monster_count(n) + 1
+	var part := clampf(floor_number - whole, 0.0, 1.0) * (monster_count(whole) + 1)
+	return mini(MASTERY_MAX, roundi(total + part))
+
+
+## The mastery a player of [param level] can be expected to have: the floor whose
+## monsters stand at that level ([method enemy_level]) read back through
+## [method expected_mastery]. What the balance section fights with -- and, chosen so,
+## levels 4, 7 and 10 reach the thresholds of the sword skills that used to unlock
+## at them.
+static func mastery_for_level(level: int) -> int:
+	return expected_mastery(maxf(1.0, level / 1.2))
+
+
 ## Who waits at the top of the Ruby Palace: the game's own developer, in the
 ## avatar Heathcliff's name became when it was read out in Japanese.
 const FINAL_BOSS := "Hisukurifu"

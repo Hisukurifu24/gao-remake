@@ -87,6 +87,9 @@ const PLUS_MIN_STEP := {&"attack": 1, &"defense": 1, &"max_hp": 5}
 ## Its sword skills keep their own. Every weapon names one (the inventory test
 ## holds it to that); bare hands are [constant Skill.Damage.BLUNT].
 @export var damage: Skill.Damage = Skill.Damage.NONE
+## A weapon's: whose sword skills it offers, and whose mastery it trains. Every
+## weapon names one (the inventory test holds it to that); bare hands have none.
+@export var style: Skill.Style = Skill.Style.NONE
 
 @export_group("Consumable")
 ## Percent of the *drinker's* max HP restored. Percent, never flat -- a potion
@@ -221,10 +224,12 @@ func rarity_name() -> String:
 	return RARITY_NAMES[clampi(rarity, 0, RARITY_NAMES.size() - 1)]
 
 
+## What it is, as the bag, the shop and the forge name it. A weapon is named by its
+## style -- "Rapier", "Mace" -- since that is what decides its sword skills.
 func kind_name() -> String:
 	match kind:
 		Kind.CONSUMABLE: return "Consumable"
-		Kind.WEAPON: return "Weapon"
+		Kind.WEAPON: return Skill.style_name(style) if style != Skill.Style.NONE else "Weapon"
 		Kind.ARMOR: return "Armor"
 		Kind.ACCESSORY: return "Accessory"
 		Kind.KEY: return "Key Item"

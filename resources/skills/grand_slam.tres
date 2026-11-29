@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/rock_spike.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/BookRock.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/BookRockDisabled.png" id="icon_off"]
+
+[resource]
+script = ExtResource("skill")
+id = &"grand_slam"
+display_name = "Grand Slam"
+description = "A whole turn spent lifting the mace overhead, then down. A stagger while it is up loses it."
+kind = 0
+target = 0
+damage = 3
+style = 4
+power = 450
+hits = 1
+accuracy = 92
+crit_chance = 8
+stagger = 90
+cooldown = 5
+post_motion = 0
+charge = 1
+connects_from = Array[StringName]([])
+unlock_mastery = 380
+announce = "%s: Grand Slam!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 1.3
+cue_rhythm = 1

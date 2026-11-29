@@ -55,6 +55,8 @@ var _announced := ["", ""]
 var _fighter: Combatant = null
 var _gain_at := -1.0
 var _gain_count := 0
+## Sword skills learned during the fight on now, said once it is over.
+var _learned := PackedStringArray()
 
 
 func _ready() -> void:
@@ -79,6 +81,8 @@ func _ready() -> void:
 	EventBus.col_granted.connect(func(amount: int) -> void:
 		if amount > 0:
 			float_gain("+%d col" % amount, UiPalette.COL))
+	# A sword skill learned floats up the same way -- after the fight it was learned in.
+	EventBus.skill_learned.connect(_on_skill_learned)
 	CombatManager.combat_began.connect(_on_combat_began)
 	CombatManager.command_requested.connect(_on_command_requested)
 	CombatManager.action_resolved.connect(_on_action_resolved)
@@ -238,6 +242,19 @@ func _on_combat_finished(_result: CombatResult) -> void:
 	_fighter = null
 	_refresh_vitals()
 	_refresh()
+	for skill_name in _learned:
+		float_gain("Learned %s" % skill_name, UiPalette.TIMED)
+	_learned.clear()
+
+
+func _on_skill_learned(skill_id: StringName) -> void:
+	var skill := SkillLibrary.get_skill(skill_id)
+	if skill == null:
+		return
+	if CombatManager.is_running():
+		_learned.append(skill.label())
+	else:
+		float_gain("Learned %s" % skill.label(), UiPalette.TIMED)
 
 
 func _refresh() -> void:

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/explosion.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/BookFire.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/BookFireDisabled.png" id="icon_off"]
+[ext_resource type="Resource" path="res://resources/statuses/sundered.tres" id="status"]
+
+[resource]
+script = ExtResource("skill")
+id = &"titans_wrath"
+display_name = "Titan's Wrath"
+description = "Four blows with nothing held back, each through the armour the last one cracked. Connects from Grand Slam or Bastion Break."
+kind = 0
+target = 0
+damage = 3
+style = 4
+power = 100
+hits = 4
+accuracy = 92
+crit_chance = 8
+stagger = 20
+cooldown = 5
+post_motion = 2
+charge = 0
+connects_from = Array[StringName]([&"grand_slam", &"bastion_break"])
+applies = ExtResource("status")
+apply_chance = 100
+unlock_mastery = 900
+announce = "%s: Titan's Wrath!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 1.15
+cue_rhythm = 2

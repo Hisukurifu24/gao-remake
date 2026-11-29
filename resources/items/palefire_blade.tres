@@ -11,6 +11,7 @@ description = "Frost on the steel that never melts, and a flame in the fuller\nt
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 1
 rarity = 2
 attack_bonus = 37
 defense_bonus = 1

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/circular_slash.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/Mist.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/MistDisabled.png" id="icon_off"]
+[ext_resource type="Resource" path="res://resources/statuses/bleed.tres" id="status"]
+
+[resource]
+script = ExtResource("skill")
+id = &"hiougi"
+display_name = "Hiougi"
+description = "The blade opened like a fan, twice, across everything in front of you. Most of them bleed."
+kind = 0
+target = 1
+damage = 1
+style = 3
+power = 55
+hits = 2
+accuracy = 90
+crit_chance = 6
+stagger = 7
+cooldown = 4
+post_motion = 1
+charge = 0
+connects_from = Array[StringName]([])
+applies = ExtResource("status")
+apply_chance = 60
+unlock_mastery = 380
+announce = "%s: Hiougi!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 1.05
+cue_rhythm = 3

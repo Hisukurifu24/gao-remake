@@ -11,6 +11,7 @@ description = "A thin blade cut from the crest of Cirrath's head. It is\nalways 
 icon = ExtResource("icon")
 kind = 1
 damage = 2
+style = 2
 rarity = 2
 attack_bonus = 48
 defense_bonus = 1

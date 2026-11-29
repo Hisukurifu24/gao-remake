@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/fx/slash_curved.tres" id="fx_res"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/Counter.png" id="icon_tex"]
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Ui/Skill Icon/Spell/CounterDisabled.png" id="icon_off"]
+[ext_resource type="Resource" path="res://resources/statuses/dazed.tres" id="status"]
+
+[resource]
+script = ExtResource("skill")
+id = &"ukifune"
+display_name = "Ukifune"
+description = "A rising cut that lifts its target off its feet. It may not get up in time to act."
+kind = 0
+target = 0
+damage = 1
+style = 3
+power = 220
+hits = 1
+accuracy = 90
+crit_chance = 10
+stagger = 30
+cooldown = 4
+post_motion = 1
+charge = 0
+connects_from = Array[StringName]([])
+applies = ExtResource("status")
+apply_chance = 40
+unlock_mastery = 65
+announce = "%s: Ukifune!"
+fx = ExtResource("fx_res")
+icon = ExtResource("icon_tex")
+icon_disabled = ExtResource("icon_off")
+cue_lead = 0.95
+cue_rhythm = 1

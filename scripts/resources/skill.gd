@@ -4,7 +4,7 @@ extends Resource
 ## its turn except Defend and Flee.
 ##
 ## Skills are the one currency of combat: the player's list comes from
-## [SkillLibrary] by level, an enemy's from its [EnemyType], and a plain attack
+## [SkillLibrary] by weapon style and mastery, an enemy's from its [EnemyType], and a plain attack
 ## is just the skill with no cooldown. [CombatManager] resolves all of them
 ## through one path, so a new skill is a .tres and nothing else.
 ##
@@ -30,6 +30,22 @@ enum Damage {
 }
 
 const DAMAGE_NAMES: PackedStringArray = ["", "Slash", "Pierce", "Blunt"]
+
+## SAO's weapon skills: the kind of weapon a sword skill is swung with. A weapon
+## names one ([member Item.style]) and offers that style's skills; a skill of
+## NONE goes with anything, bare hands included. Each style has its own mastery
+## in [GameState], which is what unlocks its skills ([member unlock_mastery]).
+enum Style {
+	NONE,
+	ONE_HANDED,
+	RAPIER,
+	CURVED,
+	MACE,
+}
+
+const STYLE_NAMES: PackedStringArray = ["", "One-Handed Sword", "Rapier", "Curved Blade", "Mace"]
+## How a style is spelled in a save: by name, so reordering the enum moves nothing.
+const STYLE_KEYS: PackedStringArray = ["", "one_handed", "rapier", "curved", "mace"]
 
 ## How a strike's [TimingRing] closes on the still one ([member cue_rhythm]) -- the
 ## shape of the swing, so every blow is read before it is pressed. Each ends on
@@ -60,10 +76,16 @@ enum Target {
 ## does. A monster's skills leave it NONE too: only monsters have affinities, so
 ## what hits the player is never asked.
 @export var damage: Damage = Damage.NONE
+## The weapon it is swung with; NONE for a skill any hand can use. Player skills
+## only -- a monster's skills ignore it.
+@export var style: Style = Style.NONE
 
 @export_group("Numbers")
-## Percent of the user's attack. 100 is a plain swing; see [CombatMath].
+## Percent of the user's attack, per hit. 100 is a plain swing; see [CombatMath].
 @export var power := 100
+## Blows it lands on each target, each rolled on its own ([member power] apiece).
+## A target that falls or breaks a bar takes no more of them.
+@export_range(1, 16) var hits := 1
 @export_range(0, 100) var accuracy := 95
 @export_range(0, 100) var crit_chance := 5
 ## Poise damage. Empty a combatant's poise and it is staggered: it loses its
@@ -76,6 +98,13 @@ enum Target {
 ## Turns of vulnerability after using it -- SAO's post-motion delay. The user
 ## takes extra damage while it lasts.
 @export var post_motion := 0
+## Turns spent drawing it back before it lands: chosen, the turn goes on the
+## charge and the skill is released on the user's next turn without asking. A
+## stagger or a stun first loses it. 0 lands at once.
+@export_range(0, 1) var charge := 0
+## SAO's Skill Connect: used straight after one of these skills (by id), it lands
+## [constant CombatMath.CONNECT_TAKEN] harder and cancels that skill's post-motion.
+@export var connects_from: Array[StringName] = []
 
 @export_group("Cue")
 ## A strike's press ([TimingWindow]): seconds from the ring going up to the blow
@@ -91,8 +120,11 @@ enum Target {
 @export_range(0, 100) var apply_chance := 100
 
 @export_group("Availability")
-## Player skills unlock at this level. Enemy skills ignore it.
+## A general player skill ([member style] NONE) unlocks at this level. Enemy
+## skills ignore it.
 @export var unlock_level := 1
+## A style skill unlocks at this much mastery of its style ([GameState]).
+@export_range(0, 1000) var unlock_mastery := 0
 ## Relative likelihood an enemy picks this over its other options.
 @export var ai_weight := 1.0
 
@@ -114,6 +146,22 @@ func label() -> String:
 ## "Slash", "Pierce", "Blunt", or empty.
 static func damage_name(of: Damage) -> String:
 	return DAMAGE_NAMES[of]
+
+
+## "Rapier", "Mace", ..., or empty for NONE.
+static func style_name(of: Style) -> String:
+	return STYLE_NAMES[of]
+
+
+## The style a save spells [param key], or NONE.
+static func style_keyed(key: String) -> Style:
+	var index := STYLE_KEYS.find(key)
+	return index as Style if index > 0 else Style.NONE
+
+
+## Whether [param previous] (a skill id, or empty) is one this skill connects from.
+func connects_after(previous: StringName) -> bool:
+	return previous != &"" and previous in connects_from
 
 
 func hits_everyone() -> bool:

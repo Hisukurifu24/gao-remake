@@ -11,6 +11,7 @@ description = "Deep iron, from the seam Lanternfall spent two years digging towa
 icon = ExtResource("icon")
 kind = 1
 damage = 2
+style = 1
 rarity = 2
 attack_bonus = 22
 defense_bonus = 3

@@ -11,6 +11,7 @@ description = "The blade of a captain of the palace guard, red to the hilt.\nIt 
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 1
 rarity = 3
 attack_bonus = 55
 defense_bonus = 2

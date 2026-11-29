@@ -85,6 +85,9 @@ var _col := 0
 ## (map-local) and [code]amount[/code], or empty. One at a time -- fall again
 ## before picking it up and it is gone. The M7 save has to keep it.
 var _dropped_col: Dictionary = {}
+## Mastery of each weapon style ([enum Skill.Style] -> 0..[constant FloorTuning.MASTERY_MAX]):
+## what unlocks its sword skills. Moved only by [method gain_mastery] and the save.
+var _mastery: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
@@ -92,6 +95,7 @@ func _ready() -> void:
 		new_world_seed()
 	EventBus.col_granted.connect(_on_col_granted)
 	EventBus.col_charged.connect(_on_col_charged)
+	EventBus.enemy_defeated.connect(func(_id: StringName) -> void: gain_mastery())
 
 
 func new_world_seed(value := 0) -> void:
@@ -155,6 +159,69 @@ func weapon_damage() -> Skill.Damage:
 	if weapon == null or weapon.damage == Skill.Damage.NONE:
 		return Skill.Damage.BLUNT
 	return weapon.damage
+
+
+# --- Sword skills ---
+## SAO's weapon proficiency: one number per style, trained by fighting with a
+## weapon of it, each style's skills unlocking against it. [SkillLibrary] holds the
+## rule; this holds the numbers and the weapon in hand.
+
+## A style trailing the best one learns this many times as fast: picking up a mace
+## on floor 60 is a catch-up, not a restart.
+const MASTERY_CATCH_UP := 3
+
+
+## The style of the weapon worn, or NONE bare-handed.
+func weapon_style() -> Skill.Style:
+	var weapon := Inventory.equipped(&"weapon")
+	return weapon.style if weapon != null else Skill.Style.NONE
+
+
+func mastery(style: Skill.Style) -> int:
+	return _mastery.get(style, 0)
+
+
+## The best of every style's mastery.
+func best_mastery() -> int:
+	var best := 0
+	for style: int in _mastery:
+		best = maxi(best, _mastery[style])
+	return best
+
+
+## What the player can use in a fight right now: the style in hand's skills up to
+## its mastery, and the general ones up to their level.
+func known_skills() -> Array[Skill]:
+	var style := weapon_style()
+	return SkillLibrary.known(style, mastery(style), level)
+
+
+## A kill with the weapon in hand: [param kills] of its style's mastery, times
+## [constant MASTERY_CATCH_UP] while it trails the best style, and a
+## [signal EventBus.skill_learned] for every skill that crosses into reach. Bare
+## hands train nothing.
+func gain_mastery(kills := 1) -> void:
+	var style := weapon_style()
+	if style == Skill.Style.NONE or kills <= 0:
+		return
+	var before := mastery(style)
+	var gain := kills * (MASTERY_CATCH_UP if before < best_mastery() else 1)
+	set_mastery(style, before + gain)
+
+
+## Sets [param style]'s mastery outright (the save, a test, a debug start),
+## announcing what it teaches on the way up.
+func set_mastery(style: Skill.Style, value: int) -> void:
+	if style == Skill.Style.NONE:
+		return
+	var before := mastery(style)
+	var after := clampi(value, 0, FloorTuning.MASTERY_MAX)
+	if after == before:
+		return
+	_mastery[style] = after
+	EventBus.mastery_changed.emit(style, after)
+	for skill in SkillLibrary.learned_between(style, before, after):
+		EventBus.skill_learned.emit(skill.id)
 
 
 # --- Vitals ---
@@ -416,7 +483,7 @@ const SAVED: Array[StringName] = [
 	&"player_name", &"mode", &"play_time", &"level", &"xp", &"max_hp", &"hp", &"attack", &"defense", &"speed",
 	&"current_floor", &"current_map_path", &"world_seed",
 	&"_cleared_floors", &"_visited_floors", &"_flags", &"_explored", &"_walked",
-	&"_col", &"_dropped_col",
+	&"_col", &"_dropped_col", &"_mastery",
 ]
 ## Deliberately not saved: the input lock belongs to whatever screen is up, and
 ## nothing is up in a save.
@@ -466,6 +533,7 @@ func to_save() -> Dictionary:
 		"walked": _cells_to_save(_walked),
 		"col": _col,
 		"dropped_col": pile,
+		"mastery": _mastery_to_save(),
 	}
 
 
@@ -511,6 +579,15 @@ func from_save(data: Dictionary) -> void:
 		_dropped_col = {"map": StringName(str(pile.get("map", ""))),
 				"position": Vector2(float(pile.get("x", 0.0)), float(pile.get("y", 0.0))),
 				"amount": SaveCodec.whole(pile["amount"])}
+	# Set quietly: a load teaches nothing, it puts back what was known.
+	_mastery.clear()
+	var trained: Variant = data.get("mastery", {})
+	if trained is Dictionary:
+		for key: String in trained:
+			var style := Skill.style_keyed(key)
+			var value := clampi(SaveCodec.whole(trained[key], 0), 0, FloorTuning.MASTERY_MAX)
+			if style != Skill.Style.NONE and value > 0:
+				_mastery[style] = value
 
 	# HP is not clamped here: the ceiling is the gear's, and the bag that loads
 	# next is what wears it. Inventory.from_save() refreshes the vitals.
@@ -522,6 +599,15 @@ func from_save(data: Dictionary) -> void:
 static func mode_named(mode_name: String) -> Mode:
 	var index := MODE_NAMES.find(mode_name)
 	return index as Mode if index >= 0 else Mode.STANDARD
+
+
+## Every trained style by name ([constant Skill.STYLE_KEYS]).
+func _mastery_to_save() -> Dictionary:
+	var trained := {}
+	for style: int in _mastery:
+		if _mastery[style] > 0:
+			trained[Skill.STYLE_KEYS[style]] = _mastery[style]
+	return trained
 
 
 static func _cells_to_save(store: Dictionary[StringName, Dictionary]) -> Dictionary:

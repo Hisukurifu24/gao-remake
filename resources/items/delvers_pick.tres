@@ -11,6 +11,7 @@ description = "A miner's pick ground to an edge. Heavy, slow, and it does not gl
 icon = ExtResource("icon")
 kind = 1
 damage = 2
+style = 4
 rarity = 1
 attack_bonus = 12
 defense_bonus = 3

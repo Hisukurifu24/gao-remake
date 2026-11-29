@@ -11,6 +11,7 @@ description = "Taken off a Ruin Kobold Trooper. Crude, heavy, and it bites."
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 1
 rarity = 1
 attack_bonus = 6
 speed_bonus = -1

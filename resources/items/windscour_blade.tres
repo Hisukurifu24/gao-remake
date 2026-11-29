@@ -11,6 +11,7 @@ description = "Sand-scoured to a mirror by a wind that never set it down.\nLight
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 3
 rarity = 2
 attack_bonus = 32
 defense_bonus = 1

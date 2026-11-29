@@ -11,6 +11,7 @@ description = "The left of Kurenai's two blades. Red to the tang, and\nwarm, as 
 icon = ExtResource("icon")
 kind = 1
 damage = 1
+style = 1
 rarity = 2
 attack_bonus = 52
 defense_bonus = 1

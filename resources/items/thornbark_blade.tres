@@ -11,6 +11,7 @@ description = "Grown more than forged, round a thorn from a boss of the forests.
 icon = ExtResource("icon")
 kind = 1
 damage = 3
+style = 4
 rarity = 2
 attack_bonus = 14
 defense_bonus = 1

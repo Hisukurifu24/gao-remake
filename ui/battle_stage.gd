@@ -69,6 +69,11 @@ const WHITEOUT_TIME := 1.1
 ## larger side, in texels, never under [constant RING_MIN].
 const RING_SHARE := 0.7
 const RING_MIN := 9
+## A charge-up drawn back ([member Skill.charge]) glows over its wielder until it lands.
+const CHARGE_FX := preload("res://resources/fx/aura.tres")
+## The blows of a multi-hit skill land a little apart, so the numbers don't stack
+## into one: this many world pixels either way, by turns.
+const BEAT_SPREAD := 6.0
 
 ## How far the camera closes in on a fight that fits, over the map's own zoom
 ## ([constant UiLayout.WORLD_ZOOM]): 2 frames 160x90 of world. A fight that doesn't
@@ -267,6 +272,17 @@ func _on_action_resolved(report: CombatReport) -> void:
 	if report.kind == CombatReport.Kind.FOLLOW_UP:
 		_floater("Chance!", UiPalette.CRIT, report.actor, FLOATER_LIFT)
 		return
+	if report.kind == CombatReport.Kind.CHARGE:
+		_floater("Charging", UiPalette.TIMED, report.actor, FLOATER_LIFT)
+		if CombatManager.step_delay > 0.0:
+			Audio.play(CHARGE_FX.sound)
+		_play_fx(CHARGE_FX, report.actor, Vector2.ZERO)
+		return
+	if report.kind == CombatReport.Kind.CHARGE_LOST:
+		_floater("Lost!", UiPalette.MISS, report.actor, FLOATER_LIFT)
+		return
+	if report.connected:
+		_floater("Connect!", UiPalette.TIMED, report.actor, FLOATER_LIFT + AFFINITY_LIFT * 2.0)
 	if report.kind == CombatReport.Kind.OPENING \
 			or (report.kind == CombatReport.Kind.YIELD and not report.success):
 		_alarm(report.actor)
@@ -290,27 +306,57 @@ func _on_action_resolved(report: CombatReport) -> void:
 
 func _land(report: CombatReport) -> void:
 	_hear(report)
-	var heavy := false
 	var fx := _fx_of(report)
 	var swing := Vector2(field.axis) * (1.0 if report.actor != null and report.actor.is_player else -1.0)
 	if fx != null and fx.whiteout and report.hits.any(func(hit: CombatReport.Hit) -> bool: return not hit.missed):
 		_whiteout()
+	# A multi-hit skill's blows one after another ([member CombatReport.Hit.beat]),
+	# the bars and any fall once the last is in.
+	var beat := CombatManager.hit_beat()
+	var heavy := false
 	for hit in report.hits:
-		if fx != null and not hit.missed:
-			_play_fx(fx, hit.target, swing)
-		_float_number(hit)
-		if hit.amount < 0:
-			_flash(hit.target)
-			heavy = heavy or hit.crit or hit.staggered
+		if hit.beat == 0 or beat <= 0.0:
+			heavy = _land_hit(hit, fx, swing) or heavy
+		else:
+			get_tree().create_timer(hit.beat * beat).timeout.connect(_land_hit.bind(hit, fx, swing, true))
 	_say_timed(report)
+	if heavy:
+		_shake_camera()
+	if report.beats() > 1 and beat > 0.0:
+		get_tree().create_timer((report.beats() - 1) * beat).timeout.connect(_settle_view.bind(report))
+	else:
+		_settle_view(report)
+
+
+## One blow landing: its effect, its number, the flash. Returns whether it was a
+## heavy one (a crit or a stagger); a late blow of a multi-hit skill shakes for
+## itself, and is heard ([param late]).
+func _land_hit(hit: CombatReport.Hit, fx: SkillFx, swing: Vector2, late := false) -> bool:
+	if not is_inside_tree():
+		return false
+	if fx != null and not hit.missed:
+		_play_fx(fx, hit.target, swing)
+		if late and CombatManager.step_delay > 0.0:
+			Audio.play(fx.sound if not fx.sound.is_empty() else &"hit")
+	_float_number(hit)
+	var heavy := hit.amount < 0 and (hit.crit or hit.staggered)
+	if hit.amount < 0:
+		_flash(hit.target)
+		if late and heavy:
+			_shake_camera()
+	return heavy
+
+
+## Everyone [param report] touched, drawn as it left them: bars, falls, bubbles.
+func _settle_view(report: CombatReport) -> void:
+	if not is_inside_tree():
+		return
 	for touched in report.touched():
 		if not touched.is_player:
 			_refresh_bar(touched)
 			if not touched.is_alive():
 				_fall(touched)
 	_refresh_emotes()
-	if heavy:
-		_shake_camera()
 
 
 ## What [param report]'s blow looks like where it lands, or null. A monster's
@@ -674,15 +720,19 @@ func _float_number(hit: CombatReport.Hit) -> void:
 		color = UiPalette.CRIT if hit.crit else UiPalette.DAMAGE
 	else:
 		return
-	_floater(text + ("!" if hit.crit else ""), color, hit.target, FLOATER_LIFT)
-	if hit.amount < 0 and hit.affinity != 0:
+	# A multi-hit skill's later blows to one side and the other, by turns.
+	var shift := [0.0, -BEAT_SPREAD, BEAT_SPREAD][hit.beat % 3] as float
+	_floater(text + ("!" if hit.crit else ""), color, hit.target, FLOATER_LIFT, shift)
+	# "Weak!" once a skill, over its first blow: eight of them would be a wall of it.
+	if hit.amount < 0 and hit.affinity != 0 and hit.beat == 0:
 		_floater("Weak!" if hit.affinity > 0 else "Resist",
 				UiPalette.WEAK if hit.affinity > 0 else UiPalette.RESISTED,
 				hit.target, FLOATER_LIFT + AFFINITY_LIFT)
 
 
-## One word or number rising off [param who], [param lift] over its head.
-func _floater(text: String, color: Color, who: Combatant, lift: float) -> void:
+## One word or number rising off [param who], [param lift] over its head and
+## [param shift] to the side.
+func _floater(text: String, color: Color, who: Combatant, lift: float, shift := 0.0) -> void:
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = &"FieldLabel"
@@ -692,7 +742,7 @@ func _floater(text: String, color: Color, who: Combatant, lift: float) -> void:
 	add_child(label)
 	label.size = Vector2(32, 8)
 	var over := _node_of(who)
-	label.position = _spot_of(who) + Vector2(-16, -_height_of(over) - lift)
+	label.position = _spot_of(who) + Vector2(-16 + shift, -_height_of(over) - lift)
 	if CombatManager.step_delay <= 0.0:
 		label.queue_free()
 		return

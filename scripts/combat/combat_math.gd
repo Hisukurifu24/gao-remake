@@ -47,6 +47,10 @@ const POISE_ATTACK := 40.0
 const TIMED_TAKEN := 1.15
 const BLOCKED_TAKEN := 0.9
 const BLOCKED_POISE := 0.5
+## Skill Connect ([member Skill.connects_from]): a skill swung straight out of one
+## it connects from lands this much harder. Its other half -- the earlier skill's
+## post-motion cancelled -- is the runner's.
+const CONNECT_TAKEN := 1.3
 
 
 ## Resolves one hit. Returns [code]{amount, crit, missed, affinity}[/code];
@@ -54,8 +58,10 @@ const BLOCKED_POISE := 0.5
 ## The affinity rolls nothing, so a fight with none is the fight it always was.
 ## [param timed]: the player timed it ([TimingWindow]) -- their swing, or their
 ## block of this one. Untimed, every roll is the roll it was before timing existed.
+## [param connected]: swung as a Skill Connect ([constant CONNECT_TAKEN]). One call
+## is one hit of a multi-hit skill; [member Skill.power] is per hit.
 static func strike(attacker: Combatant, defender: Combatant, skill: Skill,
-		rng: RandomNumberGenerator, timed := false) -> Dictionary:
+		rng: RandomNumberGenerator, timed := false, connected := false) -> Dictionary:
 	var affinity := defender.affinity_to(attacker.damage_of(skill))
 	# Rolled either way, so a timed swing that would have missed asks the dice
 	# exactly what an untimed one does up to here.
@@ -73,6 +79,8 @@ static func strike(attacker: Combatant, defender: Combatant, skill: Skill,
 	if crit:
 		mitigated *= CRIT_MULTIPLIER
 	mitigated *= taken_multiplier(defender) * affinity_taken(affinity) * timing_taken(attacker, timed)
+	if connected:
+		mitigated *= CONNECT_TAKEN
 
 	return {"amount": maxi(1, roundi(mitigated)), "crit": crit, "missed": false,
 			"affinity": affinity}
@@ -102,13 +110,17 @@ static func affinity_taken(affinity: int) -> float:
 
 ## The poise [param skill] takes off a target of [param affinity], swung by
 ## [param attacker], [param timed] as in [method strike]. See [method poise_scale].
-static func poise_damage(attacker: Combatant, skill: Skill, affinity: int, timed := false) -> int:
+## [param defender], when given, is read for a status that breaks it sooner
+## ([constant StatusEffect.Kind.POISE_TAKEN_MOD]).
+static func poise_damage(attacker: Combatant, skill: Skill, affinity: int, timed := false,
+		defender: Combatant = null) -> int:
 	var share := 1.0
 	if affinity > 0:
 		share = WEAK_POISE
 	elif affinity < 0:
 		share = RESISTED_POISE
-	return roundi(skill.stagger * share * poise_scale(attacker) * timing_poise(attacker, timed))
+	var shaken := defender.poise_taken_scale() if defender != null else 1.0
+	return roundi(skill.stagger * share * poise_scale(attacker) * timing_poise(attacker, timed) * shaken)
 
 
 ## How much harder than its [member Skill.stagger] [param attacker] breaks poise.
@@ -137,7 +149,7 @@ static func taken_multiplier(defender: Combatant) -> float:
 		multiplier *= POST_MOTION_TAKEN
 	if defender.defending:
 		multiplier *= DEFENDING_TAKEN
-	return multiplier
+	return multiplier * defender.damage_taken_scale()
 
 
 ## Healing ignores defence and variance: a potion is a potion.
