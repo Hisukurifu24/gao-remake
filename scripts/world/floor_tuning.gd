@@ -42,6 +42,33 @@ static func boss_level(floor_number: int) -> int:
 	return enemy_level(floor_number) + 1 + floor_number / 20
 
 
+## What a floor's boss has on top of [method Bestiary.build_boss]'s numbers, which it
+## shares with field bosses: more HP and a harder hit, so the fight behind the door is
+## the floor's hardest and not two roaming fights' worth. Measured 2026-11-30 before it:
+## every boss from floor 6 to 99 won 8/8 with 42-81% of the bar left at the level the
+## climb reaches. A generated boss -- a monster template made big -- gets
+## [constant BOSS_MIGHT]; an authored one, already its own fight with its own bars,
+## gets [constant AUTHORED_MIGHT], since the same push turned four of them from 8/8
+## into 0-3/8 while the generated ones barely moved. Ramped in over the floors after
+## [constant BOSS_MIGHT_FROM] (the first few are a new player's first walls, and already
+## close: floor 5 was 6/8), full by [constant BOSS_MIGHT_FULL]; none on floor 1 or the
+## top, whose fights are measured on their own (Illfang's and Hisukurifu's).
+const BOSS_MIGHT := Vector2(1.6, 1.25)
+const AUTHORED_MIGHT := Vector2(1.1, 1.05)
+const BOSS_MIGHT_FROM := 5
+const BOSS_MIGHT_FULL := 12
+
+
+## [code](hp, attack)[/code] multipliers for [param floor_number]'s boss, [param authored]
+## or generated: see [constant BOSS_MIGHT].
+static func boss_might(floor_number: int, authored: bool) -> Vector2:
+	if floor_number <= 1 or floor_number >= TOP_FLOOR:
+		return Vector2.ONE
+	var full := AUTHORED_MIGHT if authored else BOSS_MIGHT
+	var share := clampf(float(floor_number - BOSS_MIGHT_FROM) / (BOSS_MIGHT_FULL - BOSS_MIGHT_FROM), 0.0, 1.0)
+	return Vector2.ONE.lerp(full, share)
+
+
 ## A field boss ([FloorEvents]): one of its floor's own monsters, fought as a boss
 ## ([method Bestiary.build_boss]) with no escort -- and above it by a share of the
 ## climb, as [method boss_level] is, since a flat few levels are nothing on floor 90.

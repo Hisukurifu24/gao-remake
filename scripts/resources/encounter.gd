@@ -45,6 +45,10 @@ enum Opening {
 ## Dropped on a win whatever the dice say, on top of every enemy's own loot: a
 ## generated floor boss's trophy ([method Bestiary.boss_trophy]). Empty for none.
 @export var trophy: StringName = &""
+## What the boss ([member is_boss], the first enemy) has on top of
+## [method Bestiary.build_boss]: x HP, y attack. A floor's boss gets
+## [method FloorTuning.boss_might]; a field boss stays at one.
+@export var boss_might := Vector2.ONE
 
 @export_group("Presentation")
 ## Renames the first enemy. Generated bosses get their name from

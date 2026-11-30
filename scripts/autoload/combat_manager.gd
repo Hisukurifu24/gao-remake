@@ -204,7 +204,7 @@ func _begin(encounter: Encounter) -> void:
 		var type := encounter.enemies[index]
 		var enemy_name := encounter.name_for(index)
 		if encounter.is_boss and index == 0:
-			_enemies.append(Bestiary.build_boss(type, encounter.level, enemy_name))
+			_enemies.append(Bestiary.build_boss(type, encounter.level, enemy_name, encounter.boss_might))
 		else:
 			_enemies.append(Combatant.from_enemy(type, encounter.level, enemy_name))
 	_duel = encounter.first_strike

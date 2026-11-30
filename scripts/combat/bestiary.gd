@@ -234,6 +234,7 @@ static func boss_encounter(floor_number: int) -> Encounter:
 	encounter.enemies.append(template)
 
 	encounter.trophy = boss_trophy(floor_number)
+	encounter.boss_might = FloorTuning.boss_might(floor_number, AUTHORED_BOSSES.has(floor_number))
 	var escort := _escort_for(floor_number)
 	if escort != null:
 		for i in _escort_count(floor_number):
@@ -253,11 +254,13 @@ static func boss_trophy(floor_number: int) -> StringName:
 
 ## Turns a template into the actual boss: bigger, meaner, and worth the climb.
 ## Escorts stay ordinary, which is what makes the boss read as the boss.
-static func build_boss(template: EnemyType, at_level: int, boss_name: String) -> Combatant:
+## [param might] is a floor boss's extra ([member Encounter.boss_might]): x HP, y attack.
+static func build_boss(template: EnemyType, at_level: int, boss_name: String,
+		might := Vector2.ONE) -> Combatant:
 	var boss := Combatant.from_enemy(template, at_level, boss_name)
-	boss.max_hp = roundi(boss.max_hp * BOSS_HP)
+	boss.max_hp = roundi(boss.max_hp * BOSS_HP * might.x)
 	boss.hp = boss.max_hp
-	boss.attack = roundi(boss.attack * BOSS_ATTACK)
+	boss.attack = roundi(boss.attack * BOSS_ATTACK * might.y)
 	boss.defense = roundi(boss.defense * BOSS_DEFENSE)
 	boss.max_poise = roundi(boss.max_poise * BOSS_POISE)
 	boss.poise = boss.max_poise

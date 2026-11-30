@@ -40,6 +40,7 @@ func _ready() -> void:
 			_every = int(arg.get_slice("=", 1))
 	CombatManager.step_delay = 0.0
 	CombatManager.command_requested.connect(_on_command_requested)
+	CombatManager.action_resolved.connect(_on_action_resolved)
 	for id in ItemLibrary.ITEMS:
 		var item: Item = ItemLibrary.get_item(id)
 		if item != null and item.shop_floor > 0 and not item.slot().is_empty():
@@ -151,16 +152,32 @@ func _gear_line() -> String:
 func _boss(n: int, level: int, geared: bool) -> String:
 	var wins := 0
 	var left := 0.0
+	var taken := 0.0
 	for trial in _trials:
 		_set_player(n, level, geared)
 		CombatManager.set_seed(n * 1000 + trial)
+		_taken = 0
 		var result: CombatResult = await CombatManager.start(Bestiary.boss_encounter(n))
+		taken += float(_taken) / GameState.total_max_hp()
 		if result != null and result.victory:
 			wins += 1
 			left += float(GameState.hp) / GameState.total_max_hp()
-	# Wins, and the share of max HP the wins were won with on average: a fight won
-	# every time on a sliver is not the fight one won with most of the bar is.
-	return "%d/%d %3d%%" % [wins, _trials, roundi(left / maxi(1, wins) * 100.0)]
+	# Wins, the share of max HP the wins were won with on average -- a fight won every
+	# time on a sliver is not the fight one won with most of the bar is -- and every
+	# blow the player took, healed or not, in max HPs: what the auto-player's heal at
+	# 45% hides from the HP left.
+	return "%d/%d %3d%% %4.1fx" % [wins, _trials, roundi(left / maxi(1, wins) * 100.0),
+			taken / _trials]
+
+
+## Damage the player has taken this fight ([method _on_action_resolved]).
+var _taken := 0
+
+
+func _on_action_resolved(report: CombatReport) -> void:
+	for hit in report.hits:
+		if hit.target != null and hit.target.is_player and hit.amount < 0:
+			_taken -= hit.amount
 
 
 ## [wins, average share of max HP lost] over the floor's roaming fights, bare.

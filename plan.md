@@ -130,7 +130,7 @@ loop, not gaps in it. Nothing here blocks M5.
 - [x] **Juice**: screen shake, flash-on-hit, a lunge on the attacker — landed with
   M5.5 §5's battle screen. Hit-stop deliberately not (see there) -- tried in M7's polish
   (2026-11-25) as the game stopping rather than the view, and taken out the same day.
-- [ ] **Speed-up / auto-repeat for trash.** Hold to fast-forward, repeat the last
+- [x] ~~**Speed-up / auto-repeat for trash.**~~ *Ruled out by the user 2026-11-30 (see "Polish: houses, a tutorial, particles").* Hold to fast-forward, repeat the last
   action. `CombatManager.step_delay` is already the one knob for pacing.
 - [x] Combat SFX and music -- built with the rest of M7's audio (2026-10-28).
 
@@ -143,7 +143,7 @@ loop, not gaps in it. Nothing here blocks M5.
   and the inventory test fails if one ever doesn't.
 - [x] **Equipment changing combat stats** — landed with M3. Gear folds into
   `GameState.total_attack()` & co., exactly where this predicted it had to.
-- [ ] **Party of two** (M6). The runner is plural throughout — `_party` is an
+- [x] ~~**Party of two** (M6).~~ *Ruled out by the user 2026-11-30.* The runner is plural throughout — `_party` is an
   array, `ALL_ALLIES` targeting works, the AI can pick ally targets — but it only
   ever holds one member. `Bestiary._escort_count` is capped at one *because* of
   this; both lift together.
@@ -165,10 +165,10 @@ loop, not gaps in it. Nothing here blocks M5.
   with a new name, shape, moves, stats, words and music. Illfang draws the nodachi on
   his last of four; floor 100 is Hisukurifu (see M6). *Damage types are still open --
   the same decision was meant to touch them, and didn't need to.*
-- [ ] **Skill trees / build variety.** `SkillLibrary.for_level()` is a pure
+- [x] **Skill trees / build variety** -- *answered 2026-11-29 by sword skills by weapon style and mastery (see that section).* `SkillLibrary.for_level()` is a pure
   function of level with no learn-state to save, which is why it's simple today.
   One-handed vs. rapier vs. dual-blades turns it into a `GameState` lookup.
-- [ ] No currency drops; loot is items only.
+- [x] ~~No currency drops; loot is items only.~~ *Col landed with M5.6 (2026-10-07).*
 - [x] Fleeing returns the player exactly where they stood, so a fled monster is
   immediately re-interactable. Fine while monsters are stationary; revisit if they
   ever chase. **They do now** — a monster that survives a fight is stunned for
@@ -419,7 +419,7 @@ and one style across tiles, characters, 60+ monsters, bosses, UI and audio.
 - [ ] Lanternfall's props: the camp sheet has lantern posts, crates, a campfire, and the relief
   detail sheet has ladders and a mine mouth for the lift. Needs a way to place standing props
   on authored maps that isn't `_house()`.
-- [ ] Item icons from `Items/`, and
+- [x] Item icons from `Items/` (`tools/build_item_icons.gd`), and
   the chest's open frame checked in play. Audio stays with M7 — it is in the pack already.
 - [x] **Redo all the UI on the pack.** All six screens — `hud`, `dialogue_box`,
   `combat_screen`, `inventory_screen`, `quest_journal`, `quest_tracker` — wear one shared
@@ -1016,7 +1016,7 @@ feel like enough yet".
   rock bands are top-down art turned on its side — the ruins read as buttes, the castle
   as low walls; standing props curated per biome (the pack's towers, columns, big rocks)
   would read better, and are a `PACK_BIOMES`-sized job.
-- [ ] **The battle screen, second pass** *(playtest 2026-10-01: "map is amazing … battle
+- [x] ~~**The battle screen, second pass**~~ *Superseded: fights happen on the map (§6, 2026-10-02).* *(playtest 2026-10-01: "map is amazing … battle
   screen still needs work")*. The map's pass is accepted; the battle's is not. What the
   screenshots (`05_combat_menu`, `07*_combat_*`) show:
   - **The backdrop is still top-down art on its side.** The forest's tree line works; the
@@ -1504,13 +1504,13 @@ takes. Now that combat exists, the answer is ~8-14 rounds for a boss and 3-6 for
   floor benefited at once.
 - [x] Raise floor/wall contrast in the `castle` and `sky` palettes. Both sat ~10
   luminance points apart and read as one flat colour; they are now 77 and 59.
-- [ ] Y-sorting (deferred from M1) — matters once floors have props to walk behind.
+- [x] Y-sorting (deferred from M1) -- *in: the map root is `y_sort_enabled`, standing things on `Props`* — matters once floors have props to walk behind.
 
 *Generation depth (wants combat first):*
-- [ ] Floor-shape variety: not every floor should be a full dungeon crawl. Short
+- [x] Floor-shape variety: not every floor should be a full dungeon crawl. Short
   field-and-boss floors between the big ones — the anime skips floors for this reason.
   *Expanded 2026-10-05 under "Floor variety" below.*
-- [ ] ~~Town hubs / settlements on *generated* floors.~~ *Superseded 2026-10-05:* the
+- [x] ~~Town hubs / settlements on *generated* floors.~~ *Superseded 2026-10-05:* the
   Town of Beginnings is the hub for the whole climb, built out and reached by a way back
   down; every other floor gets an adventurers' camp that settles as you climb
   (2026-10-06) — see "Floor variety" below.
@@ -1519,7 +1519,7 @@ takes. Now that combat exists, the answer is ~8-14 rounds for a boss and 3-6 for
   unreachable without something to level on. Monsters have no solid body (since M5.5
   they test walls to move, but nothing collides with them), so they can never wall off a
   corridor and the floor test's flood fill never sees them.
-- [ ] Party of two (Asuna). Boss escorts are capped at one *because* the party is one;
+- [x] ~~Party of two (Asuna).~~ *Ruled out by the user 2026-11-30.* Boss escorts are capped at one *because* the party is one;
   `Bestiary._escort_count` is where that cap lifts.
 
 *Authored content (wants combat and dialogue first):*
@@ -3661,8 +3661,30 @@ to them they chose:
   ash -- and none indoors. The first cut was too faint and too big: green leaves vanish
   on green grass and white snow on snow (now tinted), and the pack's fire strip is whole
   flames (embers are an orange spark now). Screenshots: `-- --particles`, `-- --houses`.
-- [ ] *Open, for the user:* bosses at the levels the climb now reaches are won 8/8 with
-  half the bar left; whether they should be harder.
+- [x] *Open, for the user:* bosses at the levels the climb now reaches are won 8/8 with
+  half the bar left; whether they should be harder. **The user, 2026-11-30: "let's make
+  boss harder without breaking them."** Done the same day -- see "Harder bosses" below.
+
+**Harder bosses (2026-11-30).** A floor's boss now has more HP and a harder hit than a
+field boss built the same way (`FloorTuning.boss_might(n, authored)` →
+`Encounter.boss_might` → `Bestiary.build_boss(..., might)`): **x1.6 HP and x1.25 attack**
+for a generated boss (`BOSS_MIGHT`), **x1.1 and x1.05** for an authored one
+(`AUTHORED_MIGHT`), ramped in from floor 5 to full at 12, none on floor 1 or 100 (Illfang
+and Hisukurifu are measured on their own). Field bosses, escorts, XP and Col don't move.
+- `tools/balance_sweep.tscn` now prints a third number per boss: every blow the player
+  took, healed or not, in max HPs. HP left alone hid it -- the auto-player heals at 45%,
+  so a boss dealing twice the damage still ended on ~60%.
+- **Before**: generated bosses dealt 0.2-0.9x the player's max HP over the whole fight
+  (never forcing a heal), authored ones 0.9-1.9x, Hisukurifu 2.0x. **After**: generated
+  0.4-2.7x (median ~1.1x; the low ones, the Nepent Sovereign and the Wraith, are weak to
+  the sword the sweep swings), authored 0.5-2.1x, Hisukurifu unchanged -- still the only
+  boss under 7/8 at the climb's level (5/8).
+- **Why split**: one push for all (x1.35 HP, x1.3 attack) left the generated bosses
+  almost where they were and turned Lanternfall, Brackwater, Halcyon and the Vigil from
+  8/8 to 0-3/8. Authored at x1.2/x1.1 failed Cirrath (2/8 at the balance section's level
+  102). Generated at x1.7/x1.3 put floor 70's Drake at 5/8 -- level with Hisukurifu.
+- The combat test's balance section, at these values: floors 10-50 8/8 (40 7/8), 60, 74
+  and 80 6/8, 70 7/8, 90 8/8, Hisukurifu 14/24, all its other checks as they were.
 
 ### Playtest notes (2026-11-30): the prologue, doors, stairs, structures
 
@@ -3758,7 +3780,7 @@ Decided (by me, as asked):
   it through; the save test walks the new title page.
 - [x] The floor test walks the prologue's map (every tester, the chest, the pen and the
   fire reachable) and sweeps it for formations like any map with monsters.
-- [ ] *Open, for the user:* a playtest of the prologue -- its pacing and its words.
+- [x] A playtest of the prologue -- its pacing and its words. *The user, 2026-11-30: "the prologue is great."*
 
 ### Playtest notes (2026-11-30, third round): potions, the prologue, boss bars, stairs, houses
 
@@ -4226,9 +4248,10 @@ the editor, stop running the tool that writes it (`-- --preview` is still safe).
    drawbridge. **And Floor 90, the Vigil (2026-11-25)**: the Ruby Palace's milestone, three
    wards nested one inside the next and a postern barred from the inside -- the last of the
    authored floors. **And M7's polish (2026-11-25)**: shake beyond the fight's,
-   transitions and a floor's card, and a pad -- the last open line of M7. What is left is
-   the design list: a party of two (damage types landed 2026-11-26: slash, pierce, blunt;
-   the stagger's follow-up and timed hits the same day). **Sword-skill variety landed
+   transitions and a floor's card, and a pad -- the last open line of M7. The design list that was left -- a party of two, fast combat,
+   pre-fight buffs, schedules, a stealth stat -- the user ruled out on 2026-11-30 (damage
+   types landed 2026-11-26: slash, pierce, blunt; the stagger's follow-up and timed hits
+   the same day). **Bosses made harder 2026-11-30** (`FloorTuning.boss_might`). **Sword-skill variety landed
    2026-11-29**: four weapon styles, eight skills each, unlocked by mastery across the
    whole climb, with multi-hit skills, charge-ups, Skill Connect and two new statuses.
 3. **M5.6 — Col.** Decided 2026-10-04; **first slice built 2026-10-07**: Col from
