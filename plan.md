@@ -3841,6 +3841,23 @@ Decided (by me, as asked):
   at once to the next task, and one a box comes over is dropped rather than finishing
   its time after the box -- which had held the next task back by a second or more.
 
+### Code review fixes (2026-11-30)
+
+A review of the branch found three ways to get stuck and five small things.
+- [x] **The prologue can't be thrown away.** The skill lesson puts the starting sword
+  back on a player who took it off or threw it out (bare hands know no skill, and the
+  lesson greys everything else), and the potion step puts a potion back in a bag with
+  none, and the scratch back on a player a lost practice fight healed
+  (`Prologue._supply`). The battle menu greys Skills when there is no skill to pick
+  (none known, or under a coach none ready), so a coach can never be left with nothing.
+- [x] **An idle marathon is logged out of a prologue fight too**: `IdleWatch` forfeits
+  every frame of a fight, which lets a patient ring go.
+- [x] A house door takes **E** again (available, no prompt). Skipping the prologue no
+  longer spends the bag's hint on the starting sword. The stick's rest is heard off
+  the window (`MenuPage.hear`, from `Settings`), so a menu that went busy with the
+  stick held doesn't swallow the next push. A teleport stone the router can't answer
+  for goes back in the bag. `MASTERY_CATCH_UP` lives in `FloorTuning`.
+
 
 ---
 

@@ -152,11 +152,14 @@ func resume(map_path: String, position: Vector2, facing: Vector2, fade_time := F
 
 ## A teleport stone: every screen shut -- the bag it was used from -- and off to
 ## the gate where [param floor_number] begins, in the castle's light as a gate
-## sends you. Waits a frame for the menu to let go of its lock.
-func _on_floor_return_requested(floor_number: int) -> void:
+## sends you. Waits a frame for the menu to let go of its lock; a move already
+## under way by then is the one that happens, and the stone [param item_id] goes
+## back in the bag rather than being spent on nothing.
+func _on_floor_return_requested(floor_number: int, item_id: StringName) -> void:
 	EventBus.screens_close_requested.emit()
 	await get_tree().process_frame
-	if _busy:
+	if _busy or current_map() == null:
+		EventBus.item_granted.emit(item_id, 1)
 		return
 	Audio.play(&"warp")
 	enter_floor(floor_number, &"gate", LIGHT_TIME, 1, Style.LIGHT)

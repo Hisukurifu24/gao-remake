@@ -163,6 +163,9 @@ static func infested_count(floor_number: int) -> int:
 
 ## A weapon style's mastery tops out here, as SAO's proficiency does.
 const MASTERY_MAX := 1000
+## A style trailing the best one learns this many times as fast ([GameState]):
+## picking up a mace on floor 60 is a catch-up, not a restart.
+const MASTERY_CATCH_UP := 3
 
 
 ## The mastery a player arrives at [param floor_number] with, having fought every

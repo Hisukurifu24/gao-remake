@@ -290,7 +290,7 @@ func _test_round_trip() -> void:
 			"a save of the loaded game is the save it was loaded from, field for field")
 	# The boars Argo's errand wanted were kills with the sword in hand, a trailing style.
 	_check(GameState.mastery(Skill.Style.MACE) == 212
-			and GameState.mastery(Skill.Style.ONE_HANDED) == 64 + 3 * GameState.MASTERY_CATCH_UP,
+			and GameState.mastery(Skill.Style.ONE_HANDED) == 64 + 3 * FloorTuning.MASTERY_CATCH_UP,
 			"every style's mastery comes back (%d, %d)" % [GameState.mastery(Skill.Style.ONE_HANDED),
 				GameState.mastery(Skill.Style.MACE)])
 	_check(GameState.world_seed == 424242 and map.floor_number == 2 and _fingerprint(map) == fingerprint,

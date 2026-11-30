@@ -40,9 +40,14 @@ func _physics_process(_delta: float) -> void:
 			return
 
 
-## Walk-in doors show no prompt; E on one still goes in.
+## Walk-in doors show no prompt, but E on one still goes in: available, so the
+## player can face it, with nothing to say (as [Stash] does).
 func is_available() -> bool:
-	return false
+	return not _going
+
+
+func get_prompt() -> String:
+	return ""
 
 
 func interact(by: Node) -> void:

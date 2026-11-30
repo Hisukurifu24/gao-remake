@@ -431,12 +431,14 @@ func new_game(to_slot: int, mode := GameState.Mode.STANDARD, avatar := "", prolo
 	var cleaned := GameState.clean_name(avatar)
 	if not cleaned.is_empty():
 		GameState.player_name = cleaned
-	# The prologue teaches everything itself: quiet before the starting sword goes
-	# in the bag, or the bag's hint is the first thing a beta tester sees.
-	Hints.quiet = prologue
+	# The starting sword is not a find: quiet while it goes in the bag, or the bag's
+	# one-time hint is spent on it before anything has been picked up. The prologue
+	# stays quiet after -- it teaches everything itself.
+	Hints.quiet = true
 	QuestLog.from_save({})
 	Inventory.from_save({})
 	give_starting_kit()
+	Hints.quiet = prologue
 	slot = 0 if mode == GameState.Mode.MARATHON else clampi(to_slot, 0, SLOTS)
 	_clear_fight(slot)
 	if prologue:

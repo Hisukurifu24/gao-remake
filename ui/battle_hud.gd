@@ -381,6 +381,7 @@ func _show_root() -> void:
 		# Item stays on the list with an empty bag rather than disappearing:
 		# a verb that comes and goes is a verb the player never learns.
 		var off := command == Command.ITEM and Inventory.usable_stacks(true).is_empty()
+		off = off or command == Command.SKILLS and not _skill_to_pick()
 		off = off or not _allowed(command)
 		rows.append({&"icon": _command_icon(command, off), &"text": _command_label(command),
 				&"enabled": not off})
@@ -391,6 +392,21 @@ func _show_root() -> void:
 		_show_root()
 		return
 	_populate(rows, locked)
+
+
+## Whether Skills leads anywhere: a skill known -- and, under a coach that has
+## greyed everything else, one ready now, or the coach would hold the player in a
+## menu with nothing to choose. Without one, every skill on cooldown still opens,
+## to show how long each has left.
+func _skill_to_pick() -> bool:
+	if _actor.skills.is_empty():
+		return false
+	if not allows.is_valid():
+		return true
+	for skill in _actor.skills:
+		if _actor.is_ready(skill) and _allowed(skill):
+			return true
+	return false
 
 
 func _show_skills() -> void:

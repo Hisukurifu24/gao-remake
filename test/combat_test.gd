@@ -726,7 +726,7 @@ func _test_mastery() -> void:
 	# A style behind the best one learns three times as fast; at the front, once.
 	GameState.set_mastery(Skill.Style.MACE, 300)
 	GameState.gain_mastery(2)
-	_check(GameState.mastery(Skill.Style.RAPIER) == 20 + 2 * GameState.MASTERY_CATCH_UP,
+	_check(GameState.mastery(Skill.Style.RAPIER) == 20 + 2 * FloorTuning.MASTERY_CATCH_UP,
 			"a trailing style catches up (%d)" % GameState.mastery(Skill.Style.RAPIER))
 	GameState.set_mastery(Skill.Style.RAPIER, FloorTuning.MASTERY_MAX)
 	GameState.gain_mastery()

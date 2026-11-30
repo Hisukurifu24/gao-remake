@@ -193,6 +193,8 @@ func _run() -> void:
 			break
 	_check(house_door != null, "the town has a house you can go into")
 	if house_door != null:
+		_check(house_door.is_available() and house_door.get_prompt().is_empty(),
+				"its door can be faced and pressed, and puts no prompt up")
 		var index := house_door.index
 		house_door.interact(player)
 		await _until_unlocked()
@@ -498,6 +500,14 @@ func _do_prologue_step(map: GameMap, player: Player, menu: Node, tabs: Dictionar
 				_check(GameState.hp == hp_before and SceneRouter.current_map() == map,
 						"and a practice fight lost costs nothing -- full HP, still in the beta, even on Hardcore")
 		&"timing", &"block", &"skill":
+			if id == &"skill" and not CombatManager.is_running():
+				# A sword thrown away before the lesson that needs one: bare hands
+				# know no skill, and the lesson greys everything but Skills.
+				Inventory.unequip(&"weapon")
+				Inventory.remove(SaveGame.STARTING_WEAPON, Inventory.count(SaveGame.STARTING_WEAPON))
+				await _idle(3)
+				_check(Inventory.equipped(&"weapon") != null,
+						"the skill lesson puts a sword back in the hand of a player who threw theirs away")
 			var report := CombatReport.make(CombatReport.Kind.SKILL,
 					Combatant.from_player() if id != &"block" \
 					else Combatant.from_enemy(load("res://resources/enemies/frenzy_boar.tres"), 1), "")
@@ -505,6 +515,10 @@ func _do_prologue_step(map: GameMap, player: Player, menu: Node, tabs: Dictionar
 			report.timed = id != &"skill"
 			CombatManager.action_resolved.emit(report)
 		&"potion":
+			# The chest's potions thrown away: the step would wait forever on one.
+			Inventory.remove(&"small_potion", Inventory.count(&"small_potion"))
+			await _idle(3)
+			_check(Inventory.has(&"small_potion"), "the potion step puts a potion back in an empty bag")
 			Inventory.use(&"small_potion")
 		&"to_argo":
 			player.global_position = (map.get_node("Argo") as Node2D).global_position + Vector2(0, 20)
@@ -767,6 +781,17 @@ func _test_teleport(main: Node, world_root: Node2D) -> void:
 	map = world_root.get_child(0) as GameMap
 	_check(map.map_id == &"floor_2" and _at_spawn(map, &"gate") and not game_menu.call(&"is_open"),
 			"and it takes you back to the floor's gate, the bag closed behind you")
+	# A move under way before the router answers is the one that happens, and the
+	# stone isn't spent on nothing.
+	Inventory.add_id(&"teleport_stone", 1)
+	_check(Inventory.use(&"teleport_stone"), "a second stone is used")
+	SceneRouter.blink(func() -> void: pass)
+	await _physics(2)
+	await _until_unlocked()
+	map = world_root.get_child(0) as GameMap
+	_check(Inventory.has(&"teleport_stone") and map.map_id == &"floor_2",
+			"a stone the router can't answer for goes back in the bag")
+	Inventory.remove(&"teleport_stone", 1)
 
 
 ## Stands the player at [param map]'s gate spawn facing the gate and presses

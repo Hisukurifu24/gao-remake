@@ -137,8 +137,9 @@ signal floor_cleared(floor_number: int)
 ## listener, and answers by sending them -- or by not, if they think better of it.
 signal teleport_requested(floor_number: int)
 ## A teleport stone was used: the player wants to be at the gate of [param floor_number],
-## where it begins. A request; [SceneRouter] answers it once every screen is shut.
-signal floor_return_requested(floor_number: int)
+## where it begins, spending [param item_id]. A request; [SceneRouter] answers it once
+## every screen is shut, and hands the stone back if it can't go.
+signal floor_return_requested(floor_number: int, item_id: StringName)
 ## The player has stepped into another kind of place on [param map] -- out in the
 ## open, into a labyrinth's dark, by a safe zone's fire ([constant MusicLibrary.OPEN],
 ## [constant MusicLibrary.DARK], [constant MusicLibrary.SAFE]) -- or has just arrived

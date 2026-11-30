@@ -93,6 +93,15 @@ static func _way(event: InputEvent, move: StringName, ui: StringName, way: Vecto
 	return event.is_action_pressed(move) or event.is_action_pressed(ui)
 
 
+## Every motion the window gets, before anything handles it ([Settings] passes it
+## on): the stick's rest is heard even while no screen is asking -- a menu gone
+## busy or shut with the stick still held would otherwise never see it let go, and
+## the next push the same way would count for nothing.
+static func hear(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion:
+		_stick_step(event as InputEventJoypadMotion)
+
+
 ## The step [param motion] makes, if it pushes the left stick over: none for the
 ## stream while it is held, or for any other stick.
 static func _stick_step(motion: InputEventJoypadMotion) -> Vector2i:

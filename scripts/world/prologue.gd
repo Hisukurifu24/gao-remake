@@ -23,6 +23,8 @@ const DID := "prologue_did_%s"
 const FACESET := "res://assets/ninja_adventure/Actor/Character/%s/Faceset.png"
 const MONSTER_SCENE := "res://scenes/world/monster.tscn"
 const BOAR := "res://resources/enemies/frenzy_boar.tres"
+## What the potion step is drunk from, put back if the chest's are gone.
+const POTION := &"small_potion"
 ## How near a tester the player has to come for their step to begin.
 const NEAR := 44.0
 ## How far the player walks before walking counts as tried.
@@ -209,6 +211,7 @@ func _run() -> void:
 			_keep_a_boar()
 		if id == &"potion":
 			_scratch()
+		_supply(step.get("check", &""))
 		if id == &"dark":
 			_gather_at_fire()
 		await _speak(who, step.get("say", []))
@@ -225,6 +228,7 @@ func _run() -> void:
 				_hold_foes(check in HELD)
 				if check in FIGHTS:
 					_keep_a_boar()
+				_supply(check)
 				_coach(step)
 				await get_tree().process_frame
 			_lesson = &""
@@ -491,6 +495,29 @@ func _scratch() -> void:
 	var most := GameState.total_max_hp()
 	if GameState.hp >= roundi(most * SCRATCHED):
 		GameState.set_hp(roundi(most * 0.55))
+
+
+## What [param check] can't be done without, put back if the player has got rid
+## of it: a sword for the skill lesson (bare hands know no sword skill, and the
+## lesson greys every other command); a potion for the potion step (the chest's
+## are the only ones in the beta, and a bag can throw them away), and a scratch to
+## drink it for (a practice fight lost heals you whole). Never in a fight
+## or under the menu, where the bag is being looked at or can't change hands.
+func _supply(check: StringName) -> void:
+	if CombatManager.is_running() or _menu_open():
+		return
+	match check:
+		&"skill":
+			if Inventory.equipped(&"weapon") != null:
+				return
+			var sword := ItemLibrary.get_item(SaveGame.STARTING_WEAPON)
+			if not Inventory.has(SaveGame.STARTING_WEAPON) and Inventory.add(sword) != 1:
+				return
+			Inventory.equip(sword)
+		&"potion":
+			if Inventory.usable_stacks(false).is_empty():
+				Inventory.add_id(POTION)
+			_scratch()
 
 
 ## The testers go on ahead to the fire while the player is in the dark.

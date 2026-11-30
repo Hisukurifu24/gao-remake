@@ -123,8 +123,9 @@ func _log_out() -> void:
 	var where := GameState.current_floor
 	var fought := CombatManager.is_running()
 	while CombatManager.is_running():
-		if CombatManager.is_awaiting_command():
-			CombatManager.forfeit("%s stands motionless. The blow lands, and the next." % who)
+		# Asked every frame, not only on the player's turn: a lesson's ring waits
+		# for a press with no clock, and forfeit() is what lets it go.
+		CombatManager.forfeit("%s stands motionless. The blow lands, and the next." % who)
 		await get_tree().process_frame
 	if fought:
 		await _beat(AFTER_FIGHT)

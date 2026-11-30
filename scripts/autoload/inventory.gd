@@ -241,7 +241,7 @@ func _return_to_floor_start(id: StringName) -> bool:
 	var floor_number := GameState.current_floor
 	if not consume(id):
 		return false
-	EventBus.floor_return_requested.emit(floor_number)
+	EventBus.floor_return_requested.emit(floor_number, id)
 	return true
 
 

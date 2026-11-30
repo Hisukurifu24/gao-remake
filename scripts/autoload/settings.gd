@@ -208,6 +208,7 @@ func _on_window_input(event: InputEvent) -> void:
 		if (event as InputEventJoypadButton).pressed:
 			set_pad(true)
 	elif event is InputEventJoypadMotion:
+		MenuPage.hear(event)
 		if absf((event as InputEventJoypadMotion).axis_value) >= PAD_DEADZONE:
 			set_pad(true)
 	elif event is InputEventKey or event is InputEventMouseButton:

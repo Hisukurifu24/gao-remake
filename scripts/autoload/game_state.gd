@@ -166,10 +166,6 @@ func weapon_damage() -> Skill.Damage:
 ## weapon of it, each style's skills unlocking against it. [SkillLibrary] holds the
 ## rule; this holds the numbers and the weapon in hand.
 
-## A style trailing the best one learns this many times as fast: picking up a mace
-## on floor 60 is a catch-up, not a restart.
-const MASTERY_CATCH_UP := 3
-
 
 ## The style of the weapon worn, or NONE bare-handed.
 func weapon_style() -> Skill.Style:
@@ -197,7 +193,7 @@ func known_skills() -> Array[Skill]:
 
 
 ## A kill with the weapon in hand: [param kills] of its style's mastery, times
-## [constant MASTERY_CATCH_UP] while it trails the best style, and a
+## [constant FloorTuning.MASTERY_CATCH_UP] while it trails the best style, and a
 ## [signal EventBus.skill_learned] for every skill that crosses into reach. Bare
 ## hands train nothing.
 func gain_mastery(kills := 1) -> void:
@@ -205,7 +201,7 @@ func gain_mastery(kills := 1) -> void:
 	if style == Skill.Style.NONE or kills <= 0:
 		return
 	var before := mastery(style)
-	var gain := kills * (MASTERY_CATCH_UP if before < best_mastery() else 1)
+	var gain := kills * (FloorTuning.MASTERY_CATCH_UP if before < best_mastery() else 1)
 	set_mastery(style, before + gain)
 
 
