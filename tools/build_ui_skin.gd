@@ -60,6 +60,9 @@ const FACESET_PAD := [4, 4, 4, 4]
 const NAME_PAD := [7, 1, 7, 2]
 const BUTTON_PAD := [8, 2, 8, 2]
 const ROW_PAD := [8, 2, 8, 2]
+## A row of a long list -- a shelf, the floors, the battle menu: the lit one framed,
+## the rest drawn as nothing, with the same margins so nothing moves.
+const LIST_PAD := [3, 1, 6, 1]
 const TAB_PAD := [9, 4, 9, 2]
 const BADGE_PAD := [4, 0, 4, 1]
 ## The slider's groove, drawn this far either side of its middle.
@@ -112,6 +115,9 @@ func _light_theme() -> Theme:
 			_frame(PLAIN, UiPalette.INSET_LINE, UiPalette.INSET_FILL, WINDOW_PAD))
 	_variant(theme, &"CardLit", &"PanelContainer",
 			_frame(PLAIN, UiPalette.ACCENT_LINE, UiPalette.LIT_FILL, WINDOW_PAD))
+	_variant(theme, &"ListRow", &"PanelContainer", _empty(LIST_PAD))
+	_variant(theme, &"ListRowLit", &"PanelContainer",
+			_frame(PLAIN, UiPalette.ACCENT_LINE, UiPalette.LIT_FILL, LIST_PAD))
 	_variant(theme, &"FacesetFrame", &"PanelContainer",
 			_frame(PLAIN, UiPalette.INSET_LINE, UiPalette.INSET_FILL, FACESET_PAD))
 	_variant(theme, &"CellPanel", &"Panel",
@@ -217,6 +223,13 @@ func _glass_plates(theme: Theme) -> void:
 			_frame(PLAIN, UiPalette.GLASS_LINE, UiPalette.GLASS_FILL, CHOICE_PAD))
 	_variant(theme, &"NameTag", &"PanelContainer",
 			_frame(PLAIN, UiPalette.ACCENT_FILL, UiPalette.GLASS_FILL, NAME_PAD))
+	# A list on glass -- the battle menu: the lit row a warm plate, the rest bare.
+	_variant(theme, &"GlassRow", &"PanelContainer", _empty(LIST_PAD))
+	_variant(theme, &"GlassRowLit", &"PanelContainer",
+			_frame(PLAIN, UiPalette.ACCENT_FILL, UiPalette.GLASS_LIT_FILL, LIST_PAD))
+	# A plate set into the glass band -- the skill card beside the battle menu.
+	_variant(theme, &"GlassInset", &"PanelContainer",
+			_frame(PLAIN, UiPalette.GLASS_INSET_LINE, UiPalette.GLASS_INSET_FILL, WINDOW_PAD))
 
 
 ## Exo 2 at one weight.
@@ -421,3 +434,10 @@ func _halve(path: String) -> Image:
 					"%s is not drawn in 2x2 blocks at %d,%d" % [path, x, y])
 	image.resize(size.x / 2, size.y / 2, Image.INTERPOLATE_NEAREST)
 	return image
+
+
+## Nothing drawn, only the margins: the unlit row beside a lit one.
+func _empty(pad: Array) -> StyleBoxEmpty:
+	var box := StyleBoxEmpty.new()
+	_pad(box, pad)
+	return box

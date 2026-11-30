@@ -149,6 +149,11 @@ const LOCKED_FILL := Color("e4e8ec")
 const BADGE_FILL := Color("c23a3a")
 const GLASS_LINE := Color(0.88, 0.91, 0.94, 0.9)
 const GLASS_FILL := Color(0.06, 0.08, 0.11, 0.84)
+## The lit row of a list on glass: the cursor's orange, burnt down to glass.
+const GLASS_LIT_FILL := Color(0.36, 0.2, 0.07, 0.92)
+## A plate set into the glass: a shade lighter, its line quieter than the band's.
+const GLASS_INSET_LINE := Color(0.62, 0.68, 0.75, 0.7)
+const GLASS_INSET_FILL := Color(0.12, 0.15, 0.2, 0.9)
 const MAP_FRAME_LINE := Color(0.56, 0.83, 0.94, 0.9)
 const MAP_FRAME_FILL := Color(0.05, 0.08, 0.12, 0.97)
 

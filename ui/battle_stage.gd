@@ -45,10 +45,12 @@ const INTRO_TIME := 0.35
 const OUTRO_EASE := 0.45
 ## Over the labyrinth's dark (z 10), so a number never pops behind it.
 const OVER_DARK := 20
-## The menu and the message line take the bottom of the screen, so the fight is
-## framed this far above centre -- half the band they cover. In world pixels at
+## The battle band ([BattleHud]) takes the bottom of the screen, so the fight is
+## framed this far above centre -- half the band it covers. 14 is the most that
+## keeps a fight stood one above the other closing in to x2 (measured over twelve
+## floors' formations: at 15, 46% of fights drop to x1). In world pixels at
 ## the map's own zoom, as [constant CLOSE_ROOM] and [constant ZOOM] are.
-const FRAME_LIFT := 12.0
+const FRAME_LIFT := 14.0
 ## What the camera keeps clear over the tallest head, in world units: the
 ## pointer, and the bob it hangs with.
 const HEADROOM := 12.0

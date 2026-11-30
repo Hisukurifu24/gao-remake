@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/heronbill_rapier.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"heronbill_rapier"
+display_name = "Heronbill Rapier"
+description = "Long and thin as the bill it is named for, and it strikes the same way:\nstill, still, and then through whatever stood in the reeds."
+icon = ExtResource("icon")
+kind = 1
+damage = 2
+style = 2
+rarity = 1
+attack_bonus = 27
+defense_bonus = 0
+speed_bonus = 2
+price = 7000
+shop_floor = 40

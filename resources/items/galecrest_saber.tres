@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/galecrest_saber.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"galecrest_saber"
+display_name = "Galecrest Saber"
+description = "Curved like a gull's wing and balanced for the wind on the\nSkybridge: swing it with the gust and it seems to swing itself."
+icon = ExtResource("icon")
+kind = 1
+damage = 1
+style = 3
+rarity = 2
+attack_bonus = 48
+defense_bonus = 0
+speed_bonus = 2
+price = 19500
+shop_floor = 80

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/rubyvein_estoc.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"rubyvein_estoc"
+display_name = "Rubyvein Estoc"
+description = "Palace steel with the red running through it like a vein.\nThe wards' own fencers carry them, and are not quick to sell one."
+icon = ExtResource("icon")
+kind = 1
+damage = 2
+style = 2
+rarity = 2
+attack_bonus = 53
+defense_bonus = 0
+speed_bonus = 3
+price = 23000
+shop_floor = 90

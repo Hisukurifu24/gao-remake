@@ -22,6 +22,11 @@ const ITEMS: PackedStringArray = [
 	"bronze_sword", "kobold_blade", "anneal_blade", "heartwood_blade", "deepiron_blade",
 	"drowned_blade", "windscour_blade", "palefire_blade", "forgeeye_blade", "stormcrest_blade", "regents_second_blade",
 	"iron_mace", "frostbreaker_maul",
+	# Hub counters' steel for the other styles, past where their boss trophies run out
+	"heronbill_rapier", "peatcutters_maul", "icicle_estoc", "hoarfrost_tachi", "slagglass_katana",
+	"anvilhead_hammer", "galecrest_saber", "thunderhead_maul", "rubyvein_estoc", "wardkeepers_tachi",
+	"keepbreaker_maul", "briar_rapier", "ashlow_falchion",
+	"shaftmans_cutlass", "orebreaker_hammer",
 	# Armor
 	"leather_coat", "blackwyrm_coat", "reeves_oilskin", "caravan_burnous", "tarnfisher_parka",
 	"slagforged_mail", "falconers_cloak", "vigil_plate",

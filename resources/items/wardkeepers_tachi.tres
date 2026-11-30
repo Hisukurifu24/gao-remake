@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/wardkeepers_tachi.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"wardkeepers_tachi"
+display_name = "Ward-Keeper's Tachi"
+description = "The curved blade of the Vigil's gate-wardens, worn at the hip\nunder the red. It has opened more doors than any key in the palace."
+icon = ExtResource("icon")
+kind = 1
+damage = 1
+style = 3
+rarity = 2
+attack_bonus = 53
+defense_bonus = 1
+speed_bonus = 1
+price = 23000
+shop_floor = 90

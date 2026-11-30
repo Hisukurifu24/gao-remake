@@ -8,4 +8,4 @@ id = &"halcyon_provisions"
 display_name = "The Wind-Chandler's"
 keeper = "Linnet"
 greeting = "Rope, potions, and a whetstone for the walk round. Everything you need to get anywhere on this floor, which is all of it, the long way."
-wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone", &"guard_ring", &"swift_charm", &"blackwyrm_coat", &"teleport_stone"])
+wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone", &"galecrest_saber", &"thunderhead_maul", &"guard_ring", &"swift_charm", &"blackwyrm_coat", &"teleport_stone"])

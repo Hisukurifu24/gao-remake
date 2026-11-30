@@ -34,11 +34,11 @@ const BOSS_FIGHTS := [
 	[25, "", "karvos"],
 	[40, "", "gulmaw"],
 	[50, "", "khamsin"],
+	[52, "", "f52_escort"],
 	[60, "", "rimefire"],
 	[74, "", "ignath"],
 	[80, "", "cirrath"],
 	[90, "", "kurenai"],
-	[52, "", "f52_escort"],
 ]
 ## Floors shot as open fields: the meadow, the cave, the desert, the sky and the castle.
 const OPEN_FIELD_FLOORS := [3, 24, 55, 85, 95]
@@ -385,7 +385,18 @@ func _capture_inventory(main: Node) -> void:
 	await _press(&"pause")
 	await _frames(4)
 	await _capture("04e2_status")
-	menu.call(&"show_tab", 4)
+	menu.call(&"show_tab", 2)
+	await _frames(4)
+	await _capture("04e2b_skills")
+	var skills: Node = menu.call(&"page", 2)
+	GameState.set_mastery(Skill.Style.RAPIER, 212)
+	skills.call(&"select", Skill.Style.RAPIER, 5)
+	await _frames(4)
+	await _capture("04e2c_skills_locked")
+	skills.call(&"select", Skill.Style.NONE, 0)
+	await _frames(4)
+	await _capture("04e2d_skills_general")
+	menu.call(&"show_tab", 5)
 	await _frames(4)
 	await _capture("04e3_system")
 	await _press(&"move_down")
@@ -393,7 +404,7 @@ func _capture_inventory(main: Node) -> void:
 	await _press(&"move_down")
 	await _press(&"interact")
 	await _capture("04e4_settings")
-	var settings := menu.call(&"page", 4).call(&"list") as SettingsList
+	var settings := menu.call(&"page", 5).call(&"list") as SettingsList
 	settings.select(SettingsList.ROWS.find(&"keys"))
 	settings.choose()
 	await _frames(4)
@@ -452,7 +463,7 @@ func _capture_affinity() -> void:
 	var room := _room_cell(map, walls, lab, player.position)
 	await _start_fight(player, monsters[0], walls, room[0], room[1])
 	await _until_command()
-	await _press(&"move_down")
+	await _press(&"move_right")
 	await _press(&"interact")
 	await _capture("07w_combat_skill_hint")
 	await _press(&"ui_cancel")
@@ -488,17 +499,17 @@ func _capture_skills(main: Node) -> void:
 	var room := _room_cell(map, walls, lab, player.position)
 	await _start_fight(player, monsters.pop_back(), walls, room[0], room[1])
 	await _until_command()
-	await _press(&"move_down")
+	await _press(&"move_right")
 	await _press(&"interact")
 	await _capture("07x_skills_menu")
-	for i in 7:
+	for i in 4:
 		await _press(&"move_down")
 	await _capture("07x_skills_scrolled")
 	await _press(&"ui_cancel")
 	var foe: Combatant = CombatManager.living_enemies()[0]
 	_submit(CombatAction.use(SkillLibrary.get_skill(&"slant"), foe))
 	await _until_command()
-	await _press(&"move_down")
+	await _press(&"move_right")
 	await _press(&"interact")
 	await _capture("07x_skills_connect")
 	await _press(&"ui_cancel")
@@ -532,7 +543,7 @@ func _capture_skills(main: Node) -> void:
 	await _frames(2)
 	await _start_fight(player, monsters.pop_back(), walls, room[0], room[1])
 	await _until_command()
-	await _press(&"move_down")
+	await _press(&"move_right")
 	await _press(&"interact")
 	await _capture("07x_skills_rapier")
 	await _press(&"ui_cancel")
@@ -629,16 +640,15 @@ func _capture_monster_fights() -> void:
 	await _start_fight(player, monsters.pop_back(), walls, room[0], room[1])
 	await _until_command()
 	await _capture("05_combat_menu")
-	# Second row down is Sword Skills. Fed as real events rather than through
+	# Sword Skills is beside Attack. Fed as real events rather than through
 	# Input.action_press, which sets the action state without ever reaching
 	# _unhandled_input -- the menu would never see the keypress.
-	await _press(&"move_down")
+	await _press(&"move_right")
 	await _press(&"interact")
 	await _capture("06_combat_skills")
-	# Back out and two rows further down is Item -- stocked by the inventory
+	# Back out and the line below is Item -- stocked by the inventory
 	# capture before this, so there is something on the list.
 	await _press(&"ui_cancel")
-	await _press(&"move_down")
 	await _press(&"move_down")
 	await _press(&"interact")
 	await _capture("06b_combat_items")
@@ -1551,6 +1561,14 @@ func _capture_shops(main: Node) -> void:
 		await _wait(0.2)
 		await _press(&"move_down")
 		await _capture("04s_%s_buy" % spot[2])
+		if spot[2] == "town":
+			# How many: the question over the shelf, three potions asked for.
+			await _wait(Player.INTERACT_GRACE)
+			await _press(&"interact")
+			screen.call(&"set_amount", 3)
+			await _frames(2)
+			await _capture("04s_town_how_many")
+			await _press(&"ui_cancel")
 		await _press(&"move_right")
 		await _capture("04s_%s_sell" % spot[2])
 		screen.call(&"close")
@@ -2200,8 +2218,8 @@ func _capture_title(main: Node) -> void:
 	SaveGame.save_game(3)
 
 	var menu := main.get_node("GameMenu")
-	menu.call(&"open", 4)
-	(menu.call(&"page", 4).call(&"list") as MenuList).select(2)
+	menu.call(&"open", 5)
+	(menu.call(&"page", 5).call(&"list") as MenuList).select(2)
 	await _wait(0.2)
 	await _capture("50_system_hardcore")
 	menu.call(&"close")
@@ -2316,7 +2334,7 @@ func _capture_postern(player: Node2D) -> void:
 ## the caller is holding the input lock that M would wait for.
 func _capture_map(main: Node, tag: String) -> void:
 	var menu := main.get_node("GameMenu")
-	menu.call(&"open", 3, true)
+	menu.call(&"open", 4, true)
 	await _wait(0.2)
 	await _capture(tag)
 	menu.call(&"close")
@@ -2443,8 +2461,8 @@ func _capture_polish(main: Node) -> void:
 	menu.call(&"open", 1)
 	await _wait(0.3)
 	await _capture("10g_pad_items")
-	menu.call(&"open", 4)
-	menu.call(&"show_tab", 4)
+	menu.call(&"open", 5)
+	menu.call(&"show_tab", 5)
 	await _wait(0.3)
 	await _capture("10h_pad_system")
 	menu.call(&"close")

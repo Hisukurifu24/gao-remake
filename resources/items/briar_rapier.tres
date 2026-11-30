@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/briar_rapier.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"briar_rapier"
+display_name = "Briar Rapier"
+description = "Ashlow's woodcutters carry them for the thorns, and the thorns\nare not what they mostly end up using them on."
+icon = ExtResource("icon")
+kind = 1
+damage = 2
+style = 2
+rarity = 1
+attack_bonus = 13
+defense_bonus = 0
+speed_bonus = 2
+price = 2200
+shop_floor = 10

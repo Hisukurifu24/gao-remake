@@ -321,10 +321,10 @@ func _test_labyrinth(main: Node, map: Node2D, player: Player) -> void:
 
 	var screen: CanvasLayer = main.get_node("GameMenu")
 	await _tap(&"map")
-	_check(screen.call(&"is_open") and screen.visible and screen.call(&"tab") == 3
+	_check(screen.call(&"is_open") and screen.visible and screen.call(&"tab") == 4
 			and GameState.is_input_locked(),
 			"M opens the game menu on the map, holding the input lock")
-	var header: PackedStringArray = screen.call(&"page", 3).call(&"header")
+	var header: PackedStringArray = screen.call(&"page", 4).call(&"header")
 	_check(header[2].contains("explored") and header[2].contains("door found"),
 			"the map reports what is explored and that the door is found (got '%s')" % header[2])
 	_check(header[1] == (map as GameMap).region and not header[1].is_empty(),
@@ -1715,13 +1715,29 @@ func _test_shop(main: Node, town: Node2D, player: Node2D) -> void:
 	var first: Item = screen.selected_item()
 	_check(first != null and first.id == &"small_potion", "starting on the top of the shelf")
 	await _tap(&"interact")
-	_check(Inventory.count(&"small_potion") == potions + 1 and GameState.col() == col - first.price,
-			"E buys one for its price (%d col left)" % GameState.col())
+	_check(not screen.is_asking() and Inventory.count(&"small_potion") == potions,
+			"the E that talked to him is still being mashed, and buys nothing")
+	await get_tree().create_timer(Player.INTERACT_GRACE + 0.05).timeout
+	await _tap(&"interact")
+	_check(screen.is_asking() and Inventory.count(&"small_potion") == potions,
+			"a deliberate E on a potion asks how many")
+	await _tap(&"move_right")
+	await _tap(&"move_right")
+	await _tap(&"interact")
+	_check(not screen.is_asking() and Inventory.count(&"small_potion") == potions + 3
+			and GameState.col() == col - first.price * 3,
+			"right twice and E buys three for their price (%d col left)" % GameState.col())
+	await _tap(&"interact")
+	await _tap(&"ui_cancel")
+	_check(screen.is_open() and not screen.is_asking() and Inventory.count(&"small_potion") == potions + 3,
+			"Esc takes the question down and buys nothing, the counter still open")
 	await _tap(&"move_right")
 	_check(screen.mode() == 1 and screen.selected_item() != null, "right turns the counter to selling")
 	var selling: Item = screen.selected_item()
 	var before := GameState.col()
 	await _tap(&"interact")
+	if screen.is_asking():
+		await _tap(&"interact")
 	_check(GameState.col() == before + selling.sell_price(),
 			"and E sells one back for half (%s)" % selling.label())
 	await _tap(&"ui_cancel")

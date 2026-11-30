@@ -8,4 +8,4 @@ id = &"lanternfall_quartermaster"
 display_name = "Quartermaster's Crates"
 keeper = "Odile"
 greeting = "Camp rations at camp prices. I buy anything you bring back up the lift."
-wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone", &"kobold_blade", &"iron_mace", &"guard_ring", &"blackwyrm_coat", &"teleport_stone"])
+wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone", &"kobold_blade", &"iron_mace", &"shaftmans_cutlass", &"orebreaker_hammer", &"guard_ring", &"blackwyrm_coat", &"teleport_stone"])

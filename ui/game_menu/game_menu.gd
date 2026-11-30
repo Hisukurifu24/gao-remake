@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## The game menu: one window over the dimmed map with a tab for each thing a
-## player stops to look at -- Status, Items, Quests, Map, System.
+## player stops to look at -- Status, Items, Skills, Quests, Map, System.
 ##
 ## [kbd]Esc[/kbd] opens it on Status, [kbd]I[/kbd] on Items, [kbd]J[/kbd] on Quests,
 ## [kbd]M[/kbd] on the Map; inside, [kbd]Q[/kbd] / [kbd]E[/kbd] (or a click) change tab,
@@ -14,11 +14,12 @@ extends CanvasLayer
 ## clock), the tabs, and the key line. The pages are views of [GameState],
 ## [Inventory], [QuestLog] and [SaveGame] and decide nothing.
 
-enum Tab { STATUS, ITEMS, QUESTS, MAP, SYSTEM }
+enum Tab { STATUS, ITEMS, SKILLS, QUESTS, MAP, SYSTEM }
 
 const PAGES := {
 	Tab.STATUS: preload("res://ui/game_menu/status_page.gd"),
 	Tab.ITEMS: preload("res://ui/game_menu/items_page.gd"),
+	Tab.SKILLS: preload("res://ui/game_menu/skills_page.gd"),
 	Tab.QUESTS: preload("res://ui/game_menu/quests_page.gd"),
 	Tab.MAP: preload("res://ui/game_menu/map_page.gd"),
 	Tab.SYSTEM: preload("res://ui/game_menu/system_page.gd"),

@@ -8,4 +8,4 @@ id = &"ashlow_trader"
 display_name = "Woodcutters' Store"
 keeper = "Hesk"
 greeting = "Tonics, bandages, a charm the loggers swear by. I'll take hides off you too."
-wares = Array[StringName]([&"small_potion", &"antidote", &"health_potion", &"whetstone", &"leather_coat", &"guard_ring", &"swift_charm", &"teleport_stone"])
+wares = Array[StringName]([&"small_potion", &"antidote", &"health_potion", &"whetstone", &"briar_rapier", &"ashlow_falchion", &"leather_coat", &"guard_ring", &"swift_charm", &"teleport_stone"])

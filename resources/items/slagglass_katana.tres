@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/slagglass_katana.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"slagglass_katana"
+display_name = "Slagglass Katana"
+description = "Black glass skimmed off the Foundry's slag and folded on itself.\nIt is lighter than steel and sharper, and it forgives nothing."
+icon = ExtResource("icon")
+kind = 1
+damage = 1
+style = 3
+rarity = 2
+attack_bonus = 44
+defense_bonus = -2
+speed_bonus = 2
+price = 17000
+shop_floor = 74

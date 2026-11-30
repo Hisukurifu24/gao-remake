@@ -46,7 +46,45 @@ texture_margin_top = 2.0
 texture_margin_right = 2.0
 texture_margin_bottom = 2.0
 
+[sub_resource type="PortableCompressedTexture2D" id="PortableCompressedTexture2D_2ukpf"]
+_data = PackedByteArray("AAADAAUAAAABAAAAGAAAABgAAABYAAAAUklGRlAAAABXRUJQVlA4TEMAAAAvF8AFEBcgFkzxaFJNIJBEMuvoAoEkpzWHFggk+buNsUdA9R8Ut20bCRnx2udou0zmzLf/iP5PwKwCkBoR8X4kADkrAA==")
+size_override = Vector2(24, 24)
+keep_compressed_buffer = true
+
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bjfya"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+texture = SubResource("PortableCompressedTexture2D_2ukpf")
+texture_margin_left = 2.0
+texture_margin_top = 2.0
+texture_margin_right = 2.0
+texture_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_syr2b"]
+content_margin_left = 3.0
+content_margin_top = 1.0
+content_margin_right = 6.0
+content_margin_bottom = 1.0
+
+[sub_resource type="PortableCompressedTexture2D" id="PortableCompressedTexture2D_typ5s"]
+_data = PackedByteArray("AAADAAUAAAABAAAAGAAAABgAAABYAAAAUklGRlAAAABXRUJQVlA4TEMAAAAvF8AFEBcgEEhxTnMtEEjynGxbgUCKU1hlgUCSxP5+UwRU/0Fx27aRkBGvfY62y2TOfPuP6P8EzCoAqRER70cCkLMCAA==")
+size_override = Vector2(24, 24)
+keep_compressed_buffer = true
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_3ck14"]
+content_margin_left = 3.0
+content_margin_top = 1.0
+content_margin_right = 6.0
+content_margin_bottom = 1.0
+texture = SubResource("PortableCompressedTexture2D_typ5s")
+texture_margin_left = 2.0
+texture_margin_top = 2.0
+texture_margin_right = 2.0
+texture_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_afr2u"]
 content_margin_left = 6.0
 content_margin_top = 3.0
 content_margin_right = 6.0
@@ -57,39 +95,39 @@ texture_margin_top = 2.0
 texture_margin_right = 2.0
 texture_margin_bottom = 2.0
 
-[sub_resource type="PortableCompressedTexture2D" id="PortableCompressedTexture2D_dsi6x"]
+[sub_resource type="PortableCompressedTexture2D" id="PortableCompressedTexture2D_ijhsr"]
 _data = PackedByteArray("AAADAAUAAAABAAAAGAAAABgAAABYAAAAUklGRlAAAABXRUJQVlA4TEQAAAAvF8AFEBcgkE0OEXb+EwgkGewPuIdYMMUD6U8gkKSzv8s8AdV/UNy2bSRkxGufo+0ymTPf/iP6PwGzCkBqRMT7kQDkrA==")
 size_override = Vector2(24, 24)
 keep_compressed_buffer = true
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_syr2b"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_4ad3d"]
 content_margin_left = 7.0
 content_margin_top = 1.0
 content_margin_right = 7.0
 content_margin_bottom = 2.0
-texture = SubResource("PortableCompressedTexture2D_dsi6x")
+texture = SubResource("PortableCompressedTexture2D_ijhsr")
 texture_margin_left = 2.0
 texture_margin_top = 2.0
 texture_margin_right = 2.0
 texture_margin_bottom = 2.0
 
-[sub_resource type="PortableCompressedTexture2D" id="PortableCompressedTexture2D_3ck14"]
+[sub_resource type="PortableCompressedTexture2D" id="PortableCompressedTexture2D_an186"]
 _data = PackedByteArray("AAADAAUAAAABAAAAGAAAABgAAABsAAAAUklGRmQAAABXRUJQVlA4TFgAAAAvF8AFEBcgEEiC2J9qOIFAksH+WBsJBJJA9hdaSCCQZLC/2DwB1X9Q1EhSNMEDxgjjh+xhZmzOPhEQ0X8BQZEFbmgUABBxyR0yLXuHJPs380imsAgACDkB")
 size_override = Vector2(24, 24)
 keep_compressed_buffer = true
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_afr2u"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_prv4j"]
 content_margin_left = 10.0
 content_margin_top = 8.0
 content_margin_right = 10.0
 content_margin_bottom = 8.0
-texture = SubResource("PortableCompressedTexture2D_3ck14")
+texture = SubResource("PortableCompressedTexture2D_an186")
 texture_margin_left = 5.0
 texture_margin_top = 5.0
 texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4ad3d"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_osyr1"]
 bg_color = Color(0.08235294, 0.105882354, 0.14117648, 1)
 border_width_left = 1
 border_width_top = 1
@@ -98,7 +136,7 @@ border_width_bottom = 1
 border_color = Color(0.043137256, 0.05882353, 0.08235294, 1)
 anti_aliasing = false
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_an186"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_x7ix8"]
 bg_color = Color(0.8784314, 0.22352941, 0.29803923, 1)
 border_width_left = 1
 border_width_top = 1
@@ -119,23 +157,29 @@ FacesetFrame/styles/panel = SubResource("StyleBoxTexture_iwlci")
 FieldLabel/base_type = &"Label"
 FieldLabel/colors/font_color = Color(0.9490196, 0.9607843, 0.972549, 1)
 FieldLabel/colors/font_shadow_color = Color(0.043137256, 0.05882353, 0.08235294, 1)
+GlassInset/base_type = &"PanelContainer"
+GlassInset/styles/panel = SubResource("StyleBoxTexture_bjfya")
+GlassRow/base_type = &"PanelContainer"
+GlassRow/styles/panel = SubResource("StyleBoxEmpty_syr2b")
+GlassRowLit/base_type = &"PanelContainer"
+GlassRowLit/styles/panel = SubResource("StyleBoxTexture_3ck14")
 HeaderLabel/base_type = &"Label"
 HeaderLabel/colors/font_color = Color(1, 0.6784314, 0.3647059, 1)
 HeaderLabel/fonts/font = ExtResource("1_dbpvy")
 HintLabel/base_type = &"Label"
 HintLabel/colors/font_color = Color(0.65882355, 0.7058824, 0.7607843, 1)
 HudPanel/base_type = &"PanelContainer"
-HudPanel/styles/panel = SubResource("StyleBoxTexture_bjfya")
+HudPanel/styles/panel = SubResource("StyleBoxTexture_afr2u")
 InkLabel/base_type = &"Label"
 InkLabel/colors/font_color = Color(0.9490196, 0.9607843, 0.972549, 1)
 Label/colors/font_color = Color(0.9490196, 0.9607843, 0.972549, 1)
 Label/constants/line_spacing = 0
 NameTag/base_type = &"PanelContainer"
-NameTag/styles/panel = SubResource("StyleBoxTexture_syr2b")
-Panel/styles/panel = SubResource("StyleBoxTexture_afr2u")
-PanelContainer/styles/panel = SubResource("StyleBoxTexture_afr2u")
-ProgressBar/styles/background = SubResource("StyleBoxFlat_4ad3d")
-ProgressBar/styles/fill = SubResource("StyleBoxFlat_an186")
+NameTag/styles/panel = SubResource("StyleBoxTexture_4ad3d")
+Panel/styles/panel = SubResource("StyleBoxTexture_prv4j")
+PanelContainer/styles/panel = SubResource("StyleBoxTexture_prv4j")
+ProgressBar/styles/background = SubResource("StyleBoxFlat_osyr1")
+ProgressBar/styles/fill = SubResource("StyleBoxFlat_x7ix8")
 TitleLabel/base_type = &"Label"
 TitleLabel/colors/font_color = Color(0.9490196, 0.9607843, 0.972549, 1)
 TitleLabel/colors/font_shadow_color = Color(0.043137256, 0.05882353, 0.08235294, 1)

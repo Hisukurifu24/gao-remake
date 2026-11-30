@@ -135,6 +135,7 @@ func _test_content() -> void:
 			if item != null and item.damage == Skill.Damage.BLUNT and item.id not in maces:
 				maces.append(item.id)
 	_check(not maces.is_empty(), "a blunt weapon can be bought (%s)" % maces)
+	_test_style_steel()
 
 	var mismatched := PackedStringArray()
 	for id in ItemLibrary.ITEMS:
@@ -1003,6 +1004,73 @@ func _open_forge_ids(dialogue_id: StringName) -> Array[StringName]:
 ## no quests, no selling -- can afford any item the floor it unlocks on puts on
 ## a shelf by the time that floor is cleared. Prices are fixed and income climbs,
 ## so this bites low down, where the prices were set against it.
+## How many floors a style may go without new steel. A style's late skills are only
+## as good as the weapon it can find, and a player who picked the mace should not be
+## swinging floor 61's maul at floor 100.
+const STEEL_GAP := 20
+## How far a style's best weapon may trail the one-handed sword's on any floor: the
+## ladder the balance section measures.
+const STEEL_SHARE := 0.8
+
+
+## Every style can find steel all the way up: from the floor each weapon can first be
+## had -- its shelf ([member Item.shop_floor]), its band's first floor for a boss
+## trophy, the floor above a milestone for its boss's blade -- no floor is more than
+## [constant STEEL_GAP] past the style's newest, and none leaves the style's best
+## under [constant STEEL_SHARE] of the sword's. A duellist's wager and a
+## quest's reward don't count: neither is a place a player can go and get one.
+func _test_style_steel() -> void:
+	var first_floor := {}
+	for ware_shop in ShopLibrary.all():
+		for ware in ware_shop.wares:
+			var sold := ItemLibrary.get_item(ware)
+			if sold.kind == Item.Kind.WEAPON:
+				first_floor[sold.id] = mini(first_floor.get(sold.id, 999), maxi(1, sold.shop_floor))
+	var band_start := 1
+	for band in FloorRegistry.BIOME_BANDS:
+		for id: StringName in Bestiary.BOSS_TROPHIES.get(StringName(band.biome), []):
+			if ItemLibrary.get_item(id).kind == Item.Kind.WEAPON:
+				first_floor[id] = mini(first_floor.get(id, 999), band_start)
+		band_start = band.through + 1
+	for n: int in Bestiary.AUTHORED_BOSSES:
+		for id in Bestiary.get_enemy(Bestiary.AUTHORED_BOSSES[n]).loot:
+			if ItemLibrary.get_item(id).kind == Item.Kind.WEAPON:
+				first_floor[id] = mini(first_floor.get(id, 999), n + 1)
+	var gaps := PackedStringArray()
+	var short := PackedStringArray()
+	for style: int in SkillLibrary.STYLES:
+		var newest := 0
+		var worst := 1.0
+		var worst_at := 0
+		for n in range(1, FloorTuning.TOP_FLOOR + 1):
+			var best := 0
+			var best_sword := 0
+			for id: StringName in first_floor:
+				if first_floor[id] > n:
+					continue
+				var weapon := ItemLibrary.get_item(id)
+				if weapon.style == Skill.Style.ONE_HANDED:
+					best_sword = maxi(best_sword, weapon.attack_bonus)
+				if weapon.style == style:
+					best = maxi(best, weapon.attack_bonus)
+					if first_floor[id] == n:
+						newest = n
+			if n > STEEL_GAP and n - newest > STEEL_GAP:
+				gaps.append("%s at floor %d" % [Skill.Style.keys()[style], n])
+				newest = n
+			var share := float(best) / maxf(1.0, best_sword)
+			if n > STEEL_GAP and share < worst:
+				worst = share
+				worst_at = n
+		print("  %s: worst %.2f of the sword's steel, at floor %d" % [
+				Skill.Style.keys()[style], worst, worst_at])
+		if worst < STEEL_SHARE:
+			short.append("%s %.2f at floor %d" % [Skill.Style.keys()[style], worst, worst_at])
+	_check(gaps.is_empty(), "every style finds new steel at least every %d floors (%s)" % [STEEL_GAP, gaps])
+	_check(short.is_empty(), "every style's best is within %d%% of the sword's (%s)" % [
+			roundi(STEEL_SHARE * 100), short])
+
+
 func _test_economy() -> void:
 	print("\n-- economy --")
 	var income := 0

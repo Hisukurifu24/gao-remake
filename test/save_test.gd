@@ -889,9 +889,9 @@ func _test_marathon() -> void:
 			"and has nothing to go back to")
 
 	var menu := _main.get_node("GameMenu")
-	menu.call(&"open", 4)
-	var rows: MenuList = menu.call(&"page", 4).call(&"list")
-	_check(GameState.is_input_locked() and menu.call(&"tab") == 4 and rows.row_count() == 5
+	menu.call(&"open", 5)
+	var rows: MenuList = menu.call(&"page", 5).call(&"list")
+	_check(GameState.is_input_locked() and menu.call(&"tab") == 5 and rows.row_count() == 5
 			and not rows.is_enabled(1) and not rows.is_enabled(2) and rows.is_enabled(4),
 			"its game menu holds the lock, with Save and going back greyed out on System")
 	rows.select(4)
@@ -1163,8 +1163,8 @@ func _test_title_screen() -> void:
 			and not title.call(&"is_open") and not (title as CanvasLayer).visible,
 			"choosing a save loads it and the title gets out of the way")
 
-	menu.call(&"open", 4)
-	var system: MenuList = menu.call(&"page", 4).call(&"list")
+	menu.call(&"open", 5)
+	var system: MenuList = menu.call(&"page", 5).call(&"list")
 	_check(system.is_enabled(1) and system.is_enabled(2), "a standard game's System page can save and go back")
 	_saved_events.clear()
 	system.select(4)
@@ -1216,8 +1216,8 @@ func _test_title_screen() -> void:
 	_check(GameState.player_name == "Eve E" and SaveGame.summary(3).get("name") == "Eve E",
 			"as whoever the box said, in the game and on the save (%s)" % GameState.player_name)
 	_check(not field.has_focus(), "and the box lets go of the keyboard")
-	menu.call(&"open", 4)
-	system = menu.call(&"page", 4).call(&"list")
+	menu.call(&"open", 5)
+	system = menu.call(&"page", 5).call(&"list")
 	_check(system.is_enabled(1) and not system.is_enabled(2),
 			"whose System page saves but can't go back")
 	menu.call(&"close")
@@ -1311,7 +1311,7 @@ func _test_game_menu() -> void:
 	_check(not menu.call(&"is_open") and not GameState.is_input_locked(), "Tab closes Items, as I does")
 	await _tap_key(KEY_TAB)
 	_check(menu.call(&"is_open") and menu.call(&"tab") == 1, "and opens it from the map")
-	menu.call(&"show_tab", 3)
+	menu.call(&"show_tab", 4)
 	await _tap_key(KEY_TAB)
 	_check(menu.call(&"is_open") and menu.call(&"tab") == 1,
 			"and from any other tab goes to Items, not on to the next tab")
@@ -1325,7 +1325,7 @@ func _test_game_menu() -> void:
 	await _tap_key(KEY_E)
 	_check(String(menu.call(&"hint_text")).contains("[Q] [E] tab"), "and the key line says so")
 	await _tap(&"journal")
-	_check(menu.call(&"tab") == 2, "J goes to Quests")
+	_check(menu.call(&"tab") == 3, "J goes to Quests")
 	await _tap(&"journal")
 	_check(not menu.call(&"is_open") and not GameState.is_input_locked(),
 			"and J again closes the menu, letting go of the lock")
@@ -1380,9 +1380,9 @@ func _test_game_menu() -> void:
 		Inventory.remove_from(stack, 1)
 	_check(overflowing.is_empty(), "every item's details fit the Items page (%s)" % ", ".join(overflowing))
 
-	menu.call(&"show_tab", 2)
+	menu.call(&"show_tab", 3)
 	await _idle(1)
-	var journal: Node = menu.call(&"page", 2)
+	var journal: Node = menu.call(&"page", 3)
 	var cut: PackedStringArray = []
 	for quest in QuestLibrary.all():
 		journal.call(&"show_quest", quest.id)
@@ -1391,8 +1391,50 @@ func _test_game_menu() -> void:
 			cut.append(String(quest.id))
 	_check(cut.is_empty(), "every quest's page fits the journal (%s)" % ", ".join(cut))
 
-	menu.call(&"show_tab", 4)
-	var system: Node = menu.call(&"page", 4)
+	# Skills: opens on the styles at the one in hand; up and down move along the
+	# column the cursor is in, Right steps into the skills and Left or Esc back out;
+	# the pointer moving over a skill takes the cursor there; and every skill's page
+	# fits.
+	menu.call(&"show_tab", 2)
+	await _idle(1)
+	var skills: Node = menu.call(&"page", 2)
+	_check(skills.call(&"style") == GameState.weapon_style() and not skills.call(&"in_skills")
+			and (skills.call(&"selected") as Skill).style == GameState.weapon_style(),
+			"Skills opens on the styles, at the one in hand")
+	var skill_rows: Array = skills.get(&"_rows")
+	var first_row: Control = skill_rows[0]
+	await _tap(&"move_down")
+	var listed: Skill.Style = skills.call(&"style")
+	_check(listed != GameState.weapon_style() and (skills.call(&"selected") as Skill).style == listed
+			and menu.call(&"tab") == 2, "and Down moves on a style, listing its skills")
+	await _tap(&"move_right")
+	await _tap(&"move_down")
+	_check(skills.call(&"in_skills") and skills.call(&"style") == listed
+			and skills.call(&"selected") == SkillLibrary.of_style(listed)[1],
+			"Right steps into the skills, and Down moves along them")
+	await _tap(&"pause")
+	_check(menu.call(&"is_open") and not skills.call(&"in_skills") and skills.call(&"style") == listed,
+			"and Esc steps back out to the styles before it closes anything")
+	await _tap(&"move_up")
+	_check(skills.call(&"style") == GameState.weapon_style()
+			and (skills.get(&"_rows") as Array)[0] == first_row,
+			"Up moves back a style, and changing style rebuilds no row under the pointer")
+	(skill_rows[2] as Control).gui_input.emit(InputEventMouseMotion.new())
+	_check(skills.call(&"in_skills")
+			and skills.call(&"selected") == SkillLibrary.of_style(GameState.weapon_style())[2],
+			"the pointer moving over a skill puts the cursor on it")
+	await _tap(&"move_left")
+	_check(not skills.call(&"in_skills"), "and Left takes it back to the styles")
+	var wide: PackedStringArray = []
+	for skill in SkillLibrary.all():
+		skills.call(&"select", skill.style, SkillLibrary.of_style(skill.style).find(skill))
+		await _idle(1)
+		if skills.call(&"selected") != skill or not skills.call(&"fits"):
+			wide.append(String(skill.id))
+	_check(wide.is_empty(), "every skill's page fits the Skills tab (%s)" % ", ".join(wide))
+
+	menu.call(&"show_tab", 5)
+	var system: Node = menu.call(&"page", 5)
 	var rows: MenuList = system.call(&"list")
 	rows.select(3)
 	rows.choose()
@@ -1425,7 +1467,7 @@ func _test_keys() -> void:
 	_check(Settings.bind(&"journal", KEY_K) == &"" and _is_on(KEY_K, &"journal") and not _is_on(KEY_J, &"journal"),
 			"moving an action takes it off the old key and puts it on the new one")
 	await _tap_key(KEY_K)
-	_check(menu.call(&"is_open") and menu.call(&"tab") == 2, "so K opens Quests now")
+	_check(menu.call(&"is_open") and menu.call(&"tab") == 3, "so K opens Quests now")
 	await _tap_key(KEY_K)
 	_check(not menu.call(&"is_open"), "and closes it")
 	await _tap_key(KEY_J)
@@ -1448,11 +1490,11 @@ func _test_keys() -> void:
 	_check(prompt.texture == KeyHints.texture_for("F"), "the prompt's keycap follows the key")
 	var gate := _main.get_node("GateMenu")
 	gate.call(&"open", 1)
-	_check(String(gate.get_node("Hints").text).begins_with("[F] travel"), "and the gate's key line names it")
+	_check(String(gate.call(&"hint_text")).begins_with("[F] travel"), "and the gate's key line names it")
 	gate.call(&"close")
 	var shop := _main.get_node("ShopScreen")
 	shop.call(&"open", ShopLibrary.all()[0])
-	_check(String(shop.get_node("Hints").text).begins_with("[F] trade"), "and the shop's")
+	_check(String(shop.call(&"hint_text")).begins_with("[F] buy"), "and the shop's")
 	shop.call(&"close")
 
 	var file := ConfigFile.new()
@@ -1476,8 +1518,8 @@ func _test_keys() -> void:
 	await _test_keys_in_the_bag()
 
 	# Q and E are the menu's tab keys, so a key can only be picked up ahead of them.
-	menu.call(&"open", 4)
-	var system: Node = menu.call(&"page", 4)
+	menu.call(&"open", 5)
+	var system: Node = menu.call(&"page", 5)
 	var rows: MenuList = system.call(&"list")
 	rows.select(3)
 	rows.choose()
@@ -1503,10 +1545,10 @@ func _test_keys() -> void:
 			"Esc leaves the key as it was, and nothing else")
 	list.choose()
 	await _tap_key(KEY_TAB)
-	_check(list.is_waiting() and menu.call(&"tab") == 4 and list.describe(4).contains("keep"),
+	_check(list.is_waiting() and menu.call(&"tab") == 5 and list.describe(4).contains("keep"),
 			"a fixed key is refused, still waiting, and doesn't change tab")
 	await _tap_key(KEY_Q)
-	_check(not list.is_waiting() and Settings.key_of(&"interact") == KEY_Q and menu.call(&"tab") == 4
+	_check(not list.is_waiting() and Settings.key_of(&"interact") == KEY_Q and menu.call(&"tab") == 5
 			and list.text_of(4) == "Interact [Q]", "Q is taken for the key, not for the tab")
 	list.select(5)
 	list.choose()
@@ -1532,7 +1574,7 @@ func _test_keys() -> void:
 	await _tap_key(KEY_P)
 	_check(Settings.keys_are_default(), "a menu closed under a waiting row takes no key")
 
-	menu.call(&"open", 4)
+	menu.call(&"open", 5)
 	rows.select(3)
 	rows.choose()
 	list.select(SettingsList.ROWS.find(&"keys"))
@@ -1550,10 +1592,10 @@ func _test_keys() -> void:
 
 	Settings.bind(&"map", KEY_E)
 	await _tap_key(KEY_E)
-	_check(menu.call(&"tab") == 3 and menu.call(&"is_open"), "a tab may be given E")
+	_check(menu.call(&"tab") == 4 and menu.call(&"is_open"), "a tab may be given E")
 	menu.call(&"show_tab", 0)
 	await _tap_key(KEY_E)
-	_check(menu.call(&"tab") == 3, "and in the menu E goes to that tab rather than the next one")
+	_check(menu.call(&"tab") == 4, "and in the menu E goes to that tab rather than the next one")
 	await _tap_key(KEY_E)
 	_check(not menu.call(&"is_open"), "and closes it as its own key should")
 
@@ -1889,8 +1931,8 @@ func _test_pad() -> void:
 			"a key named outright is the pad's button for its job, and the mouse's has none")
 	var gate := _main.get_node("GateMenu")
 	gate.call(&"open", 1)
-	var said := String(gate.get_node("Hints").text)
-	_check(said.begins_with("[A] travel") and said.contains("[B] close"), "the gate's line too (%s)" % said)
+	var said := String(gate.call(&"hint_text"))
+	_check(said.begins_with("[Pad A] travel") and said.contains("[Pad B] close"), "the gate's line too (%s)" % said)
 	gate.call(&"close")
 
 	# The game menu, by buttons alone.
@@ -1915,13 +1957,13 @@ func _test_pad() -> void:
 	await _tap_button(JOY_BUTTON_Y)
 	_check(not menu.call(&"is_open"), "and Y closes Items, as its own button")
 	await _tap_button(JOY_BUTTON_BACK)
-	_check(menu.call(&"is_open") and menu.call(&"tab") == 3, "Select opens the map")
+	_check(menu.call(&"is_open") and menu.call(&"tab") == 4, "Select opens the map")
 	await _tap_button(JOY_BUTTON_B)
 	_check(not menu.call(&"is_open"), "and B closes it")
 
 	# The stick, held over.
-	menu.call(&"open", 4)
-	var system: Node = menu.call(&"page", 4)
+	menu.call(&"open", 5)
+	var system: Node = menu.call(&"page", 5)
 	var rows: MenuList = system.call(&"list")
 	rows.select(0)
 	for value in [0.6, 0.8, 0.95, 0.9]:

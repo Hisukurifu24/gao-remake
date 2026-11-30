@@ -118,7 +118,8 @@ signal flag_changed(flag: StringName, value: Variant)
 ## that step aside while anything holds the screen -- a shop, the gate menu, a fade
 ## -- without having to know what each of those is.
 signal input_lock_changed(locked: bool)
-## The game menu opened or closed. For views that would show through its dim --
+## The game menu, or a counter framed like it (a shop, the forge, the gate),
+## opened or closed. For views that would show through its dim --
 ## the vitals, under the tab strip. Nothing in the game reacts to it.
 signal game_menu_toggled(open: bool)
 signal hp_changed(hp: int, max_hp: int)

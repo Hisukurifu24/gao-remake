@@ -8,4 +8,4 @@ id = &"slagford_stores"
 display_name = "The Ironmonger's"
 keeper = "Ilse"
 greeting = "Hagen makes the swords. I sell everything you'll need after somebody's swung one at you."
-wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone", &"guard_ring", &"swift_charm", &"blackwyrm_coat", &"teleport_stone"])
+wares = Array[StringName]([&"small_potion", &"health_potion", &"antidote", &"whetstone", &"slagglass_katana", &"anvilhead_hammer", &"guard_ring", &"swift_charm", &"blackwyrm_coat", &"teleport_stone"])

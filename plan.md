@@ -2963,7 +2963,7 @@ the first slice is **the save/load core and its tests** -- no menus yet.
     floor and place, a red Death Game tag, when, time played); Delete asks twice. **New
     game asks how to play first, then where** -- hardcore skips the slot page -- and an
     occupied slot asks twice before it is overwritten.
-  - **Game menu** (`ui/game_menu/`): tabs Status, Items, Quests, Map, System; Tab /
+  - **Game menu** (`ui/game_menu/`): tabs Status, Items, Skills (2026-11-29), Quests, Map, System; Tab /
     Shift+Tab / a click move between them; the purse in the corner; the key line drawn
     with the pack's keycaps (`KeyHints`). **Status**: face, level, HP and XP bars, each
     stat with what the gear adds, what is worn, floors cleared, time played. **Items**:
@@ -3213,7 +3213,8 @@ the first slice is **the save/load core and its tests** -- no menus yet.
   her stall (a price on each floor, half its hunting); a bought floor charts itself
   whole on **M** every time it is built, labyrinth and all, seen but not walked. The
   front line is never for sale.
-- [ ] **Combat UI wants more love** -- not specified yet; the next playtest should
+- [x] **Combat UI wants more love** -- *redone 2026-11-30*: the band and the enemy plates,
+  see **The counters and the battle screen redone** below. The note as it was: the next playtest should
   say what (the command menu, the plates, the target cursor, the log). Candidates
   already on the list: the menu ring under *Suggestions*, timed hits' input window.
 - [x] **More variety in sword skills** -- *decided with the user 2026-11-29*; see
@@ -3480,10 +3481,76 @@ Flash Hit's blunt, so it gives up the weakness's double poise for bigger slash n
 Accepted as it stands; teaching the measured player to value poise is the lever if it
 ever matters (it would re-measure the whole section).
 
-**Follow-ups this leaves**: the curved blade and the mace have no weapon past floor ~61,
+**Follow-ups this leaves**: ~~the curved blade and the mace have no weapon past floor ~61,
 and the rapier none between 30 and 80 -- a style's skills are only as good as the steel
-it can find, so they want a few weapons each. Monsters have no charges or connects; the
+it can find, so they want a few weapons each~~ (done 2026-11-30, below). Monsters have no charges or connects; the
 AI ignores both (charge skills are never given to one).
+
+**A Skills tab (2026-11-29)**, asked for by the user to see and review them: the game
+menu's third tab (`ui/game_menu/skills_page.gd`), between Items and Quests. Three
+columns -- the four styles and the general skills, each with its mastery bar (or the
+level); the selected style's eight skills in unlock order, greyed with their threshold
+until learned, and under them how far off the one under the cursor is; and that skill in
+full: its style, damage type and target, its words, power (per hit, x hits), accuracy,
+crit, poise, cooldown, post-motion, charge, what it connects from and the status it puts
+on. The cursor is in the styles or the skills: up/down move along that column, right
+(or Enter) steps into the skills and left (or Esc) back out; a click picks a style and
+the pointer moving over a skill picks it. It opens on the styles, at the one in hand,
+and shows every style as learned or not, so a player can read the mace's ladder before
+picking one up. No hotkey of its own yet (Q/E or a click). The save test holds every
+skill's page to the window, as it does items and quests, and walks the cursor round.
+*Its first cut* had left/right change style on a column drawn top to bottom, and rebuilt
+the skill rows at each change -- a row rebuilt under a resting pointer counts as hovered,
+so the cursor jumped to wherever the mouse sat. The rows are now built once and shown or
+hidden, hover is read off real motion, and the middle column is a fixed width so the
+detail no longer shifts with the list's title.
+
+**Steel for every style (2026-11-30)** -- the follow-up above. Fifteen weapons on the
+milestone hubs' counters, each on sale from its hub's own floor (Tarnwick's maul moved
+from 61 to 60 to match): Ashlow a rapier and a falchion (10), Lanternfall a cutlass and a
+hammer (25), Brackwater a rapier and a maul (40), Tarnwick an estoc and a tachi (60),
+Slagford a katana and a hammer (74), Halcyon a saber and a maul (80), the Vigil one of
+each (90). Hub counters rather than chests or trophies: chest pools are floor-blind and
+on the floor's rng, and a counter is a place a player can go back to. Attack follows the
+sword's ladder within a few points; a mace trades speed for defence, a curved blade
+leans fast. The inventory test now holds every style to it (`_test_style_steel`): from
+the floor each weapon can first be had (its shelf, its band's first floor for a trophy,
+the floor above a milestone for its boss's blade), no style goes more than 20 floors
+without new steel, and none's best falls under 80% of the sword's -- the mace is
+tightest, 0.80 at floor 70. A duellist's wager and quest rewards don't count. The balance
+section is untouched: it fights with the sword.
+
+**The counters and the battle screen redone (2026-11-30)** -- asked for by the user
+("shops and battle screen still have ugly ui/ux"); the layout chosen of three put to
+them, and the forge and gate in the same pass.
+- *The counters* (shop, forge, teleport gate / Argo's stall) are the game menu's frame
+  now, one class for all three (`CounterScreen`): the map dimmed, a tab strip (Buy and
+  Sell, or one lit tab naming the counter), the purse plate, the `MenuWindow`, a keycap
+  line -- and the vitals stepping aside, as for the menu. Gone: `"> Buy <"`, `"> "` in a
+  row's text, `[E]` in brackets, "v 1 more", the map showing through. The shop is three
+  panels like the bag: the keeper and your totals with what the gear under the cursor
+  would change; the shelf or your bag (icon, name, count, price, refused rows greyed);
+  the item in full with how many you hold, the price and why not. Confirm on anything
+  that stacks asks how many (left/right one, up/down ten, wrapping at the ends). The
+  forge: your gear (worn tagged), and the attempt -- the step and the stat, the odds in
+  green/amber/red, each material against what you hold, extras, the cost. The gate:
+  floors on the left (the front line in orange, "here" dimmed, the quest bubbles), the
+  floor under the cursor on the right. All three keep `INTERACT_GRACE` on opening, so the
+  E that talked to Tomas can't buy a potion. Pieces: `RowList` (a list or grid with a lit
+  row, the mouse on the same cursor), `ItemCard`, `StatCompare`; the skin's new
+  `ListRow`/`ListRowLit`, `GlassRow`/`GlassRowLit` and `GlassInset`.
+- *The battle screen* is one glass band along the bottom and a plate per enemy at the top
+  right. The band is the commands in a grid (Attack | Sword Skills, Item | Defend, Flee;
+  left/right a step, up/down a line) and a card for what the cursor is on -- the turn, a
+  skill's tags and numbers (the Skills tab's, cut to a line) and words, an item, a target
+  (level, HP, bars, statuses, what this fight has shown it weak to) -- and while nobody is
+  choosing, the fight's line across it. A connect is lit gold on its row. The plates:
+  name, level, HP bar, bars to come, statuses, "Weak: Slash" once a hit has shown it; the
+  aimed one lit. **How tall the band can be was measured, not chosen**: every formation
+  on twelve floors, against `BattleStage.FRAME_LIFT` -- up to 14 (56 units) 99.8% of
+  fights still close in to x2, at 15 46% of them drop to x1 (the ones stood one above
+  the other). So the band is three lines, `FRAME_LIFT` went from 12 to 14, and the menu
+  is a grid rather than the taller column first sketched.
 
 ---
 
@@ -3937,5 +4004,5 @@ what each one would touch — is under *Deliberately deferred from M4*.
 pierce and blunt, monsters weak to one and resisting another, a weakness breaking a
 guard twice as fast -- **and the stagger's follow-up** (2026-11-26), which pays exactly
 the planning weaknesses ask for -- **and timed hits** (2026-11-26), a press on every blow -- **and sword skills by weapon style and mastery** (2026-11-29).
-Next on the combat list: a weapon or two more for the curved blade, the mace and the
-rapier where their steel runs out, and whatever the next playtest says about the combat UI.
+**Weapons for every style landed 2026-11-30**, and the counters and the battle screen were redone the
+same day. Next: whatever the next playtest says of the new battle band and counters.

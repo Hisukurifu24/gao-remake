@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Item" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item.gd" id="item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/ashlow_falchion.png" id="icon"]
+
+[resource]
+script = ExtResource("item")
+id = &"ashlow_falchion"
+display_name = "Ashlow Falchion"
+description = "A short curved blade for clearing the wood's undergrowth.\nIt clears what lives in the undergrowth just as well."
+icon = ExtResource("icon")
+kind = 1
+damage = 1
+style = 3
+rarity = 1
+attack_bonus = 14
+defense_bonus = 0
+speed_bonus = 1
+price = 2200
+shop_floor = 10
