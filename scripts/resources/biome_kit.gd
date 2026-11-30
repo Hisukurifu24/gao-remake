@@ -63,6 +63,26 @@ enum WallStyle {
 ## footprint of [member wall_alt_tile] -- and the same tiles, where the band's
 ## authored houses already suit a village.
 @export var village_tiles: Array[Vector2i] = []
+## A house or village tile -> the column of its bottom row its door is drawn in,
+## read off the pixels by build_biomes.gd. A house with none here has no door to
+## open ([HouseDoor]).
+@export var doors: Dictionary[Vector2i, int] = {}
+## The tiles that are tents -- every [member camp_tiles] tent, and a band's houses
+## where they are tents (Lanternfall's): their door is the middle column, and it
+## opens onto a tent ([constant HouseInterior.TENT_BASE]), not a house. The pack
+## draws a tent's opening too pale for [member doors]' reading, which looks for a
+## house's black doorway.
+@export var tents: Array[Vector2i] = []
+
+
+## The column of [param tile]'s bottom row a door goes in, or -1 for none.
+func door_column(tile: Vector2i) -> int:
+	if tile in tents:
+		return 1
+	return doors.get(tile, -1)
+## What a house's room is furnished with ([HouseInterior]), by name: standing tiles
+## like [member house_tiles]. Only the interior kit has any.
+@export var furniture: Dictionary[StringName, Vector2i] = {}
 
 @export_group("Backdrop")
 ## Drawn repeating behind the map, where a see-through wall mass shows it -- the

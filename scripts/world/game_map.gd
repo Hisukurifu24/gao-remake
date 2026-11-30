@@ -67,9 +67,12 @@ const DROPPED_COL_SCENE := preload("res://scenes/world/dropped_col.tscn")
 ## The map's own music ([constant MusicLibrary.TRACKS]); empty plays its band's.
 ## A labyrinth's dark and a safe zone have theirs wherever they are.
 @export var music: StringName = &""
+## Nothing drifts in this map's air ([Ambience]): indoors.
+@export var still_air := false
 
 var _player: Player = null
 var _walls: TileMapLayer = null
+var _ground: TileMapLayer = null
 ## Tells water from wall for [method blocks_sight]; null off the tower.
 var _biome: BiomeKit = null
 ## The cell the player was last seen from, so fog only works when they move.
@@ -109,6 +112,13 @@ func _ready() -> void:
 		for zone in lit_areas:
 			_darkness.clear(zone)
 		add_child(_darkness)
+	# The band's air, where no storm already fills it -- and never indoors.
+	if tracks and floor_number > 0 and not still_air and get_node_or_null("Weather") == null:
+		var air := Ambience.new()
+		if air.setup(FloorRegistry.biome_id(floor_number)):
+			add_child(air)
+		else:
+			air.free()
 	if tracks:
 		_chart_found_doors()
 		# Argo's map of the floor, if you bought it: the whole of it, seen.
@@ -350,6 +360,17 @@ func blocks_sight(cell: Vector2i) -> bool:
 	if _walls == null or _walls.get_cell_source_id(cell) == -1:
 		return false
 	return not is_water(cell)
+
+
+## Whether the ground at [param point] (map-local) is a road or a path rather than
+## grass: what kicks up dust underfoot ([Player]).
+func is_dirt(point: Vector2) -> bool:
+	_resolve_layers()
+	if _biome == null or _ground == null or _biome.ground_terrain_set < 0:
+		return false
+	var data := _ground.get_cell_tile_data(_ground.local_to_map(_ground.to_local(to_global(point))))
+	return data != null and data.terrain_set == _biome.ground_terrain_set \
+			and data.terrain == _biome.ground_dirt
 
 
 func is_water(cell: Vector2i) -> bool:
@@ -779,6 +800,8 @@ func _feet(cell: Vector2i) -> Vector2:
 func _resolve_layers() -> void:
 	if _walls == null:
 		_walls = get_node_or_null("Walls") as TileMapLayer
+	if _ground == null:
+		_ground = get_node_or_null("Ground") as TileMapLayer
 	if _biome == null and floor_number > 0:
 		_biome = FloorRegistry.get_biome(floor_number)
 

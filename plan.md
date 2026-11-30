@@ -3552,6 +3552,274 @@ them, and the forge and gate in the same pass.
   the other). So the band is three lines, `FRAME_LIFT` went from 12 to 14, and the menu
   is a grid rather than the taller column first sketched.
 
+### Polish: houses, a tutorial, particles, and a look over quests and balance *(decided with the user 2026-11-30)*
+
+The playtest of the new battle band and counters found nothing. The user ruled the rest of
+the design list out (a party of two, fast combat, pre-fight buffs, schedules, a stealth
+stat) and asked for polish instead: check the quest lines, the particle effects and the
+balance; houses look enterable and aren't; Floor 1 needs a tutorial. Of the options put
+to them they chose:
+
+- **Generated house interiors.** Every house whose art has a door opens onto a one-room
+  interior of its own -- a small map, a wipe in and a wipe out -- grown from the world
+  seed and the house, so it is the same room every visit: the pack's interior walls and
+  floor, its furniture (`TilesetElement.png`, `tileset_bed.png`) placed by rule,
+  sometimes a resident with a line, sometimes a small chest (a flag, like every chest).
+  One generator for the town, the authored floors and every village.
+- **A guide and one-time hints.** A guide in the Town of Beginnings takes a new player
+  out to the field for their first fight -- moving, talking, the timed-hit ring, sword
+  skills, the bag -- as a short quest. Everything met later (the first chest, stagger,
+  labyrinth, safe zone, the map, mastery, ...) gets a system notice the first time it
+  happens. Seen is a flag, so nothing repeats; Settings gets a Hints toggle.
+- **Particles in all three places.** Combat bursts (sparks on a hit, more on a crit or
+  stagger, shards on a kill, a level up); ambient by band (leaves in the forests, snow
+  on the ice, embers over the ash, dust in the desert, motes in a labyrinth's dark),
+  from the pack's `FX/Particle/` sheets; and the world's (a chest opening, embers off a
+  fire or brazier, dust underfoot, a seal or waystone or cracked wall giving way).
+  All view-only, like the stage, and skipped where the stage skips.
+- **The quest lines and the balance looked over** before any of it: every quest's
+  words, flow and pay; the climb measured floor by floor, not just where the balance
+  section fights.
+
+**Done 2026-11-30:**
+
+- [x] **The quest lines.** Every shipped quest is offered by someone (Ashlow's warden by
+  the wolves' reward), every one that wants handing in has someone to take it, every
+  KILL target stands on its floor and every COLLECT drops there (Meridian's boars,
+  Halcyon's bats and Slagford's drakes all checked). Nothing broken; the per-floor
+  sections of the quest test already played each one.
+- [x] **The balance: the climb ran away from the curve.** `tools/balance_sweep.tscn`
+  (new) walks the climb a kill at a time -- each floor's `monster_count` and its boss --
+  and fights every boss at the level that leaves you on, bare and in the best shop
+  gear. Paid in full, a player who only fought what stood on each floor reached its boss
+  +1 at floor 10, +9 at 50, +27 at 80 and **+39 at the top** (165 against Hisukurifu's
+  126), and won every boss from floor 6 up 8/8 bare-handed: late monsters' XP grows 5-5.5
+  a level and the count climbs to 16, so a floor paid ~2.1 levels against the curve's
+  1.2. Quests, infested floors and farming only added to it. **The user chose an
+  over-level falloff** over retuning the numbers: `CombatMath.xp_share` pays a kill in
+  full while the player is at most `XP_MARGIN` (4) levels over it, then 20% less a level,
+  never under 10%. The climb now reaches every boss from floor 3 up 0 to +4 levels over
+  it (128 against 126 at the top), and the combat test's balance section opens by
+  simulating it and failing outside 0..+6. Bosses at those levels, measured (8 fights,
+  the test's auto-player, no presses): won 8/8 from floor 6 to 99 but for 7/8 on 17, 40
+  and 74, with 42-81% of the bar left (59-87% in shop gear); Hisukurifu 5/8 bare with half
+  the bar left, 8/8 in gear. A roaming fight costs ~17% HP. *Open: whether bosses should
+  be harder than that -- put to the user.*
+- [x] **The tutorial.** **Corvin**, a beta tester (the pack's NinjaGreen), stands two
+  steps from where a new game starts with a red `!`: who he is, what Aincrad is, who to
+  see, and **First Steps** (`first_steps`, a main-list quest: one Frenzy Boar, 25 XP, 20
+  col, two potions). Taking it sends him on ahead (`Npc.gone_when`, new: gone once a flag
+  is set, after the box closes); he waits inside the field gate (`hidden_until` the
+  quest), explains the ring, sword skills' post-motion, staggers and weaknesses, and takes
+  the report on his opening line -- potions, mastery, Illfang's door, Argo. His lines name
+  no keys: the hints do, as caps that follow rebinding and the pad.
+- [x] **One-time hints.** `Hints` (autoload) and `ui/hint_card.gd`: walking and the
+  menu on the first arrival, then the first quest, fight, ring, stagger, weakness, loot,
+  level, sword skill, low HP, dark, safe zone, trap, fall and cleared floor -- a glass card
+  between the vitals and the quest tracker, with its keys under it. Seen is a
+  `hint_<id>` flag; Settings has a Hints row (on by default); save version 12 marks them
+  all seen in a save past floor 1. The card never holds the lock, waits under a box, a
+  menu or the floor's card, and in a fight replaces the card up, since the ring is
+  closing now. `Settings.keyboard_name()` now names a fixed action's key (Esc for
+  `pause`), which the menu's hint asked for and got nothing. The settings page describes
+  its rows by name, not position (the new row had shifted every line under it).
+  Screenshots: `tools/screenshot.gd -- --tutorial` (`12a`-`12h`); every other pass turns
+  hints off.
+- [x] **House interiors.** Every house whose art draws a doorway opens: `build_biomes.gd`
+  reads the door's column off the pixels (`_door_column`: the bottom-row cell whose lower
+  half is darkest, at least 20 near-black pixels and twice any other cell -- doorways
+  measured 23-62, shading at most 11) into `BiomeKit.doors`; the cave's tents, the
+  swamp's ruins, the desert's stalls and one castle house with a light wooden door stay
+  shut. A `HouseDoor` stands on that cell with a `house_<n>` spawn in front: the town's
+  houses, every authored floor's (`_add_house_doors`), every village's (where the cell
+  in front is open). Behind it `HouseInterior` grows one room from the world seed and the
+  house -- the new `interior` kit (the castle's, walled in the pack's peach outline,
+  with 26 pieces of furniture cut from `TilesetElement.png` and `tileset_bed.png`): a bed
+  in a top corner, tall pieces against the north wall, a table on a rug, clutter in the
+  bottom corners, sometimes a resident with two lines and a chest of supplies, nothing
+  placed that would cut a cell off from the door. The map is 21x12, just over a view, so
+  the whole room is on screen; the ring round its edge is drawn as enclosed rock. Its
+  path names it (`house://<floor>/<host>#<n>`, the host by its scene where it has one,
+  so the town's houses are the same rooms from the gate and from the field), so a save
+  inside resumes there; `SceneRouter.change_map` now takes any path, a floor's or a
+  house's. The floor test builds and walks every room behind every door (158 on 80
+  maps); the save test resumes in one; the smoke test goes in and out.
+  *Found on the way:* the authored-floor tools had been silently leaving out every sealed
+  chest since `FloorTuning` came to reach `GameState` (through `EnemyType` and
+  `BossPhase`): named in `authored_floor.gd`, it failed to compile before the autoloads
+  existed and the failure stuck to the chest's script. The committed scenes were built
+  before that and are whole; the builder now loads it by path. A preload cycle through
+  `FloorCamp`'s doors did the same and was broken the same way.
+- [x] **Particles.** `ParticleFx` (`ui/particle_fx.gd`) plays the pack's particle strips:
+  sparks off every blow (more and further on a crit or a stagger) and a shower as a
+  monster goes out; a gold glitter rising round a level gained and out of a chest's lid;
+  rock chips when a seal or a cracked wall gives way; sparks when a waystone wakes;
+  embers off every campfire and lit brazier; dust kicked up on roads and paths
+  (`GameMap.is_dirt`). `Ambience` is each band's air where no storm blows -- petals over
+  the meadow and the sky, autumn leaves in the dark wood, gold in the ruins, dust in the
+  caves, desert and palace, fireflies over the swamp, snow on the ice, embers over the
+  ash -- and none indoors. The first cut was too faint and too big: green leaves vanish
+  on green grass and white snow on snow (now tinted), and the pack's fire strip is whole
+  flames (embers are an orange spark now). Screenshots: `-- --particles`, `-- --houses`.
+- [ ] *Open, for the user:* bosses at the levels the climb now reaches are won 8/8 with
+  half the bar left; whether they should be harder.
+
+### Playtest notes (2026-11-30): the prologue, doors, stairs, structures
+
+The user played the houses and the tutorial and asked, in one go (left to me to
+organise): tents get interiors too; the stairs down are ugly and buggy, redo them;
+check the hitboxes and y-sort of every structure; doors you walk into, not press E
+at; the tutorial guy talks to you himself; a sound as dialogue text types out; the
+tutorial more guided, waiting for the player to try each button, maybe on a floor of
+its own; no XP for the tutorial; ask before a new game whether to play it; and make
+it a whole **prologue**: the player is a beta tester, like Kirito, and the testers
+help each other learn.
+
+Decided (by me, as asked):
+
+- **The prologue is the closed beta's last day.** A new game asks "Play the
+  prologue?" (after the name; skip goes straight to launch day as now). The prologue
+  is its own small authored map -- the beta's Floor 1, not the launch one -- where
+  other testers each teach one thing and *wait for you to do it*: walk, talk, the
+  menu, a chest and the bag, a fight, a timed hit, a block, a sword skill, a potion,
+  the map, the dark and a safe zone. A step shows what to press on a card that stays
+  up until you have pressed it. It ends with Cardinal's notice that the beta is over:
+  the avatar breaks into light (the logout's shards), and the game starts over on
+  launch day in the Town of Beginnings -- **the beta character is wiped**, as SAO's
+  was: the prologue grants no XP, Col or loot that outlives it, and its fights pay
+  nothing. Only who you are (name, mode, slot) and what you were taught (the hint
+  flags) carry over, plus a `beta_tester` flag the town reads.
+- **Corvin talks first.** An `Npc` with `auto_talk` starts its conversation when you
+  come near, once (while its condition holds) -- Corvin in the town and every tutor in
+  the prologue. A beta tester who played the prologue is greeted as one; First Steps
+  stays for whoever skipped it, and pays no XP any more.
+- **Doors are walked into.** A `HouseDoor` (and the way out of a room) goes when the
+  body walks into it heading through it, not on E; arriving in front of one never
+  sends you back.
+- **Tents open too**: a camp's tent (and Lanternfall's) onto a small canvas room of its
+  own -- bedrolls, a crate, a lantern -- grown like a house's.
+- **The stairs down are redone**: drawn as a stairway, not a hole half a cell off its
+  cell, solid where they are drawn, and walked into like a door.
+- **Every structure's hitbox and y-sort looked at**, in a screenshot pass that stands
+  the player behind and in front of each (houses, tents, cabins, the gate, fires,
+  landmarks, chests, statues, waystones, levers, stairs, ladders).
+- **A blip as dialogue types**, every few letters, quiet, skipped when text is instant.
+- **The battle menu's cursor round a disabled row**: up and down kept to the column,
+  sideways to the line.
+
+- [x] The battle menu's cursor: `BattleHud.open_cell()`; down from Attack past an empty
+  bag's Item went to Defend, left from Defend climbed to Skills. The combat test holds it.
+- [x] **Dialogue blip**: `&"blip"` (the pack's `Move2.wav`, -18 dB, detuned) every
+  `BLIP_EVERY` (3) letters as a line types (`dialogue_box.gd`'s `_type_to`); spaces and
+  punctuation say nothing, instant text says nothing.
+- [x] **Doors walked into**: a `HouseDoor` reaches `REACH` px below its solid cell and goes
+  for a body facing and pressing up; no prompt, **E** still works. Arriving in front of one,
+  facing out, never sends you back.
+- [x] **Corvin talks first**: `Npc.auto_talk_until` (a flag; the NPC speaks when the player
+  comes within `AUTO_REACH` in sight, once per approach, never through a lock, a box or a
+  fight). Corvin in the town until `met_corvin`, in the field until `met_corvin_field`.
+  `Npc.auto_talk_enabled` is off in the save test and the screenshot passes that aren't
+  about it. First Steps no longer pays 25 XP (potions and Col only).
+- [x] **Stairs redone**: `FloorStairs` (now a class) draws its own stairwell (`STAIRWELL`, a
+  pixel table: steps going down into the dark in a stone rim) flat on its cell under the
+  player, where the old sprite was a cave mouth meant for a cliff face, drawn half a cell
+  up in open floor; stepping onto its middle goes down, a ladder goes when walked up into.
+  Neither offers a prompt or fires for a body that arrived on it.
+- [x] **Structures looked at**: `tools/screenshot.gd -- --structures` (`GAO_STRUCTURES` picks
+  stops) draws every kind of standing thing on 27 maps with its collision over it (walls
+  red, bodies blue, triggers green) and the player walked into it from the south and the
+  north, onto `15_structures_<n>.png`. Houses, tents, cabins, huts, stalls, towers,
+  statues, the great tree, palms, the gate, fires, chests, shrines, seals and ladders all
+  stand on their base rows with roofs and crowns walkable behind; the stairs were the
+  broken one. *The north probe often doesn't move the player (it starts outside the map
+  for edge trees); the south one and the overlay are the reliable reads.*
+- [x] **Tent interiors**: `BiomeKit.tents` (written by `build_biomes.gd`: the camp's three
+  tents in every band and the cave's tent-houses) puts a door in a tent's middle column,
+  numbered from `HouseInterior.TENT_BASE` (100). Behind it the pack's own tent floor
+  (`tileset_camp.png`, nine cells square, back wall and opening drawn) with bedrolls,
+  straw, a lantern post, a stump, barrel or bench, a rug and clutter from the same sheet --
+  sprites over invisible footprints, placed so nothing is cut off -- and sometimes a
+  camper or a chest. Every camp's tents and Lanternfall's (rebuilt) open; the floor test
+  walks 107 tent rooms.
+- [x] **The prologue.** After the name, a new game asks *Play the prologue* / *Skip to
+  launch day*. The prologue (`Prologue`, `scenes/world/prologue.tscn` from
+  `tools/build_prologue.gd`) is one road east through four clearings to a dark tunnel and
+  a fire: Corvin (walk, talk, the menu), Mira (a chest, the bag), Dorn (a fight, a timed
+  hit, a block, a sword skill, a potion -- practice boars that keep coming back), Argo (the
+  map, the dark, the safe zone). Each task stays pinned (`Hints.pin`, a "Try it" card that
+  turns to "Done!") until the game sees it done. Its fights pay nothing and cost nothing
+  (`Encounter.practice`, `Monster.practice`; never a hardcore save); the one-time hints
+  keep quiet and the steps mark seen what they taught. At the fire the testers say
+  goodbye, Cardinal ends the beta, every avatar breaks into light, and on the white it is
+  launch day: `SaveGame.launch_day()` starts the same slot over -- level 1, empty bag, no
+  flags -- keeping the name, mode, time played, the hints taught and `beta_tester`, which
+  Corvin greets ("I know that walk. You were in the beta!"). Debug: `-- --prologue`.
+  Screenshots: `-- --prologue` (`16a`-`16k`, the tents among them). The smoke test plays
+  it through; the save test walks the new title page.
+- [x] The floor test walks the prologue's map (every tester, the chest, the pen and the
+  fire reachable) and sweeps it for formations like any map with monsters.
+- [ ] *Open, for the user:* a playtest of the prologue -- its pacing and its words.
+
+### Playtest notes (2026-11-30, third round): potions, the prologue, boss bars, stairs, houses
+
+- [x] **A potion says what it did.** In the bag the player's HP sits under their stats
+  (a bar and "45/60"); drinking runs the bar up, lit, and a green line under the details
+  says "Small Potion: +18 HP (45/60)" until the cursor moves. A refusal says why in red
+  (already full, only in a fight). In a fight the message line says "+18 HP", or that HP
+  was already full.
+- [x] **The prologue is Godot Art Offline**, not Sword Art Online, in everything it says.
+- [x] **The prologue coaches.** The pinned task follows what the player is looking at
+  (`Prologue._coach`): in a fight, "move the cursor to Attack" / "Attack is picked:
+  confirm it", Skills and the skill under the cursor, Item, a target; a ring closing
+  ("Now! Press as the ring meets the mark" / "...to block"), and how the press went
+  ("Too early", "Too late", "Timed!", "Blocked!"). In the game menu, which tab to go to
+  and the key there -- drawn by `HintCard` as a one-line strip over the menu, bottom
+  right, since the card's own place is the tab strip then. The menu, bag and map steps
+  end on closing the menu, not on opening it. `BattleHud.phase()` /
+  `command_at_cursor()` / `skill_at_cursor()` and `items_page.selected_item()` are what
+  it reads.
+- [x] **First Steps is gone**: the prologue is the lesson. Corvin stays in the town (no
+  more going on ahead), with no job; his menu takes the field Corvin's advice -- how a
+  fight goes, the labyrinth -- and the field Corvin and `corvin_field.tres` are gone. An
+  old save holding the quest drops it with a warning, as for any renamed quest.
+- [x] **A boss's HP bars show.** Its plate has a pip per bar under its HP -- lit for the
+  bars still to empty (the one it is on in its HP's colour), dark for the broken ones --
+  and "3 bars left" / "Last bar" beside them. On the map the pips under its bar are 5x2
+  on an ink backing, every bar drawn, the broken ones dark.
+- [x] **Stairs are solid and pressed.** A stairwell and a ladder each have a `Solid` body
+  on their cell; face one and press E, the prompt naming where it goes. The floor test's
+  `_audit_stairs` walks every floor and dungeon level with each one's body gone and
+  wants nothing cut off, nothing walked through, and a cell to face it from.
+- [x] **No chests indoors.** A house's or tent's cupboards, shelves, crates, barrels, jars,
+  drawers... are `Stash`es: no prompt, no mark on the map, a line when looked in ("Books
+  on farming. None on getting out."). In 35% of rooms one of them hides a plain chest's
+  Col, paid once (`house_<host>_<n>_stash`). The floor test refuses a chest in any room
+  and wants every stash on its piece and walkable up to.
+- [x] **The lesson fights wait for the player** (fourth round). In the ring, block and
+  skill lessons the boar can't fall (`Combatant.unbeaten`, held at 1 HP) until the
+  player has done what the lesson asks, so the fight goes on until they do. The ring the
+  lesson is about is patient (`TimingWindow.patient`, set by the prologue during
+  `timing_requested`): no clock closes it, it holds on the mark until pressed, an early
+  press is let go ("Early", "Too early" on the card) and any press from the mark on is
+  timed. `CombatManager.forfeit()` closes one, so an idle marathon can't park on it. A
+  lesson learned mid-fight lets the fight finish before the next step begins.
+- [x] **Nobody talks over a title.** `Npc.wants_to_talk()` waits out the floor's card (or
+  a modifier's headline), which the prologue's own lines ask too. Launch day's white
+  holds the input lock until it has cleared -- Corvin, by the spawn, greeted the player
+  over its lines -- and then the floor's card plays again (`Hud.show_floor_card()`),
+  since the first ran under the white.
+- [x] **The lessons can't be got wrong** (fifth round). Every ring in the beta waits on
+  the mark (patient, not just the lesson's). During a fight lesson the battle menu greys
+  everything but its command -- Attack, or Skills in the skill lesson -- through
+  `BattleHud.allows`, a coach's say the prologue sets at `combat_began` and clears on
+  leaving; a coach that would leave nothing to pick is ignored. The coach puts the
+  choice waiting to be made ahead of the last press's grade (now 1.2 s).
+- [x] **"Try it" moves.** A new task drops in from above; a changed one pops (grows
+  and lights, settling in 0.22 s); the strip over the menu lights. A "Done!" gives way
+  at once to the next task, and one a box comes over is dropped rather than finishing
+  its time after the box -- which had held the next task back by a second or more.
+
+
 ---
 
 ## Floors of Aincrad (the 100-floor spine) ✅ *architecture in place*
@@ -4005,4 +4273,4 @@ pierce and blunt, monsters weak to one and resisting another, a weakness breakin
 guard twice as fast -- **and the stagger's follow-up** (2026-11-26), which pays exactly
 the planning weaknesses ask for -- **and timed hits** (2026-11-26), a press on every blow -- **and sword skills by weapon style and mastery** (2026-11-29).
 **Weapons for every style landed 2026-11-30**, and the counters and the battle screen were redone the
-same day. Next: whatever the next playtest says of the new battle band and counters.
+same day. The playtest of them found nothing. **Polish (decided 2026-11-30)**: the quest lines and the balance looked over (the climb had run +39 levels ahead of the curve: an over-level XP falloff now holds it), a tutorial (Corvin and one-time hints), then house interiors and particles -- see "Polish: houses, a tutorial, particles" above.

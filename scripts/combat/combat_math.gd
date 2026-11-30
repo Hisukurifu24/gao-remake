@@ -169,3 +169,25 @@ static func flee_chance(runner: Combatant, enemies: Array[Combatant]) -> float:
 		if enemy.is_alive():
 			fastest = maxi(fastest, enemy.effective_speed())
 	return clampf(0.4 + (runner.effective_speed() - fastest) * 0.06, 0.15, 0.9)
+
+
+## Over-levelled XP: a kill pays in full while the player stands at most
+## [constant XP_MARGIN] levels over it, then [constant XP_FALLOFF] less for every
+## level more, never under [constant XP_FLOOR]. Measured (2026-11-30,
+## tools/balance_sweep.tscn): with every kill paying in full, a player who fought
+## each floor's monsters reached its boss further over the curve every floor -- +9
+## at floor 50, +39 at the top -- and won every boss from floor 6 up. This holds the
+## climb near the levels the balance section fights at, whatever else pays XP on top
+## (quests, an infested floor, going back down to farm).
+const XP_MARGIN := 4
+const XP_FALLOFF := 0.2
+const XP_FLOOR := 0.1
+
+
+## The share of a kill's XP a player of [param player_level] gets for an enemy of
+## [param enemy_level].
+static func xp_share(player_level: int, enemy_level: int) -> float:
+	var over := player_level - enemy_level - XP_MARGIN
+	if over <= 0:
+		return 1.0
+	return maxf(XP_FLOOR, 1.0 - XP_FALLOFF * over)

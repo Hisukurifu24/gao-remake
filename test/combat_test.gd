@@ -69,6 +69,7 @@ func _run() -> void:
 	_test_affinities()
 	_test_statuses()
 	_test_cooldowns_and_stagger()
+	_test_menu_grid()
 	await _test_one_fight()
 	await _test_rules()
 	await _test_opening()
@@ -80,6 +81,24 @@ func _run() -> void:
 	await _test_phases()
 	await _test_determinism()
 	await _test_balance()
+
+
+# --- the battle menu's grid ------------------------------------------------
+
+## The cursor round a disabled row: an empty bag greys Item, cooldowns grey skills.
+func _test_menu_grid() -> void:
+	print("
+-- the battle menu grid --")
+	# Attack Skills / Item(locked) Defend / Flee
+	var root: Array[bool] = [false, false, true, false, false]
+	_check(BattleHud.open_cell(root, 0, 2, 2) == 3, "down from Attack past a locked Item lands on Defend, the line's open cell")
+	_check(BattleHud.open_cell(root, 3, -1, 2) == -1, "left from Defend past a locked Item goes nowhere, never up a line")
+	_check(BattleHud.open_cell(root, 4, -2, 2) == 3, "up from Flee past a locked Item lands on Defend")
+	_check(BattleHud.open_cell(root, 1, 1, 2) == -1, "right from Skills does not wrap onto the next line")
+	_check(BattleHud.open_cell(root, 3, 2, 2) == 4, "down from Defend lands on Flee, the only cell below")
+	var skills: Array[bool] = [false, true, true, true, false, false]
+	_check(BattleHud.open_cell(skills, 0, 2, 2) == 4, "down through a fully locked line keeps to the column")
+	_check(BattleHud.open_cell(skills, 5, -2, 2) == 0, "up through a fully locked line takes the nearest open cell")
 
 
 # --- content ---------------------------------------------------------------
@@ -277,6 +296,14 @@ func _test_math() -> void:
 	var quick := _dummy("Quick", 0, 100, 40)
 	_check(CombatMath.flee_chance(quick, [slow]) > CombatMath.flee_chance(slow, [quick]),
 			"the faster combatant escapes more easily")
+
+	# Over-levelled XP: in full up to the margin, then less a level, never nothing.
+	_check(CombatMath.xp_share(10, 20) == 1.0 and CombatMath.xp_share(24, 20) == 1.0,
+			"a kill at or under the margin pays in full")
+	_check(CombatMath.xp_share(25, 20) < 1.0 and CombatMath.xp_share(26, 20) < CombatMath.xp_share(25, 20),
+			"past it each level over pays less")
+	_check(CombatMath.xp_share(200, 20) == CombatMath.XP_FLOOR and CombatMath.XP_FLOOR > 0.0,
+			"and it bottoms out above nothing")
 
 
 ## Slash, pierce and blunt: what a hit is made of against what a monster is made of.
@@ -856,6 +883,26 @@ func _test_timing() -> void:
 	probe.press()
 	_check(probe.is_timed(), "once answered, nothing changes the grade")
 
+	# A lesson's ring waits on the mark for the press.
+	var patient := TimingWindow.new(_dummy("P", 0, 10, 5), SkillLibrary.basic_attack(), [] as Array[Combatant])
+	patient.clock = _fake_now
+	patient.patient = true
+	_now = 0.0
+	patient.claim()
+	_now = TimingWindow.LEAD - TimingWindow.REACH * 3.0
+	_check(patient.press() == TimingWindow.Grade.EARLY and not patient.answered,
+			"a patient ring lets an early press go and keeps waiting")
+	_now = TimingWindow.LEAD * 10.0
+	_check(patient.press() == TimingWindow.Grade.TIMED and patient.answered,
+			"and any press from the mark on is timed, however long it took")
+	var held := _dummy("Boar", 0, 10, 5)
+	held.unbeaten = true
+	held.take_damage(50)
+	_check(held.hp == 1 and held.is_alive(), "an unbeaten combatant is held at 1 HP")
+	held.unbeaten = false
+	held.take_damage(50)
+	_check(not held.is_alive(), "and falls once it is let go")
+
 	# What it is worth: the same dice either way, so the ratio is the timing's.
 	var sure := Skill.new()
 	sure.id = &"sure"
@@ -1353,6 +1400,38 @@ func _test_balance() -> void:
 	Inventory.add(blade)
 	Inventory.equip(blade)
 	_check(GameState.weapon_damage() == Skill.Damage.SLASH, "the balance is fought with a blade")
+
+	# The levels every check below fights at are only worth measuring if the climb
+	# puts players there. A player who kills each floor's monsters and its boss, every
+	# kill paying what CombatMath.xp_share lets it, must reach each boss near its
+	# level -- not under it, and not drifting away above it, as the climb did before
+	# the falloff (2026-11-30: +9 at floor 50, +39 at the top, every boss a walkover).
+	var climbed := 1
+	var climb_xp := 0
+	var worst_over := -1000
+	var worst_under := 1000
+	for n in range(1, FloorTuning.TOP_FLOOR + 1):
+		var pool := Bestiary.pool_for_floor(n)
+		var each := 0.0
+		for type in pool:
+			each += type.xp_at(FloorTuning.enemy_level(n))
+		each /= pool.size()
+		for kill in FloorTuning.monster_count(n):
+			climb_xp += roundi(each * CombatMath.xp_share(climbed, FloorTuning.enemy_level(n)))
+			while climb_xp >= GameState.XP_BASE + GameState.XP_STEP * (climbed - 1):
+				climb_xp -= GameState.XP_BASE + GameState.XP_STEP * (climbed - 1)
+				climbed += 1
+		if n >= 3:
+			worst_over = maxi(worst_over, climbed - FloorTuning.boss_level(n))
+			worst_under = mini(worst_under, climbed - FloorTuning.boss_level(n))
+		var boss := Bestiary.build_boss(Bestiary.boss_encounter(n).enemies[0], FloorTuning.boss_level(n), "boss")
+		climb_xp += roundi(boss.xp_reward * CombatMath.xp_share(climbed, FloorTuning.boss_level(n)))
+		while climb_xp >= GameState.XP_BASE + GameState.XP_STEP * (climbed - 1):
+			climb_xp -= GameState.XP_BASE + GameState.XP_STEP * (climbed - 1)
+			climbed += 1
+	print("       the climb reaches its bosses between %+d and %+d levels of them" % [worst_under, worst_over])
+	_check(worst_under >= 0, "the climb never reaches a boss under its level (%+d)" % worst_under)
+	_check(worst_over <= 6, "nor drifts more than six over it (%+d)" % worst_over)
 
 	var illfang_at_3 := await _win_rate(1, 3, 12)
 	var illfang_at_5 := await _win_rate(1, 5, 12)

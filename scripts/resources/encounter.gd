@@ -39,6 +39,9 @@ enum Opening {
 ## What it drops is left on the ground ([member CombatResult.dropped]) for the
 ## caller to put down, not put in the bag. A [Monster] on the map asks for it.
 @export var loot_on_ground := false
+## A practice fight -- the prologue's closed beta: a win pays nothing (no XP, no
+## Col, no loot), and losing costs nothing either, which is the [Monster]'s to honour.
+@export var practice := false
 ## Dropped on a win whatever the dice say, on top of every enemy's own loot: a
 ## generated floor boss's trophy ([method Bestiary.boss_trophy]). Empty for none.
 @export var trophy: StringName = &""

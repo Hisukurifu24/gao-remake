@@ -102,6 +102,7 @@ func _set_opened() -> void:
 func _break() -> void:
 	Audio.play(&"unseal")
 	ScreenShake.kick(self)
+	ParticleFx.burst(self, Vector2(0, -4), ParticleFx.Kind.ROCK, 10)
 	var tween := create_tween()
 	tween.tween_property(_stone, ^"modulate:a", 0.0, OPEN_TIME)
 	_puff()

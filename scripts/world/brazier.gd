@@ -10,6 +10,7 @@ const FPS := 10.0
 @export var index := 0
 
 var lit := false
+var _embers: CPUParticles2D = null
 
 var _time := 0.0
 
@@ -17,7 +18,7 @@ var _time := 0.0
 
 
 func _ready() -> void:
-	_flame.visible = lit
+	set_lit(lit)
 
 
 func _process(delta: float) -> void:
@@ -35,6 +36,12 @@ func set_lit(on: bool) -> void:
 	if _flame:
 		_flame.visible = on
 		_flame.scale = Vector2.ONE
+	# Embers off it while it burns.
+	if on and _embers == null and _flame != null:
+		_embers = ParticleFx.steady(self, _flame.position + Vector2(0, -4), ParticleFx.Kind.EMBER, 3, Vector2(2, 1))
+	elif not on and _embers != null:
+		_embers.queue_free()
+		_embers = null
 
 
 ## How much of a timed rite's burn is left, 1 to 0: the flame sinks as it runs out.

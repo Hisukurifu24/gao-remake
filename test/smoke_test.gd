@@ -60,6 +60,22 @@ func _run() -> void:
 	CombatManager.timing_requested.connect(_on_timing_requested)
 
 	# --- boot into the town ---
+	# Corvin stands two steps from a new game's spawn and speaks first.
+	# After the new game's fade has let go of the lock, and the floor's card has
+	# gone: nobody talks over a title.
+	var hud := main.get_node("Hud")
+	var spoke_over_card := false
+	var deadline := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < deadline:
+		if DialogueRunner.is_running():
+			break
+		await _idle()
+		if DialogueRunner.is_running() and not str(hud.call(&"headline")).is_empty():
+			spoke_over_card = true
+	_check(DialogueRunner.is_running(), "Corvin speaks first, without being asked")
+	_check(not spoke_over_card, "but not while the floor's card is up")
+	await _close_dialogue()
+	_check(GameState.has_flag(&"met_corvin"), "and once he has, he doesn't again")
 	await _until_unlocked()
 	var town := world_root.get_child(0)
 	_check(town.get(&"map_id") == &"town", "boots into the town map")
@@ -140,12 +156,81 @@ func _run() -> void:
 	chest.interact(player)
 	await _idle()
 	_check(GameState.has_flag(&"chest_town_square"), "opening a chest sets its flag")
+	_check(chest.get_children().any(func(n: Node) -> bool: return n is CPUParticles2D),
+			"and its lid throws a glitter")
 	_check(not chest.is_available(), "an opened chest is no longer interactable")
 	_check(GameState.col() == FloorTuning.chest_col(1, 0), "and pays its Col into the purse")
 	await _close_dialogue()
 
+	# --- the tutorial, in the booted game ---
+	# quest_test.gd plays the lesson; here, that the guide stands in a new game's
+	# town, that taking the lesson sends him on ahead, and that the hints are wired.
+	# Particles: every sheet loads and divides into its frames, and the town has its air.
+	var sheets_whole := true
+	for kind: int in ParticleFx.SHEETS:
+		var sheet: Array = ParticleFx.SHEETS[kind]
+		var texture := load(ParticleFx.ROOT + str(sheet[0])) as Texture2D
+		sheets_whole = sheets_whole and texture != null and texture.get_width() % int(sheet[1]) == 0
+	_check(sheets_whole, "every particle sheet loads and divides into its frames")
+	_check(town.get_node_or_null("Ambience") != null, "and the town has its band's air drifting over it")
+	_check(main.get_node_or_null("HintCard") != null, "the shell has a hint card")
+	_check(Hints.seen(&"walk") == Settings.hints, "arriving in a new game tells the player how to walk")
+	var corvin: Npc = town.get_node("Corvin")
+	_check(corvin.is_available() and corvin.visible, "Corvin waits in a new game's town")
+	_check(QuestMark.state_for(corvin.dialogue) == QuestMark.State.NONE,
+			"and has no job to hand out: the prologue is the lesson")
+
 	await _test_shop(main, town, player)
 	await _test_forge(main, town, player)
+
+	# --- a house, in and out ---
+	# floor_test.gd builds and walks every room; here, that a door and the way out
+	# are wired through the router in the running game.
+	var house_door: HouseDoor = null
+	for node in town.get_children():
+		if node is HouseDoor:
+			house_door = node
+			break
+	_check(house_door != null, "the town has a house you can go into")
+	if house_door != null:
+		var index := house_door.index
+		house_door.interact(player)
+		await _until_unlocked()
+		var room := world_root.get_child(0)
+		_check(String(room.get(&"map_id")).begins_with("house_town_"), "its door leads inside")
+		_check(GameState.current_map_path == HouseInterior.path_for(1, "res://scenes/world/town.tscn", index),
+				# the town by its scene, however it was reached -- here, through floor://1
+				"and the game knows which house it is in (%s)" % GameState.current_map_path)
+		# Its furniture can be looked in, unannounced; Col hidden in a piece pays once.
+		var stashes: Array[Stash] = []
+		for node in room.get_children():
+			if node is Stash:
+				stashes.append(node)
+		_check(not stashes.is_empty() and stashes.all(func(s: Stash) -> bool: return s.get_prompt().is_empty()),
+				"its furniture can be looked in, and says nothing about it on the HUD")
+		var hiding: Stash = null
+		for stash in stashes:
+			if stash.col > 0:
+				hiding = stash
+		if hiding == null and not stashes.is_empty():
+			hiding = stashes[0]
+			hiding.col = 7
+			hiding.found_flag = &"smoke_stash"
+		if hiding != null:
+			var purse := GameState.col()
+			hiding.interact(room.get_node("Player"))
+			await _close_dialogue()
+			hiding.interact(room.get_node("Player"))
+			await _close_dialogue()
+			_check(GameState.col() == purse + hiding.col and hiding.is_found(),
+					"and the Col hidden in one is found once (%d -> %d)" % [purse, GameState.col()])
+		room.get_node("ExitOut").call(&"_travel")
+		await _until_unlocked()
+		var back := world_root.get_child(0)
+		var front := back.get_node("SpawnPoints").get_node(String(HouseInterior.door_spawn(index))) as Node2D
+		_check(back.get(&"map_id") == &"town" and back.get_node("Player").global_position.distance_to(front.global_position) < 1.0,
+				"and the way out sets you down in front of its door (%s at %s, wanted %s)" % [
+				back.get(&"map_id"), back.get_node("Player").global_position, front.global_position])
 
 	# --- map transition ---
 	SceneRouter.change_map("res://scenes/world/field.tscn", &"from_town")
@@ -172,6 +257,7 @@ func _run() -> void:
 	await _auto_battle()
 	await _check_staging(field as GameMap, field_player as Player, "a monster fight")
 	_check(GameState.xp > monster_xp or GameState.level > 1, "beating a monster pays XP")
+	_check(Hints.seen(&"fight") == Settings.hints, "and the first fight told the player how one goes")
 	_check(not is_instance_valid(monster) or monster.is_queued_for_deletion(),
 			"a beaten monster leaves the map")
 	await _close_dialogue()
@@ -240,7 +326,12 @@ func _run() -> void:
 	_check(not SceneRouter.get_node("TransitionLayer/Fade").visible,
 			"and the wipe up the stairs has opened the screen all the way")
 	_check(floor_two.get_node_or_null("BossGate") != null, "a generated floor has a boss gate")
-	_check(floor_two.get_node_or_null("StairsDown") != null, "a generated floor has stairs down")
+	var stairs := floor_two.get_node_or_null("StairsDown") as FloorStairs
+	_check(stairs != null, "a generated floor has stairs down")
+	_check(stairs != null and stairs.is_available() and stairs.get_prompt() == "Descend to Floor 1"
+			and not (stairs.get_node("Solid/CollisionShape2D") as CollisionShape2D).disabled
+			and (stairs.get_node("Sprite2D") as Sprite2D).offset == Vector2.ZERO,
+			"solid, drawn on their own cell, and taken with a press: the prompt says where they go")
 
 	var floor_two_player: Node2D = floor_two.get_node("Player")
 	var walls: TileMapLayer = floor_two.get_node("Walls")
@@ -267,6 +358,164 @@ func _run() -> void:
 	await _test_modifiers(main, world_root)
 	await _test_events(world_root)
 	await _test_landmarks(world_root)
+	await _test_prologue(main, world_root)
+
+
+## The prologue, played through as a player would, step by step: every task waits
+## for its thing to be done, the fights pay nothing and cost nothing, and the end of
+## the beta wipes the character and logs the same player in on launch day with
+## what they were taught and that they were a tester.
+func _test_prologue(main: Node, world_root: Node2D) -> void:
+	Prologue.pace = 0.02
+	var card := main.get_node("HintCard") as HintCard
+	var menu := main.get_node("GameMenu")
+	var tabs: Dictionary = (menu.get_script() as GDScript).get_script_constant_map()[&"Tab"]
+	Hints.mark_seen(&"quest")
+	await SaveGame.new_game(0, GameState.Mode.HARDCORE, "Tester", true)
+	# The beta opens on its own words, which hold the lock: wait for the map, not the lock.
+	await _until_true(func() -> bool: return not SceneRouter.is_busy(), 600)
+	var map := world_root.get_child(0) as GameMap
+	_check(map != null and map.map_id == &"prologue" and GameState.has_flag(SaveGame.PROLOGUE_FLAG),
+			"a new game with the prologue opens on the closed beta's last day")
+	_check(Hints.quiet, "and the one-time hints keep quiet there: the testers teach it")
+	var player := map.get_node("Player") as Player
+	var tasks: Array[String] = []
+	var waited_on: Array[StringName] = []
+	for _frame in 6000:
+		if map == null or not is_instance_valid(map) or map.map_id != &"prologue":
+			break
+		if DialogueRunner.is_running():
+			await _close_dialogue()
+			continue
+		var step := _prologue_step()
+		if step.is_empty():
+			await _idle()
+			continue
+		var id: StringName = step["id"]
+		if not step.has("task"):
+			await _idle()
+			continue
+		# Pinned, the task waits: nothing done, nothing moves on. (A fight's lessons
+		# may have been done already, in the fight before; that counts.)
+		if not id in waited_on and not id in [&"timing", &"block", &"skill", &"potion"]:
+			waited_on.append(id)
+			# Up once the last one's "Done!" has had its moment.
+			for _i in 240:
+				if card.showing() == step["task"]:
+					tasks.append(card.showing())
+					break
+				await _idle()
+			if Prologue.is_done(id) or _prologue_step() != step:
+				_check(false, "the prologue's %s step went on without being done" % id)
+		await _do_prologue_step(map, player, menu, tabs, id)
+		await _idle(3)
+	_check(tasks.size() >= 10, "each step pinned its task up while it waited (%d seen)" % tasks.size())
+	# Launch day: the white, the town, the same player -- and nobody talking over
+	# the white's lines (Corvin stands by the spawn).
+	var talked_on_white := false
+	for _i in 3000:
+		var now := world_root.get_child(0) if world_root.get_child_count() > 0 else null
+		if get_tree().root.get_node_or_null("LaunchSheet") != null:
+			talked_on_white = talked_on_white or DialogueRunner.is_running()
+		elif now != null and now.get(&"map_id") == &"town" and not GameState.is_input_locked():
+			break
+		elif DialogueRunner.is_running():
+			DialogueRunner.advance()
+		await _idle()
+	_check(not talked_on_white and get_tree().root.get_node_or_null("LaunchSheet") == null,
+			"launch day's white says its lines with nobody talking over them")
+	await _idle(10)
+	var town := world_root.get_child(0)
+	_check(town.get(&"map_id") == &"town", "the end of the beta logs in on launch day, in the Town of Beginnings")
+	_check(GameState.player_name == "Tester" and GameState.mode == GameState.Mode.HARDCORE,
+			"as the same player, played the same way")
+	_check(GameState.level == 1 and GameState.xp == 0 and GameState.col() == 0
+			and Inventory.count(&"small_potion") == 0 and not GameState.has_flag(&"prologue_chest")
+			and not GameState.has_flag(SaveGame.PROLOGUE_FLAG),
+			"with the beta character wiped: level 1, no Col, no potions, none of its flags")
+	_check(GameState.has_flag(SaveGame.BETA_FLAG) and Hints.seen(&"walk") and Hints.seen(&"timing")
+			and Hints.seen(&"skill") and not Hints.seen(&"trap"),
+			"remembering they were a tester, and what the testers taught them")
+	_check(not Hints.quiet, "and the hints speak again")
+	Prologue.pace = 1.0
+
+
+func _until_true(predicate: Callable, frames: int) -> void:
+	for _i in frames:
+		if predicate.call():
+			return
+		if DialogueRunner.is_running():
+			DialogueRunner.advance()
+		await _idle()
+
+
+## The prologue's step the player is on: the first not done.
+func _prologue_step() -> Dictionary:
+	for step: Dictionary in Prologue.STEPS:
+		if not Prologue.is_done(step["id"]):
+			return step
+	return {}
+
+
+func _do_prologue_step(map: GameMap, player: Player, menu: Node, tabs: Dictionary, id: StringName) -> void:
+	match id:
+		&"walk":
+			player.global_position = (map.get_node("Corvin") as Node2D).global_position + Vector2(0, 20)
+		&"talk":
+			if not DialogueRunner.is_running():
+				(map.get_node("Corvin") as Npc).interact(player)
+		&"menu":
+			menu.call(&"open")
+			await _idle(2)
+			menu.call(&"close")
+		&"to_mira":
+			player.global_position = (map.get_node("Mira") as Node2D).global_position + Vector2(0, 20)
+		&"chest":
+			(map.get_node("Chest0") as Chest).interact(player)
+		&"bag":
+			menu.call(&"open", tabs["ITEMS"])
+			await _idle(2)
+			menu.call(&"close")
+		&"to_dorn":
+			player.global_position = (map.get_node("Dorn") as Node2D).global_position + Vector2(0, 20)
+		&"fight":
+			var boar := map.get_node_or_null("Boar") as Monster
+			_check(boar != null and boar.practice, "Dorn's clearing has a practice boar for the lesson")
+			if boar != null and not CombatManager.is_running():
+				var before := GameState.xp
+				boar.call(&"_engage", Encounter.Opening.NORMAL)
+				await _lesson_fight(get_tree().root.find_child("BattleHud", true, false) as BattleHud)
+				_check(GameState.xp == before, "a practice fight won pays no XP")
+				# And one lost costs nothing, not even a hardcore save.
+				var hp_before := GameState.total_max_hp()
+				var loser := (load("res://scenes/world/monster.tscn") as PackedScene).instantiate() as Monster
+				loser.practice = true
+				loser.enemy = load("res://resources/enemies/frenzy_boar.tres")
+				map.add_child(loser)
+				loser.call(&"_knock_out", true)
+				loser.queue_free()
+				await _close_dialogue()
+				_check(GameState.hp == hp_before and SceneRouter.current_map() == map,
+						"and a practice fight lost costs nothing -- full HP, still in the beta, even on Hardcore")
+		&"timing", &"block", &"skill":
+			var report := CombatReport.make(CombatReport.Kind.SKILL,
+					Combatant.from_player() if id != &"block" \
+					else Combatant.from_enemy(load("res://resources/enemies/frenzy_boar.tres"), 1), "")
+			report.skill = SkillLibrary.get_skill(&"slant") if id == &"skill" else SkillLibrary.basic_attack()
+			report.timed = id != &"skill"
+			CombatManager.action_resolved.emit(report)
+		&"potion":
+			Inventory.use(&"small_potion")
+		&"to_argo":
+			player.global_position = (map.get_node("Argo") as Node2D).global_position + Vector2(0, 20)
+		&"map":
+			menu.call(&"open", tabs["MAP"])
+			await _idle(2)
+			menu.call(&"close")
+		&"dark":
+			var fire := map.get_node("SpawnPoints/fire_corvin") as Node2D
+			player.global_position = fire.global_position + Vector2(16, 16)
+			await _physics(4)
 
 
 ## The hidden door on a real generated floor: not there until you walk into its
@@ -960,9 +1209,13 @@ func _test_dungeon(world_root: Node2D) -> void:
 	await _physics(2)
 
 	# Up the ladder, onto a map of its own; and down again to the foot of the ladder.
+	# Solid, so walking into it goes nowhere; a press at its foot climbs.
 	player.global_position = (map.get_node("SpawnPoints/stairs_up") as Node2D).global_position
 	player.facing = Vector2.UP
 	await _physics(4)
+	await _hold(&"move_up", 20)
+	_check(world_root.get_child(0) == map and not GameState.is_input_locked(),
+			"the ladder is solid: walking into it climbs nothing")
 	await get_tree().create_timer(Player.INTERACT_GRACE + 0.05).timeout
 	await _tap(&"interact")
 	await _until_unlocked()
@@ -976,9 +1229,12 @@ func _test_dungeon(world_root: Node2D) -> void:
 		if child is Monster and child.name != "Warden":
 			child.queue_free()
 	await _physics(2)
-	player.global_position = (map.get_node("StairsDown") as Node2D).global_position + Vector2(0, 14)
+	# And down the stairwell: walked up to, faced, and pressed.
+	player.global_position = (map.get_node("StairsDown") as Node2D).global_position + Vector2(0, 20)
 	player.facing = Vector2.UP
 	await _physics(4)
+	await _hold(&"move_up", 20)
+	_check(world_root.get_child(0) == map, "the stairwell is solid: walking onto it goes nowhere")
 	await get_tree().create_timer(Player.INTERACT_GRACE + 0.05).timeout
 	await _tap(&"interact")
 	await _until_unlocked()
@@ -2076,6 +2332,47 @@ func _check_staging(map: GameMap, player: Player, what: String) -> void:
 	_check(player.get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty(),
 			"and their body fits where they stand")
 	_check(not GameState.is_input_locked(), "the lock is off once %s is over" % what)
+
+
+## The prologue's first fight, as a player would: the menu offers only Attack, and
+## a ring waits on the mark for the press however long it takes.
+func _lesson_fight(hud: BattleHud) -> void:
+	var menu_checked := false
+	var ring_checked := false
+	for _i in 4000:
+		if DialogueRunner.is_running():
+			DialogueRunner.advance()
+		elif CombatManager.is_running():
+			if _window != null and _window.claimed and not _window.answered:
+				if not ring_checked:
+					ring_checked = true
+					var waited := _window
+					var until := Time.get_ticks_msec() + roundi((waited.lead + 0.6) * 1000.0)
+					while Time.get_ticks_msec() < until:
+						await _idle()
+					_check(not waited.answered and CombatManager.is_running(),
+							"a lesson's ring waits on the mark for the press")
+				var press := InputEventAction.new()
+				press.action = &"interact"
+				press.pressed = true
+				Input.parse_input_event(press)
+				var release := InputEventAction.new()
+				release.action = &"interact"
+				Input.parse_input_event(release)
+			if CombatManager.is_awaiting_command() and hud != null and hud.phase() == BattleHud.Phase.ROOT:
+				if not menu_checked:
+					menu_checked = true
+					var locked: Array = hud.get(&"_locked")
+					_check(not locked.is_empty() and not locked[0] and not locked.slice(1).has(false),
+							"the lesson's battle menu offers Attack and nothing else")
+				var enemies := CombatManager.living_enemies()
+				if not enemies.is_empty():
+					CombatManager.submit(CombatAction.use(SkillLibrary.basic_attack(), enemies[0]))
+		elif not GameState.is_input_locked():
+			break
+		await _idle()
+	_check(menu_checked, "the lesson fight came to the player's turn")
+	_check(ring_checked or CombatManager.step_delay <= 0.0, "and put a ring up")
 
 
 func _auto_battle(timeout_frames := 4000) -> void:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="2_hud"]
@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://ui/game_menu/game_menu.tscn" id="13_menu"]
 [ext_resource type="PackedScene" path="res://ui/title_screen.tscn" id="14_title"]
 [ext_resource type="Script" path="res://ui/signal_lost.gd" id="15_signal"]
+[ext_resource type="Script" path="res://ui/hint_card.gd" id="16_hints"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -22,6 +23,9 @@ script = ExtResource("1_main")
 [node name="BattleHud" parent="." instance=ExtResource("9_battle_hud")]
 
 [node name="QuestTracker" parent="." instance=ExtResource("6_tracker")]
+
+[node name="HintCard" type="CanvasLayer" parent="."]
+script = ExtResource("16_hints")
 
 [node name="GateMenu" parent="." instance=ExtResource("10_gate")]
 

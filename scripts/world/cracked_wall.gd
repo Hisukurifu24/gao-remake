@@ -103,6 +103,7 @@ func interact(by: Node) -> void:
 	_puff()
 	break_open()
 	ScreenShake.kick(self, ScreenShake.HEAVY)
+	ParticleFx.burst(self, Vector2(0, -4), ParticleFx.Kind.ROCK, 14, 1.2)
 	Audio.play(&"crumble")
 	Audio.play(&"solved")
 	EventBus.message_requested.emit("", PackedStringArray([

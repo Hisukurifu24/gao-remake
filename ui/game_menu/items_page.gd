@@ -100,6 +100,15 @@ var _detail_kind: Label
 var _detail_stats: Label
 var _detail_text: Label
 var _detail_price: Label
+## What the last thing used did, or why it was refused: under the details until the
+## cursor moves. Empty for nothing to say.
+var _detail_note: Label
+var _note := ""
+var _note_good := true
+## The player's HP under their stats, so a potion is seen to work.
+var _hp_bar: ProgressBar
+var _hp_value: Label
+var _hp_tween: Tween
 
 
 func title() -> String:
@@ -125,6 +134,7 @@ func _ready() -> void:
 func shown() -> void:
 	_focus = Focus.BAG
 	_bag_index = 0
+	_note = ""
 	_drag = {}
 	_was_dragging = false
 	_close_ask()
@@ -220,6 +230,9 @@ func _move(dx: int, dy: int) -> void:
 	_step(dx, dy)
 	if _cursor() != was:
 		Audio.play(&"move")
+		if not _note.is_empty():
+			_note = ""
+			_refresh()
 
 
 ## Where the cursor is, all of it: what the page is on, and where in each part.
@@ -268,9 +281,53 @@ func _confirm() -> void:
 				return
 			if stack.item.is_equipment():
 				Audio.play(&"equip" if Inventory.equip_stack(stack) else &"refuse")
-			elif stack.item.is_consumable() and not Inventory.use(stack.item.id):
-				# A potion that worked is heard by [Audio] off the bus.
-				Audio.play(&"refuse")
+			elif stack.item.is_consumable():
+				_use(stack.item)
+
+
+## Drinks or eats [param item], and says what it did -- the HP bar under the stats
+## fills, flashing, and a line under the details gives the number -- or why it was
+## refused. A potion that worked is heard by [Audio] off the bus.
+func _use(item: Item) -> void:
+	var before := GameState.hp
+	if not Inventory.use(item.id):
+		Audio.play(&"refuse")
+		_set_note(_refusal(item), false)
+		return
+	if item.returns_to_floor_start:
+		return  # on its way to the gate: the menu is closing
+	var healed := GameState.hp - before
+	_set_note("%s: +%d HP  (%d/%d)" % [item.label_at(0), healed, GameState.hp, GameState.total_max_hp()], true)
+	_flash_hp(float(before) / maxi(1, GameState.total_max_hp()))
+
+
+## Why [method Inventory.use] said no to [param item], in words.
+func _refusal(item: Item) -> String:
+	if not item.usable_in_field:
+		return "Only usable in a fight."
+	if item.returns_to_floor_start:
+		return "It can't be used here."
+	if GameState.hp >= GameState.total_max_hp():
+		return "Your HP is already full."
+	return "It would do nothing now."
+
+
+func _set_note(text: String, good: bool) -> void:
+	_note = text
+	_note_good = good
+	_refresh()
+
+
+## The HP bar runs up from [param from] (a share of max HP) to where HP is now, lit.
+func _flash_hp(from: float) -> void:
+	if _hp_tween != null:
+		_hp_tween.kill()
+	_hp_bar.value = from * 100.0
+	_hp_bar.modulate = Color(1.8, 1.8, 1.8)
+	_hp_tween = create_tween().set_parallel()
+	var ratio := float(GameState.hp) / maxi(1, GameState.total_max_hp())
+	_hp_tween.tween_property(_hp_bar, ^"value", ratio * 100.0, 0.45).set_ease(Tween.EASE_OUT)
+	_hp_tween.tween_property(_hp_bar, ^"modulate", Color.WHITE, 0.6)
 
 
 func _drop() -> void:
@@ -349,6 +406,12 @@ static func is_quiet() -> bool:
 ## Asks again from the next drop on: for tests.
 static func ask_again() -> void:
 	_quiet_until = -1
+
+
+## The item under the bag's cursor, or null: for a coach ([Prologue]).
+func selected_item() -> Item:
+	var stack := _selected_stack()
+	return stack.item if stack != null else null
 
 
 ## Whether the page is asking about a stack now: for tests.
@@ -624,6 +687,20 @@ func _build_doll(row: Control) -> void:
 		delta.custom_minimum_size = Vector2(32, 0)
 		_stat_deltas.append(delta)
 
+	# HP as it stands, under the stats' HP, which is its ceiling.
+	var health := box(true, 1, column)
+	health.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	health.custom_minimum_size = Vector2(100, 0)
+	var line := box(false, 4, health)
+	label("Health", &"HintLabel", line)
+	spacer(line)
+	_hp_value = label("", &"", line)
+	_hp_bar = ProgressBar.new()
+	_hp_bar.show_percentage = false
+	_hp_bar.custom_minimum_size = Vector2(0, 6)
+	_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	health.add_child(_hp_bar)
+
 
 func _build_bag(row: Control) -> void:
 	var card := panel(&"InsetPanel", row)
@@ -691,8 +768,9 @@ func _build_detail(row: Control) -> void:
 	_detail_text = label("", &"", column)
 	_detail_text.max_lines_visible = DETAIL_LINES
 	spacer(column)
+	_detail_note = label("", &"", column)
 	_detail_price = label("", &"HintLabel", column)
-	for text: Label in [_detail_name, _detail_kind, _detail_stats, _detail_text, _detail_price]:
+	for text: Label in [_detail_name, _detail_kind, _detail_stats, _detail_text, _detail_note, _detail_price]:
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
@@ -791,6 +869,9 @@ func _refresh() -> void:
 	_paint_cells()
 	_paint_doll()
 	_paint_detail()
+	_detail_note.text = _note
+	_detail_note.visible = not _note.is_empty()
+	_detail_note.add_theme_color_override(&"font_color", UiPalette.GOOD if _note_good else UiPalette.BAD)
 	hints_changed.emit()
 
 
@@ -845,6 +926,13 @@ func _paint_doll() -> void:
 		if not _drag.is_empty() and not droppable and not lifted:
 			cell.self_modulate = cell.self_modulate.darkened(0.4)
 		(cell.get_node("Frame") as CanvasItem).visible = _focus == Focus.DOLL and i == _doll_index
+
+	# HP as it stands; a potion's own fill is a tween, left to run.
+	var ratio := float(GameState.hp) / maxi(1, GameState.total_max_hp())
+	_hp_value.text = "%d/%d" % [GameState.hp, GameState.total_max_hp()]
+	UiPalette.paint_bar(_hp_bar, UiPalette.hp_color(ratio))
+	if _hp_tween == null or not _hp_tween.is_running():
+		_hp_bar.value = ratio * 100.0
 
 	# What the gear in hand, or under the cursor, would change.
 	var trying := _trying_on()

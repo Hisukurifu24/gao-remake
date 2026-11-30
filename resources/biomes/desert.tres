@@ -16,4 +16,12 @@ decor_density = 0.04
 house_tiles = Array[Vector2i]([Vector2i(0, 16), Vector2i(3, 16), Vector2i(7, 16), Vector2i(10, 16), Vector2i(14, 16), Vector2i(18, 16), Vector2i(21, 16), Vector2i(23, 16), Vector2i(25, 16), Vector2i(27, 16), Vector2i(29, 16), Vector2i(31, 16)])
 camp_tiles = Array[Vector2i]([Vector2i(0, 27), Vector2i(3, 27), Vector2i(6, 27)])
 village_tiles = Array[Vector2i]([Vector2i(0, 16), Vector2i(3, 16), Vector2i(7, 16)])
+doors = Dictionary[Vector2i, int]({
+Vector2i(0, 16): 1,
+Vector2i(3, 16): 1,
+Vector2i(7, 16): 1,
+Vector2i(10, 16): 1,
+Vector2i(14, 16): 1
+})
+tents = Array[Vector2i]([Vector2i(0, 27), Vector2i(3, 27), Vector2i(6, 27)])
 ambient_tint = Color(1, 0.97, 0.88, 1)

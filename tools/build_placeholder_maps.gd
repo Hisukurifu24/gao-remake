@@ -22,6 +22,7 @@ const PLAYER_SCENE := "res://scenes/player/player.tscn"
 const NPC_SCENE := "res://scenes/world/npc.tscn"
 const CHEST_SCENE := "res://scenes/world/chest.tscn"
 const EXIT_SCENE := "res://scenes/world/map_exit.tscn"
+const HOUSE_DOOR_SCENE := "res://scenes/world/house_door.tscn"
 const TELEPORT_GATE_SCENE := "res://scenes/world/teleport_gate.tscn"
 const CHARACTER_SHEET := "res://assets/ninja_adventure/Actor/Character/%s/SpriteSheet.png"
 
@@ -52,6 +53,9 @@ const TOWN_GATE := Vector2i(27, 15)
 ## The outfitter's stall, on the plaza's south-east corner across from the gate,
 ## clear of both roads and a few steps from the smith.
 const TOWN_OUTFITTER := Vector2i(28, 20)
+## Corvin, the guide: on the plaza two steps east of where a new game starts, clear
+## of the gate's base and the outfitter's stall.
+const TOWN_GUIDE := Vector2i(26, 18)
 ## Fixed, so rebuilding the town never reshuffles its trees and flowers.
 const TOWN_SEED := 1001
 
@@ -92,11 +96,25 @@ func _build_town(biome: BiomeKit) -> Node2D:
 		props.set_cell(MapDresser.anchor_for(TOWN_HOUSES[index]), SOURCE_ID,
 				biome.house_tiles[index % biome.house_tiles.size()])
 
-	_add_spawns(map, {
+	var spawns := {
 		"default": Vector2(392, 296),
 		"from_field": Vector2(392, 536),
 		"gate": _world(TOWN_GATE + Vector2i.DOWN),
-	})
+	}
+	# A door on every house whose art draws one, and a spawn in front for the way out.
+	for index in TOWN_HOUSES.size():
+		var house := TOWN_HOUSES[index]
+		var column: int = biome.doors.get(biome.house_tiles[index % biome.house_tiles.size()], -1)
+		if column < 0:
+			continue
+		var cell := Vector2i(house.position.x + column, house.end.y - 1)
+		var door := (load(HOUSE_DOOR_SCENE) as PackedScene).instantiate()
+		door.name = "HouseDoor%d" % index
+		door.position = _world(cell)
+		door.set(&"index", index)
+		_add(map, door)
+		spawns["house_%d" % index] = _world(cell + Vector2i.DOWN)
+	_add_spawns(map, spawns)
 
 	_add(map, _npc(
 		Vector2(328, 216), "Argo", "Argo the Rat", [], &"met_argo", "NinjaYellow",
@@ -106,6 +124,13 @@ func _build_town(biome: BiomeKit) -> Node2D:
 		Vector2(504, 344), "Nezha", "Nezha the smith", [], &"met_nezha", "Hunter",
 		"res://resources/dialogue/nezha.tres"
 	))
+	# The guide, two steps from where a new game starts, so he is the first face
+	# anybody sees.
+	var guide := _npc(_world(TOWN_GUIDE), "Corvin", "Corvin the beta tester", [], &"met_corvin",
+			"NinjaGreen", "res://resources/dialogue/corvin.tres")
+	# He speaks first, the first time you come near.
+	guide.set(&"auto_talk_until", &"met_corvin")
+	_add(map, guide)
 	var outfitter := _npc(_world(TOWN_OUTFITTER), "Tomas", "Tomas the outfitter", [], &"",
 			"Villager5")
 	outfitter.set(&"prompt_verb", "Trade with")

@@ -29,6 +29,8 @@ const SOUNDS := {
 	&"close": {"files": ["Sounds/Menu/Menu11.wav"], "db": -8.0},
 	## The next page of a conversation.
 	&"advance": {"files": ["Sounds/Menu/Move5.wav"], "db": -12.0},
+	# A conversation's typewriter, every few letters: the shortest tick in the pack.
+	&"blip": {"files": ["Sounds/Menu/Move2.wav"], "db": -18.0, "spread": 0.08},
 	&"save": {"files": ["Sounds/Menu/Menu12.wav"], "db": -6.0},
 	&"buy": {"files": ["Sounds/Bonus/Coin.wav"], "db": -6.0},
 	&"equip": {"files": ["Sounds/Whoosh & Slash/Sword2.wav"], "db": -8.0},

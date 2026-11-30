@@ -18,6 +18,8 @@ extends RefCounted
 
 ## Answered: the press was graded, or the window closed with none.
 signal closed
+## A [member patient] window's press came too early, and was let go.
+signal pressed_early
 
 enum Grade {
 	NONE,   ## No press, or one too late: the blow lands as it would have.
@@ -43,6 +45,11 @@ var attacking := true
 var lead := LEAD
 var rhythm: Skill.Rhythm = Skill.Rhythm.STEADY
 
+## Waits for the press: no clock closes it, the ring holds on the mark till the
+## press comes, a press too early is let go ([signal pressed_early]) and any press
+## from the mark on is timed. The prologue's lessons, set during
+## [signal CombatManager.timing_requested]; nothing else asks for one.
+var patient := false
 var claimed := false
 var answered := false
 var grade := Grade.NONE
@@ -87,8 +94,11 @@ func press() -> Grade:
 		return grade
 	var off := elapsed() - lead
 	if off < -REACH:
+		if patient:
+			pressed_early.emit()
+			return Grade.EARLY
 		_answer(Grade.EARLY)
-	elif off <= REACH:
+	elif off <= REACH or patient:
 		_answer(Grade.TIMED)
 	else:
 		_answer(Grade.NONE)

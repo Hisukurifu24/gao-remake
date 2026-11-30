@@ -1,0 +1,136 @@
+[gd_resource type="Resource" script_class="Dialogue" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ninja_adventure/Actor/Character/NinjaGreen/Faceset.png" id="portrait"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue.gd" id="dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="line"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_choice.gd" id="choice"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_condition.gd" id="condition"]
+
+[sub_resource type="Resource" id="cond_not_met"]
+script = ExtResource("condition")
+test = 0
+negate = true
+flag = &"met_corvin"
+
+[sub_resource type="Resource" id="choice_fight"]
+script = ExtResource("choice")
+text = "How does a fight go?"
+next = &"fight"
+
+[sub_resource type="Resource" id="choice_about"]
+script = ExtResource("choice")
+text = "What is this place?"
+next = &"about"
+
+[sub_resource type="Resource" id="choice_labyrinth"]
+script = ExtResource("choice")
+text = "What's in the labyrinth?"
+next = &"labyrinth"
+
+[sub_resource type="Resource" id="choice_who"]
+script = ExtResource("choice")
+text = "Who should I talk to?"
+next = &"who"
+
+[sub_resource type="Resource" id="choice_leave"]
+script = ExtResource("choice")
+text = "Not now."
+next = &"end"
+
+[sub_resource type="Resource" id="cond_beta"]
+script = ExtResource("condition")
+test = 0
+flag = &"beta_tester"
+
+[sub_resource type="Resource" id="line_beta"]
+script = ExtResource("line")
+id = &"beta"
+text = "Hey -- I know that walk. You were in the beta! Thirty days on these floors, same as me."
+conditions = Array[ExtResource("condition")]([SubResource("cond_not_met"), SubResource("cond_beta")])
+
+[sub_resource type="Resource" id="line_beta_2"]
+script = ExtResource("line")
+text = "Then you know everything I'd tell you -- except that the logout button's gone, and nobody's coming to fix it. Whatever this is now, it isn't a beta."
+
+[sub_resource type="Resource" id="line_beta_3"]
+script = ExtResource("line")
+text = "Ask if you want to brush up. Or go and find Argo -- she was in the beta too."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_first"]
+script = ExtResource("line")
+id = &"first"
+text = "Hey -- you. First time logged in? You've got the look: a sword on your back and no idea which end goes in the boar."
+conditions = Array[ExtResource("condition")]([SubResource("cond_not_met")])
+
+[sub_resource type="Resource" id="line_first_2"]
+script = ExtResource("line")
+text = "Corvin. I was in the beta -- a thousand of us had a month on these floors before launch, and most of what I learned still holds."
+
+[sub_resource type="Resource" id="line_first_3"]
+script = ExtResource("line")
+text = "Nobody's coming to fix the logout button. So the next best thing is that you don't die out there. Ask me anything."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_again"]
+script = ExtResource("line")
+id = &"again"
+text = "Back? Ask away."
+
+[sub_resource type="Resource" id="line_menu"]
+script = ExtResource("line")
+id = &"menu"
+text = "So?"
+choices = Array[ExtResource("choice")]([SubResource("choice_fight"), SubResource("choice_about"), SubResource("choice_labyrinth"), SubResource("choice_who"), SubResource("choice_leave")])
+
+[sub_resource type="Resource" id="line_fight"]
+script = ExtResource("line")
+id = &"fight"
+text = "When you swing, a ring closes on whatever you're swinging at. Strike as it meets the mark and the blow lands harder. When something swings at you, the same ring is your block."
+
+[sub_resource type="Resource" id="line_fight_2"]
+script = ExtResource("line")
+text = "Sword skills hit harder than a plain swing, but you're open for a moment after -- the post-motion. Don't throw one when you're about to be hit."
+
+[sub_resource type="Resource" id="line_fight_3"]
+script = ExtResource("line")
+text = "Break something's guard and it reels, and you get to act again at once. Some things are weak to a cut, some to a thrust, some to a blunt blow -- hit them where it hurts and their guard goes quicker."
+
+[sub_resource type="Resource" id="line_fight_4"]
+script = ExtResource("line")
+text = "And your HP doesn't come back on its own out there: drink a potion from your bag, or rest by a fire."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_about"]
+script = ExtResource("line")
+id = &"about"
+text = "Aincrad. A castle of a hundred floors, a boss at the top of each one, and the way out at the top of the last."
+
+[sub_resource type="Resource" id="line_about_2"]
+script = ExtResource("line")
+text = "This town's on the first. Everything outside its walls wants you dead -- and in here, dead is dead."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_labyrinth"]
+script = ExtResource("line")
+id = &"labyrinth"
+text = "Out of the south gate and east along the road. Dark, and it's a maze: you only see what's near you, but the map keeps everything you've seen. Halfway in there's usually a safe room with a fire -- nothing follows you in."
+
+[sub_resource type="Resource" id="line_labyrinth_2"]
+script = ExtResource("line")
+text = "Illfang's door only shows once you're standing in its room. I'd not try him before level four or five. Lose and you wake up at the start of the floor, a little poorer -- your Col stays where you fell."
+next = &"menu"
+
+[sub_resource type="Resource" id="line_who"]
+script = ExtResource("line")
+id = &"who"
+text = "Argo, in the plaza. They call her the Rat -- she sells information and pays for work. Nezha the smith, by the well. Tomas sells gear by the gate."
+next = &"menu"
+
+[resource]
+script = ExtResource("dialogue")
+id = &"corvin"
+default_speaker = "Corvin"
+default_portrait = ExtResource("portrait")
+lines = Array[ExtResource("line")]([SubResource("line_beta"), SubResource("line_beta_2"), SubResource("line_beta_3"), SubResource("line_first"), SubResource("line_first_2"), SubResource("line_first_3"), SubResource("line_again"), SubResource("line_menu"), SubResource("line_fight"), SubResource("line_fight_2"), SubResource("line_fight_3"), SubResource("line_fight_4"), SubResource("line_about"), SubResource("line_about_2"), SubResource("line_labyrinth"), SubResource("line_labyrinth_2"), SubResource("line_who")])
+start = &""

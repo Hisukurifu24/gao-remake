@@ -68,6 +68,9 @@ var last_skill: StringName = &""
 ## was aimed at. Released on its next turn without asking; lost to a lost turn.
 var charging: Skill = null
 var charge_target: Combatant = null
+## Can't fall: nothing takes it below 1 HP while set. The prologue's practice boar,
+## held up until the player has done what the lesson asks; nothing in the runner sets it.
+var unbeaten := false
 
 ## The HP bars still to come after this one ([BossPhase]), in order, and how many
 ## bars it started with. [member max_hp] is one bar's worth.
@@ -203,6 +206,8 @@ func is_incapacitated() -> bool:
 ## Emptying a bar with another behind it fills that one at once and marks it
 ## [member breaking]: what was left of the blow is lost, as SAO's bars lose it.
 func take_damage(amount: int) -> int:
+	if unbeaten:
+		amount = maxi(0, mini(amount, hp - 1))
 	var dealt := mini(amount, hp)
 	hp = maxi(0, hp - amount)
 	if hp == 0 and not phases.is_empty():

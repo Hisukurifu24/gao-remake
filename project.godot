@@ -29,6 +29,7 @@ SaveGame="*res://scripts/autoload/save_game.gd"
 Settings="*res://scripts/autoload/settings.gd"
 Audio="*res://scripts/autoload/audio.gd"
 IdleWatch="*res://scripts/autoload/idle_watch.gd"
+Hints="*res://scripts/autoload/hints.gd"
 
 [display]
 

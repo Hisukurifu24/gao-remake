@@ -11,6 +11,7 @@ extends Node
 ## climbing to them. A run started that way is never saved:
 ##     "$GODOT" --path . -- --floor=25             # at FloorTuning.enemy_level(25)
 ##     "$GODOT" --path . -- --floor=25 --level=30
+##     "$GODOT" --path . -- --prologue             # the closed beta, from its start
 ##
 ## A test or tool that instances this scene is not [member SceneTree.current_scene]:
 ## it gets no title and goes straight to Floor 1, on a run that saves nowhere, so
@@ -25,6 +26,9 @@ func _ready() -> void:
 	SceneRouter.register_world_root(_world_root)
 	var args := _user_args()
 	var floor_number := start_floor
+	if OS.is_debug_build() and args.has("prologue"):
+		SaveGame.new_game(0, GameState.Mode.STANDARD, "", true)
+		return
 	if OS.is_debug_build() and args.has("floor"):
 		floor_number = _apply_debug_start(args)
 	elif get_tree().current_scene == self:

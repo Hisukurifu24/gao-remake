@@ -59,6 +59,7 @@ static var settle_override := -1
 
 const NPC_SCENE := preload("res://scenes/world/npc.tscn")
 const CAMPFIRE_SCENE := preload("res://scenes/world/campfire.tscn")
+const HOUSE_DOOR_SCENE := preload("res://scenes/world/house_door.tscn")
 const CHARACTERS := "res://assets/ninja_adventure/Actor/Character/%s/%s.png"
 ## Who pitches a tent on the front line: the pack's fighters, never a sheet one of
 ## the authored floors' named people wears.
@@ -652,6 +653,7 @@ func place(map: Node2D, side: int, boss_name: String, dead_ends: Array = []) -> 
 		for i in tents.size():
 			if not (village and i in cabins):
 				props.set_cell(MapDresser.anchor_for(tents[i]), SOURCE_ID, _biome.camp_tiles[tent_variants[i]])
+				_add_tent_door(map, i)
 	# Drawn on every floor so the stream does not depend on the tier.
 	var lost_pick := _village_rng.randi() % maxi(1, dead_ends.size())
 	if village:
@@ -689,6 +691,30 @@ func place(map: Node2D, side: int, boss_name: String, dead_ends: Array = []) -> 
 		map.add_child(npc)
 
 
+## Tent [param i]'s flap: a door in the middle of its bottom row onto a tent of its
+## own ([HouseInterior]), numbered from [constant HouseInterior.TENT_BASE], and the
+## spawn below it -- the cell a tent faces the fire by, which the plan keeps clear.
+func _add_tent_door(map: Node2D, i: int) -> void:
+	var spawns := map.get_node_or_null("SpawnPoints")
+	var walls := map.get_node_or_null("Walls") as TileMapLayer
+	if spawns == null or walls == null:
+		return
+	var cell := Vector2i(tents[i].position.x + 1, tents[i].end.y - 1)
+	if walls.get_cell_source_id(cell + Vector2i.DOWN) != -1:
+		return
+	var index := HouseInterior.TENT_BASE + i
+	var door := HOUSE_DOOR_SCENE.instantiate()
+	door.name = "HouseDoor%d" % index
+	door.position = Vector2(cell.x * TILE + TILE / 2.0, cell.y * TILE + TILE / 2.0)
+	door.set(&"index", index)
+	door.set(&"display_name", "the tent")
+	map.add_child(door)
+	var marker := Marker2D.new()
+	marker.name = String(HouseInterior.door_spawn(index))
+	marker.position = door.position + Vector2(0, TILE)
+	spawns.add_child(marker)
+
+
 ## The village's houses, the settlers outside them with their jobs, and the
 ## floor's lost player -- in the labyrinth until their job is taken (hidden till
 ## then), and gone once they have been found.
@@ -696,6 +722,26 @@ func _place_village(map: Node2D, dead_end: Array) -> void:
 	var props := MapDresser.props_layer(map, _biome)
 	for i in houses.size():
 		props.set_cell(MapDresser.anchor_for(houses[i]), SOURCE_ID, _biome.village_tiles[house_variants[i]])
+		# Its door, if the art draws one, and where the way back out of it arrives.
+		var column: int = _biome.door_column(_biome.village_tiles[house_variants[i]])
+		var spawns := map.get_node_or_null("SpawnPoints")
+		var walls := map.get_node_or_null("Walls") as TileMapLayer
+		if column < 0 or spawns == null or walls == null:
+			continue
+		var cell := Vector2i(houses[i].position.x + column, houses[i].end.y - 1)
+		# A house pitched with its door against rock or a tent stays shut: the way
+		# out of it would set you down in a wall.
+		if walls.get_cell_source_id(cell + Vector2i.DOWN) != -1:
+			continue
+		var door := HOUSE_DOOR_SCENE.instantiate()
+		door.name = "HouseDoor%d" % i
+		door.position = Vector2(cell.x * TILE + TILE / 2.0, cell.y * TILE + TILE / 2.0)
+		door.set(&"index", i)
+		map.add_child(door)
+		var marker := Marker2D.new()
+		marker.name = String(HouseInterior.door_spawn(i))
+		marker.position = door.position + Vector2(0, TILE)
+		spawns.add_child(marker)
 	var jobs := LocalQuests.ids_for(floor_number)
 	for i in mini(settlers.size(), jobs.size()):
 		var who := LocalQuests.giver(jobs[i])

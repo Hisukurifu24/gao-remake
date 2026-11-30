@@ -61,6 +61,8 @@ var _learned := PackedStringArray()
 
 func _ready() -> void:
 	_prompt.hide()
+	# Found by [method Npc.wants_to_talk]: nobody speaks over the floor's card.
+	add_to_group(&"hud")
 	Settings.changed.connect(_paint_key)
 	Settings.device_changed.connect(func(_pad: bool) -> void: _paint_key())
 	_paint_key()
@@ -163,6 +165,13 @@ func _on_floor_entered(floor_number: int) -> void:
 	_show_headline("Floor %d" % floor_number, "\n".join(lines))
 
 
+## The floor's card again, from the top: for a screen that hid the first one (the
+## white launch day comes in under).
+func show_floor_card() -> void:
+	_carded_floor = 0
+	_on_floor_entered(GameState.current_floor)
+
+
 func _show_headline(title: String, line: String) -> void:
 	if _headline_fade != null:
 		_headline_fade.kill()
@@ -217,6 +226,11 @@ func _on_hp_changed(_hp: int, _max_hp: int) -> void:
 
 func _on_leveled_up(_new_level: int) -> void:
 	_refresh_vitals()
+	# A glitter rises round the player, on the map where they stand.
+	var player := get_tree().get_first_node_in_group(&"player") as Node2D
+	var map := player.get_parent() as Node2D if player != null else null
+	if map != null and player.is_inside_tree():
+		ParticleFx.burst(map, map.to_local(player.global_position) + Vector2(0, -4), ParticleFx.Kind.GLINT, 14, 1.0, true)
 
 
 func _on_combat_began(_encounter: Encounter, party: Array[Combatant],
@@ -261,7 +275,8 @@ func _refresh() -> void:
 	# The player keeps its target while talking; the prompt just steps aside.
 	# The input lock covers everything else that takes over the screen -- the
 	# bag, a map fade -- without this file having to know about any of them.
-	if _target == null or GameState.is_input_locked() \
+	# A target with no words for itself ([Stash]) can still be pressed on, unannounced.
+	if _target == null or _target.get_prompt().is_empty() or GameState.is_input_locked() \
 			or DialogueRunner.is_running() or CombatManager.is_running():
 		_prompt.hide()
 		return

@@ -32,6 +32,10 @@ const MARKS := {
 const MARK_ROOM := Vector2(16, 16)
 ## A locked choice's icon, faded as its text is greyed.
 const MARK_LOCKED := Color(1, 1, 1, 0.4)
+## A blip every this many letters as a line types out -- spaces and punctuation
+## say nothing, so a pause in the words is a pause in the sound. Never when text is
+## instant: a whole line at once would be one blip, which reads as a mistake.
+const BLIP_EVERY := 3
 
 var _choices: Array[DialogueChoice] = []
 var _selected := 0
@@ -39,6 +43,9 @@ var _selected := 0
 ## typing, so the menu does not appear before the question does.
 var _choices_pending := false
 var _typing: Tween = null
+## How many letters of the line have been typed, and how many since the last blip.
+var _typed := 0
+var _since_blip := 0
 
 @onready var _box: Control = $Box
 @onready var _portrait: Control = $Box/Row/Portrait
@@ -111,9 +118,32 @@ func _on_line_shown(speaker: String, text: String, portrait: Texture2D) -> void:
 	if _typing != null:
 		_typing.kill()
 	_typing = create_tween()
+	_typed = 0
+	_since_blip = BLIP_EVERY - 1
 	var speed := Settings.chars_per_second()
-	_typing.tween_property(_text, "visible_ratio", 1.0, text.length() / speed if speed > 0.0 else 0.0)
+	if speed > 0.0:
+		_typing.tween_method(_type_to, 0.0, 1.0, text.length() / speed)
+	else:
+		_typing.tween_property(_text, "visible_ratio", 1.0, 0.0)
 	_typing.finished.connect(_on_typing_finished)
+
+
+## The typewriter's step: shows [param ratio] of the line, and blips for the letters
+## that just appeared.
+func _type_to(ratio: float) -> void:
+	_text.visible_ratio = ratio
+	var shown := _text.visible_characters if _text.visible_characters >= 0 else _text.text.length()
+	var letters := false
+	while _typed < mini(shown, _text.text.length()):
+		var c := _text.text[_typed]
+		_typed += 1
+		if c.to_upper() != c.to_lower() or c.is_valid_int():
+			_since_blip += 1
+			if _since_blip >= BLIP_EVERY:
+				_since_blip = 0
+				letters = true
+	if letters:
+		Audio.play(&"blip")
 
 
 func _on_choices_shown(choices: Array[DialogueChoice]) -> void:

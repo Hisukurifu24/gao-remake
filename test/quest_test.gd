@@ -1599,6 +1599,35 @@ func _choice_named(dialogue: Dialogue, text: String) -> DialogueChoice:
 	return DialogueChoice.new()
 
 
+## Runs [param dialogue] to its menu and picks [param text], then lets it run out.
+func _choose(dialogue: Dialogue, text: String) -> void:
+	DialogueRunner.start(dialogue)
+	for i in 12:
+		if DialogueRunner.is_choosing():
+			break
+		DialogueRunner.advance()
+	var choices := DialogueRunner.offered_choices()
+	for i in choices.size():
+		if choices[i].text == text:
+			DialogueRunner.choose(i)
+			break
+	for i in 12:
+		if not DialogueRunner.is_running() or DialogueRunner.is_choosing():
+			break
+		DialogueRunner.advance()
+	DialogueRunner.cancel()
+
+
+## Runs [param dialogue] from its opening to the end or its first menu.
+func _talk_through(dialogue: Dialogue) -> void:
+	DialogueRunner.start(dialogue)
+	for i in 12:
+		if not DialogueRunner.is_running() or DialogueRunner.is_choosing():
+			break
+		DialogueRunner.advance()
+	DialogueRunner.cancel()
+
+
 func _offers(dialogue: Dialogue, text: String) -> bool:
 	DialogueRunner.start(dialogue)
 	for i in 12:

@@ -37,6 +37,11 @@ var facing := Vector2.DOWN
 var pose_row := -1
 
 var _walk_time := 0.0
+## Dust underfoot: a puff every this many pixels walked on a road, at the feet.
+const DUST_STEP := 14.0
+const DUST_AT := Vector2(0, 6)
+## How far walked since the last puff of dust kicked up off a road ([constant DUST_STEP]).
+var _dust_walked := 0.0
 var _target: Interactable = null
 var _deaf_until := 0.0
 
@@ -67,6 +72,22 @@ func _process(delta: float) -> void:
 
 	move_and_slide()
 	_update_sprite()
+	_kick_dust(delta)
+
+
+## A puff of dust off a road or a path every few steps -- never off grass. View only.
+func _kick_dust(delta: float) -> void:
+	var moved := get_real_velocity().length() * delta
+	if moved <= 0.0:
+		_dust_walked = 0.0
+		return
+	_dust_walked += moved
+	if _dust_walked < DUST_STEP:
+		return
+	_dust_walked = 0.0
+	var map := get_parent() as GameMap
+	if map != null and map.is_dirt(position + DUST_AT):
+		ParticleFx.burst(map, position + DUST_AT, ParticleFx.Kind.DUST, 2, 0.35)
 
 
 ## The sensor's overlaps only change on a tick, so that is when they are worth reading.
@@ -101,6 +122,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _seconds() -> float:
 	return Time.get_ticks_msec() / 1000.0
+
+
+## Turns to look at [param point] -- somebody who has started talking to you.
+func face(point: Vector2) -> void:
+	var to := point - global_position
+	if to.length() < 0.001:
+		return
+	facing = _snap_to_4(to)
+	_update_sprite()
+	_update_sensor()
 
 
 func _snap_to_4(dir: Vector2) -> Vector2:

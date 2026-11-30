@@ -21,7 +21,7 @@ signal back
 ## cursor: redraw the key line and the detail.
 signal view_changed
 
-const ROWS: Array[StringName] = [&"fullscreen", &"window_scale", &"text_speed", &"screen_shake",
+const ROWS: Array[StringName] = [&"fullscreen", &"window_scale", &"text_speed", &"screen_shake", &"hints",
 		&"music_volume", &"sound_volume", &"keys"]
 ## What else an action's on, for the line under the keys.
 const ALSO := {
@@ -64,6 +64,7 @@ func refresh() -> void:
 				"enabled": not Settings.fullscreen},
 		{"text": "Text speed", "value": Settings.text_speed_name()},
 		{"text": "Screen shake", "value": "On" if Settings.screen_shake else "Off"},
+		{"text": "Hints", "value": "On" if Settings.hints else "Off"},
 		_volume_row("Music", Settings.music_volume),
 		_volume_row("Sounds", Settings.sound_volume),
 		{"text": "Keys"},
@@ -91,15 +92,17 @@ func describe(at: int) -> String:
 		return _said
 	if _on_keys:
 		return _describe_key(at)
-	match at:
-		0: return "Fill the screen, or play in a window."
-		1: return "The window's size: each pixel of the game drawn this many times." \
+	# By name, not index: a row added in the middle mustn't say the next one's line.
+	match ROWS[at] if at >= 0 and at < ROWS.size() else &"":
+		&"fullscreen": return "Fill the screen, or play in a window."
+		&"window_scale": return "The window's size: each pixel of the game drawn this many times." \
 				if not Settings.fullscreen else "Fullscreen fills the screen."
-		2: return "How fast conversations write themselves out."
-		3: return "Whether heavy blows and falling walls shake the camera."
-		4: return "How loud the music plays."
-		5: return "How loud everything else is: blows, chests, menus, fanfares."
-		6: return "Which key does what. A pad's buttons stay as they are."
+		&"text_speed": return "How fast conversations write themselves out."
+		&"screen_shake": return "Whether heavy blows and falling walls shake the camera."
+		&"hints": return "A line about each new thing, the first time you meet it."
+		&"music_volume": return "How loud the music plays."
+		&"sound_volume": return "How loud everything else is: blows, chests, menus, fanfares."
+		&"keys": return "Which key does what. A pad's buttons stay as they are."
 	return "Settings are saved as you change them."
 
 
@@ -168,6 +171,8 @@ func _on_stepped(at: int, by: int) -> void:
 					wrapi(Settings.text_speed + by, 0, Settings.TEXT_SPEEDS.size()))
 		&"screen_shake":
 			Settings.set_value(&"screen_shake", not Settings.screen_shake)
+		&"hints":
+			Settings.set_value(&"hints", not Settings.hints)
 		&"music_volume", &"sound_volume":
 			Settings.set_value(ROWS[at], int(Settings.get(ROWS[at])) + by)
 

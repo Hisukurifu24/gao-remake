@@ -31,10 +31,20 @@ const CAMPFIRE_SCENE := "res://scenes/world/campfire.tscn"
 const TELEPORT_GATE_SCENE := "res://scenes/world/teleport_gate.tscn"
 const SEALED_DOOR_SCENE := "res://scenes/world/sealed_door.tscn"
 const LEVER_SCENE := "res://scenes/world/lever.tscn"
+const HOUSE_DOOR_SCENE := "res://scenes/world/house_door.tscn"
+## HouseInterior.TENT_BASE, mirrored: a door numbered from here up opens onto a tent.
+## The floor test holds the two to each other.
+const TENT_BASE := 100
 ## Loaded when used, never named as a class: naming one compiles it with this
 ## script, before the autoloads exist, and with it every scene it preloads -- whose
 ## scripts then fail on [code]EventBus[/code].
 const GENERATOR := "res://scripts/world/floor_generator.gd"
+## By path too: [FloorTuning] reads [EnemyType], which reaches [GameState] through
+## [BossPhase]. Named here, it fails to compile before the autoloads exist, the
+## failure sticks to every script that reads it -- the chest's among them -- and the
+## sealed chests silently never went down.
+const TUNING := "res://scripts/world/floor_tuning.gd"
+
 const PUZZLES := "res://scripts/world/floor_puzzles.gd"
 const CHEST_SCRIPT := "res://scripts/world/chest.gd"
 const DRAWBRIDGE_SCRIPT := "res://scripts/world/drawbridge.gd"
@@ -83,6 +93,9 @@ var out_path := ""
 ## What the dressing's trees and flowers are scattered by; the floor number unless
 ## a floor keeps an older seed so rebuilding it doesn't reshuffle its look.
 var dress_seed := -1
+## Off for a map that is not a floor of the castle -- the prologue's -- which has
+## no boss and no door to find.
+var needs_boss_gate := true
 
 var _biome: BiomeKit
 var _ground: TileMapLayer
@@ -112,6 +125,7 @@ func _initialize() -> void:
 	_biome = load(biome_path)
 
 	var map := _build()
+	_add_house_doors(map)
 	# Printed before the check, so a floor that fails it can still be looked at.
 	var preview := "--preview" in OS.get_cmdline_user_args()
 	if preview:
@@ -293,6 +307,39 @@ func _house(rect: Rect2i, variant := 0) -> void:
 	var roof := Rect2i(rect.position, Vector2i(rect.size.x, rect.size.y - 1))
 	_block(roof, _biome.wall_alt_tile)
 	_block(Rect2i(rect.position.x, rect.end.y - 1, rect.size.x, 1), _biome.wall_tile)
+
+
+## A door on every house whose art draws one ([member BiomeKit.doors]), on the
+## doorway's cell, and the [code]house_<n>[/code] spawn in front of it that the way
+## back out of the room arrives at. After [method _build], so the spawns are there.
+func _add_house_doors(map: Node2D) -> void:
+	var spawns := map.get_node_or_null("SpawnPoints")
+	for index in _houses.size():
+		var rect: Rect2i = _houses[index][0]
+		var variant: int = _houses[index][1]
+		if spawns == null or variant < 0 or variant >= _biome.house_tiles.size():
+			continue
+		var tile: Vector2i = _biome.house_tiles[variant]
+		var column: int = _biome.door_column(tile)
+		if column < 0:
+			continue
+		# A tent's door opens onto a tent: its rooms are numbered from TENT_BASE
+		# (HouseInterior's, mirrored -- naming it here would compile it before the
+		# autoloads exist).
+		var number: int = index + (TENT_BASE if tile in _biome.tents else 0)
+		var cell := Vector2i(rect.position.x + column, rect.end.y - 1)
+		var door := (load(HOUSE_DOOR_SCENE) as PackedScene).instantiate()
+		door.name = "HouseDoor%d" % number
+		door.position = _world(cell)
+		door.set(&"index", number)
+		if tile in _biome.tents:
+			door.set(&"display_name", "the tent")
+		_add(map, door)
+		var marker := Marker2D.new()
+		marker.name = "house_%d" % number
+		marker.position = _world(cell + Vector2i.DOWN)
+		spawns.add_child(marker)
+		marker.owner = map
 
 
 ## Dresses the finished layout, last: joins the wall mass, the ground and the
@@ -587,6 +634,14 @@ func _add_npc(map: Node2D, entry: Dictionary) -> void:
 		node.set(&"sprite_sheet", load(CHARACTER_SHEET % entry["look"]))
 	if entry.has("dialogue"):
 		node.set(&"dialogue", load(entry["dialogue"]))
+	# [code]hidden_until[/code] and [code]gone_when[/code]: flags [Npc] reads to come and go.
+	if entry.has("hidden_until"):
+		node.set(&"hidden_until", entry["hidden_until"])
+	if entry.has("gone_when"):
+		node.set(&"gone_when", entry["gone_when"])
+	# [code]auto_talk_until[/code]: talks first when you come near, until the flag is set.
+	if entry.has("auto_talk_until"):
+		node.set(&"auto_talk_until", entry["auto_talk_until"])
 	# A shopkeeper: [code]shop[/code] names a [Shop] in resources/shops/.
 	if entry.has("shop"):
 		node.set(&"shop", load(SHOP_PATH % entry["shop"]))
@@ -626,7 +681,7 @@ func _add_monster(map: Node2D, index: int, cell: Vector2i, enemy_id: StringName)
 	monster.name = "Monster%d" % index
 	monster.position = _world(cell)
 	monster.set(&"enemy", load("res://resources/enemies/%s.tres" % enemy_id))
-	monster.set(&"level", FloorTuning.enemy_level(floor_number))
+	monster.set(&"level", load(TUNING).enemy_level(floor_number))
 	monster.set(&"floor_number", floor_number)
 	_add(map, monster)
 
@@ -678,7 +733,7 @@ func _verify(map: Node2D) -> String:
 	var spawns := map.get_node_or_null("SpawnPoints")
 	if spawns == null or spawns.get_child_count() == 0:
 		return "there are no spawn points"
-	if map.get_node_or_null("BossGate") == null:
+	if needs_boss_gate and map.get_node_or_null("BossGate") == null:
 		return "there is no boss gate"
 	var houses := _house_problem()
 	if not houses.is_empty():
@@ -705,6 +760,10 @@ func _verify(map: Node2D) -> String:
 		# A cracked wall stands in the wall it cracks, and its chest in the rock
 		# behind it: the floor test breaks it open and walks in.
 		if node.name in [&"CrackedWall", &"ChestCrack"]:
+			continue
+		# A house's door is in the house; the spawn in front of it, walked here
+		# with the rest, is the cell that has to be reachable.
+		if String(node.name).begins_with("HouseDoor"):
 			continue
 		var cell := _cell_of(node)
 		if not reachable.has(cell):

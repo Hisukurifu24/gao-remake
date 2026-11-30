@@ -69,6 +69,7 @@ func interact(by: Node) -> void:
 	# the seal says has to come after this, not before it.
 	EventBus.message_requested.emit("", lines)
 	Audio.play(sound)
+	ParticleFx.burst(self, Vector2(0, -10), ParticleFx.Kind.SPARK, 12, 1.2)
 	GameState.set_flag(flag)
 	_show()
 

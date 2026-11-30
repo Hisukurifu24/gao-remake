@@ -79,12 +79,24 @@ const CRACK_SHOTS: Array = [[2, false], [24, false], [21, true], [37, false], [5
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(SHOTS)
+	# Nobody talks first but in the tutorial's own pass: Corvin's greeting would hold
+	# the lock every shot waits on.
+	Npc.auto_talk_enabled = "--tutorial" in OS.get_cmdline_user_args()
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(main)
 
 	while GameState.is_input_locked():
 		await get_tree().process_frame
 	await _frames(2)
+	# The one-time hints are their own pass: anywhere else they would be over the shot.
+	if not "--tutorial" in OS.get_cmdline_user_args():
+		Settings.hints = false
+		(main.get_node("HintCard") as HintCard).clear()
+	else:
+		await _capture_tutorial(main)
+		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
+		get_tree().quit()
+		return
 	# A sword in hand with every one of its skills, as a new game starts with the
 	# sword: the fights below swing Slant and Vorpal Strike.
 	SaveGame.give_starting_kit()
@@ -188,6 +200,16 @@ func _ready() -> void:
 		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
 		get_tree().quit()
 		return
+	if "--particles" in OS.get_cmdline_user_args():
+		await _capture_particles(main)
+		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
+		get_tree().quit()
+		return
+	if "--houses" in OS.get_cmdline_user_args():
+		await _capture_houses(main)
+		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
+		get_tree().quit()
+		return
 	if "--talk" in OS.get_cmdline_user_args():
 		await _capture_talk(main)
 		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
@@ -205,6 +227,16 @@ func _ready() -> void:
 		return
 	if "--timing" in OS.get_cmdline_user_args():
 		await _capture_timing()
+		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
+		get_tree().quit()
+		return
+	if "--prologue" in OS.get_cmdline_user_args():
+		await _capture_prologue(main)
+		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
+		get_tree().quit()
+		return
+	if "--structures" in OS.get_cmdline_user_args():
+		await _capture_structures()
 		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
 		get_tree().quit()
 		return
@@ -599,6 +631,13 @@ var _last_window: TimingWindow = null
 
 func _seen_window(window: TimingWindow) -> void:
 	_last_window = window
+
+
+## Presses a ring as it meets the mark: the prologue's wait for the press.
+func _press_on_mark(window: TimingWindow) -> void:
+	await get_tree().create_timer(window.lead).timeout
+	if window.claimed and not window.answered:
+		window.press()
 
 
 ## The next window the stage claims with [param attacking] -- the player's swing or
@@ -2526,6 +2565,577 @@ func _capture_talk(main: Node) -> void:
 		await _capture("11h_sign_%s" % at.name.to_lower())
 
 
+## Particles: a chest's glitter and a level's embers in the town, sparks off a blow
+## in a fight, and every band's air ([Ambience]) on a floor of it.
+func _capture_particles(main: Node) -> void:
+	var town := SceneRouter.current_map()
+	var player := town.get_node("Player") as Player
+	var chest := town.get_node("Chest") as Node2D
+	player.global_position = chest.global_position + Vector2(0, 16)
+	player.facing = Vector2.UP
+	await _frames(10)
+	chest.call(&"interact", player)
+	await _wait(0.12)
+	await _capture("14a_chest_glitter")
+	DialogueRunner.cancel()
+	await _wait(0.6)
+	GameState.grant_xp(GameState.xp_to_next_level() - GameState.xp)
+	await _wait(0.3)
+	await _capture("14b_level_embers")
+
+	GameState.level = 30
+	GameState.attack = 2
+	GameState.defense = 100000
+	GameState.set_hp(GameState.total_max_hp())
+	FloorGenerator.shape_override = FloorDefinition.Shape.CLASSIC
+	var map := await _enter(FIGHT_FLOOR)
+	var walls := map.get_node("Walls") as TileMapLayer
+	var lab: Rect2i = map.get_meta(&"labyrinth")
+	var fighter := map.get_node("Player") as Player
+	var monsters := _monsters_on(map)
+	if not monsters.is_empty():
+		var room := _room_cell(map, walls, lab, fighter.position)
+		await _start_fight(fighter, monsters[0], walls, room[0], room[1])
+		await _until_command()
+		var foes := CombatManager.living_enemies()
+		_submit(CombatAction.use(SkillLibrary.basic_attack(), foes[0]))
+		await _wait(0.7)
+		for i in 6:
+			await _wait(0.07)
+			await _capture("14c_hit_sparks_%d" % i)
+		await _finish()
+	FloorGenerator.shape_override = -1
+
+	for floor_number: int in BAND_FLOORS:
+		var at := await _enter(floor_number)
+		if at == null:
+			continue
+		await _wait(1.5)
+		await _capture("14d_air_%s" % FloorRegistry.biome_id(floor_number))
+
+
+## The prologue, a frame at each beat: the title's question, the system's first
+## words, Corvin and the first task pinned, Mira's chest, Dorn's clearing, the dark
+## tunnel, the testers at the fire, the white with launch day on it and Corvin
+## greeting a tester in the town -- then the camp's tents from inside.
+func _capture_prologue(main: Node) -> void:
+	var title := main.get_node("TitleScreen")
+	await SaveGame.quit_to_title()
+	await _until(func() -> bool: return not SceneRouter.is_busy(), 10.0)
+	var rows: MenuList = title.call(&"list")
+	rows.select(1)
+	rows.choose()
+	(title.call(&"cards") as CardList).select(2)
+	(title.call(&"cards") as CardList).choose()
+	title.call(&"confirm_name")
+	await _wait(0.3)
+	await _capture("16a_title_prologue")
+	Npc.auto_talk_enabled = true
+	Settings.hints = true
+	(title.call(&"cards") as CardList).choose()
+	await _until(func() -> bool:
+		var map := SceneRouter.current_map()
+		return map != null and map.get(&"map_id") == &"prologue" and DialogueRunner.is_running(), 10.0)
+	await _wait(1.2)
+	await _capture("16b_beta_wakes")
+	var shots := {&"walk": "16c_corvin_walk", &"chest": "16d_mira_chest", &"fight": "16e_dorn_boar",
+			&"dark": "16f_argo_tunnel"}
+	var map := SceneRouter.current_map() as GameMap
+	var player := map.get_node("Player") as Player
+	var said := {}
+	for _frame in 20000:
+		if SceneRouter.current_map() != map:
+			break
+		var step := {}
+		for each: Dictionary in Prologue.STEPS:
+			if not Prologue.is_done(each["id"]):
+				step = each
+				break
+		if step.is_empty():
+			# The fire: everyone round it, then the white.
+			if DialogueRunner.is_running() and not said.has(&"fire"):
+				said[&"fire"] = true
+				await _wait(1.0)
+				await _capture("16h_the_last_fire")
+			if DialogueRunner.is_running():
+				DialogueRunner.advance()
+				await _wait(0.15)
+			else:
+				await _frames(1)
+			continue
+		var id: StringName = step["id"]
+		if DialogueRunner.is_running():
+			if shots.has(id) and not said.has(id):
+				said[id] = true
+				await _wait(1.0)
+				await _capture(shots[id] + "_says")
+			DialogueRunner.advance()
+			await _wait(0.15)
+			continue
+		if shots.has(id) and not said.has(String(id) + "_task"):
+			said[String(id) + "_task"] = true
+			await _wait(0.8)
+			await _capture(shots[id] + "_task")
+		await _do_prologue(map, player, id)
+		await _frames(3)
+	var sheet := get_tree().root.get_node_or_null("LaunchSheet")
+	await _until(func() -> bool:
+		var now := get_tree().root.get_node_or_null("LaunchSheet")
+		return now != null and (now.get_child(1) as Label).modulate.a > 0.9, 15.0)
+	await _capture("16i_launch_day")
+	await _until(func() -> bool:
+		var town := SceneRouter.current_map()
+		return town != null and town.get(&"map_id") == &"town" and DialogueRunner.is_running() \
+				and get_tree().root.get_node_or_null("LaunchSheet") == null, 30.0)
+	await _wait(1.2)
+	await _capture("16j_corvin_knows_a_tester")
+	while DialogueRunner.is_running():
+		if DialogueRunner.is_choosing():
+			DialogueRunner.choose(DialogueRunner.offered_choices().size() - 1)
+		else:
+			DialogueRunner.advance()
+		await _wait(0.1)
+	Npc.auto_talk_enabled = false
+	Settings.hints = false
+	# A camp's tents, from inside: the first two camps that have doors on them.
+	FloorCamp.settle_override = 0
+	FloorGenerator.shape_override = FloorDefinition.Shape.CLASSIC
+	var taken := 0
+	for floor_number in [3, 4, 5, 7, 8]:
+		if taken >= 3:
+			break
+		var at := await _enter(floor_number)
+		if at == null:
+			continue
+		for child in at.get_children():
+			if child is HouseDoor and HouseInterior.is_tent((child as HouseDoor).index):
+				SceneRouter.change_map(HouseInterior.path_for(floor_number,
+						SceneRouter.floor_path(floor_number), (child as HouseDoor).index), &"door")
+				await _until(func() -> bool:
+					var now := SceneRouter.current_map()
+					return now != null and String(now.get(&"map_id")).begins_with("tent_") \
+							and not GameState.is_input_locked(), 10.0)
+				await _wait(0.4)
+				await _capture("16k_tent_%d" % floor_number)
+				taken += 1
+				break
+	FloorCamp.settle_override = -1
+	FloorGenerator.shape_override = -1
+
+
+func _do_prologue(map: GameMap, player: Player, id: StringName) -> void:
+	var menu := get_tree().root.find_child("GameMenu", true, false)
+	var tabs: Dictionary = (menu.get_script() as GDScript).get_script_constant_map()[&"Tab"]
+	match id:
+		&"walk":
+			player.global_position = (map.get_node("Corvin") as Node2D).global_position + Vector2(0, 20)
+		&"talk":
+			(map.get_node("Corvin") as Npc).interact(player)
+		&"menu", &"bag", &"map":
+			menu.call(&"open", tabs[{&"menu": "STATUS", &"bag": "ITEMS", &"map": "MAP"}[id]])
+			await _wait(0.4)
+			if id == &"map":
+				await _capture("16g_beta_map")
+			if id == &"menu":
+				await _capture("16c2_menu_coach")
+			menu.call(&"close")
+		&"to_mira":
+			player.global_position = (map.get_node("Mira") as Node2D).global_position + Vector2(0, 20)
+		&"chest":
+			(map.get_node("Chest0") as Chest).interact(player)
+		&"to_dorn":
+			player.global_position = (map.get_node("Dorn") as Node2D).global_position + Vector2(0, 20)
+		&"fight":
+			# The first fight for real, for the coaching: the command, then a ring.
+			var boar := map.get_node_or_null("Boar") as Monster
+			if boar != null and not CombatManager.is_running():
+				var walls := map.get_node("Walls") as TileMapLayer
+				CombatManager.timing_requested.connect(_seen_window)
+				await _start_fight(player, boar, walls, walls.local_to_map(boar.position) + Vector2i(-2, 0),
+						Vector2i.RIGHT)
+				await _until_command()
+				await _wait(0.4)
+				await _capture("16e2_fight_coach")
+				var window := await _next_window(true)
+				if window != null:
+					await _until(func() -> bool: return window.elapsed() >= window.lead * 0.5, 2.0)
+					await _capture("16e3_ring_coach")
+					# The beta's rings wait on the mark for the press.
+					await _until(func() -> bool: return window.elapsed() >= window.lead + 0.6, 3.0)
+					await _capture("16e3b_ring_waits")
+					window.press()
+				CombatManager.timing_requested.disconnect(_seen_window)
+				CombatManager.timing_requested.connect(_press_on_mark)
+				await _finish()
+				CombatManager.timing_requested.disconnect(_press_on_mark)
+			GameState.set_flag(StringName(Prologue.DID % "won"))
+		&"timing", &"block", &"skill":
+			GameState.set_flag(StringName(Prologue.DID % {&"timing": "timed_hit",
+					&"block": "blocked", &"skill": "skill"}[id]))
+			# These fights are skipped, so their boar would only wander into the walk.
+			for child in map.get_children():
+				if child is Monster:
+					child.queue_free()
+		&"potion":
+			# Dorn has his say first: the pass comes back here once the box is gone.
+			await _wait(0.5)
+			if DialogueRunner.is_running():
+				return
+			menu.call(&"open", tabs["ITEMS"])
+			await _wait(0.4)
+			var page: Node = menu.call(&"page", tabs["ITEMS"])
+			for i in 24:
+				var item := page.call(&"selected_item") as Item
+				if item != null and item.id == &"small_potion":
+					break
+				page.call(&"handle", _key_event(KEY_RIGHT))
+				await _frames(1)
+			await _wait(0.3)
+			await _capture("16e4_potion_coach")
+			page.call(&"handle", _key_event(KEY_SPACE))
+			await _wait(0.3)
+			await _capture("16e5_potion_drunk")
+			menu.call(&"close")
+			if not GameState.has_flag(StringName(Prologue.DID % "potion")):
+				Inventory.use(&"small_potion")
+		&"to_argo":
+			player.global_position = (map.get_node("Argo") as Node2D).global_position + Vector2(0, 20)
+		&"dark":
+			player.global_position = Vector2(79 * 16 + 8, 9 * 16 + 8)
+			await _wait(1.5)
+			await _capture("16f_argo_tunnel_dark")
+			player.global_position = (map.get_node("SpawnPoints/fire_corvin") as Node2D).global_position \
+					+ Vector2(16, 24)
+			await _wait(0.5)
+
+
+## Every structure's hitbox and y-sort, by looking: for each kind of standing thing
+## on a spread of maps -- the pack's houses, tents and trees on [code]Props[/code], and
+## every node with a sprite -- three crops side by side: its collision drawn over it
+## (walls red, solid bodies blue, trigger areas green), the player walked up into it
+## from the south, and walked down into it from the north. In front should stop at
+## its base and stand over it; behind should pass under its top and stop at its
+## footprint. Rows go onto [code]15_structures_<n>.png[/code], six a sheet; the
+## legend is printed. Monsters are taken off and every trigger stilled first, so
+## nothing starts a fight or goes through a door mid-probe.
+const STRUCTURE_STOPS: Array = [
+	["town", 1, ""], ["field", 1, "res://scenes/world/field.tscn"], ["floor", 2, ""],
+	["camp", 3, "camp"], ["village", 6, "village"], ["village", 16, "village"],
+	["village", 26, "village"], ["village", 36, "village"], ["village", 46, "village"],
+	["village", 56, "village"], ["village", 66, "village"], ["village", 76, "village"],
+	["village", 86, "village"], ["village", 96, "village"],
+	["dungeon", 7, "dungeon"], ["lake", 12, "lake"], ["tree", 13, "tree"],
+	["monument", 14, "monument"], ["ruin", 15, "ruin"],
+	["floor", 10, ""], ["floor", 25, ""], ["floor", 40, ""], ["floor", 50, ""],
+	["floor", 60, ""], ["floor", 74, ""], ["floor", 80, ""], ["floor", 90, ""],
+]
+
+var _structure_rows: Array = []
+var _structure_seen := {}
+
+
+func _capture_structures() -> void:
+	var kinds := {"lake": FloorLandmarks.Kind.LAKE, "tree": FloorLandmarks.Kind.GREAT_TREE,
+			"monument": FloorLandmarks.Kind.MONUMENT, "ruin": FloorLandmarks.Kind.RUIN}
+	var only := OS.get_environment("GAO_STRUCTURES")
+	for stop: Array in STRUCTURE_STOPS:
+		var label: String = stop[0]
+		var floor_number: int = stop[1]
+		var how: String = stop[2]
+		if not only.is_empty() and not (label in only.split(",")):
+			continue
+		print("stop: %s %d" % [label, floor_number])
+		FloorCamp.settle_override = 1 if how == "village" else 0 if how == "camp" else -1
+		if how == "dungeon":
+			FloorGenerator.shape_override = FloorDefinition.Shape.DUNGEON
+		elif how in ["camp", "village", "lake", "tree", "monument", "ruin"]:
+			FloorGenerator.shape_override = FloorDefinition.Shape.CLASSIC
+		else:
+			FloorGenerator.shape_override = -1
+		FloorGenerator.landmark_override = kinds.get(how, -1)
+		var map: GameMap
+		if how.begins_with("res://"):
+			for below in range(1, floor_number + 1):
+				GameState.clear_floor(below)
+			SceneRouter.change_map(how, &"default")
+			map = await _arrived(floor_number, how)
+		elif label == "town":
+			map = SceneRouter.current_map() as GameMap
+		else:
+			map = await _enter(floor_number)
+		if map == null:
+			push_warning("screenshot: no map for %s" % label)
+			continue
+		print("  arrived on %s" % map.map_id)
+		await _probe_map(map, "%s %d" % [label, floor_number])
+	FloorCamp.settle_override = -1
+	FloorGenerator.shape_override = -1
+	FloorGenerator.landmark_override = -1
+	_structure_sheets()
+
+
+func _probe_map(map: GameMap, where: String) -> void:
+	for child in map.get_children():
+		if child is Monster:
+			child.queue_free()
+		elif child is Area2D:
+			child.process_mode = Node.PROCESS_MODE_DISABLED
+			(child as Area2D).set_deferred(&"monitoring", false)
+	await _frames(2)
+	var player := map.get_node("Player") as Player
+	var targets: Array = []
+	var props := map.get_node_or_null("Props") as TileMapLayer
+	if props != null and props.tile_set != null:
+		for cell in props.get_used_cells():
+			var source := props.tile_set.get_source(props.get_cell_source_id(cell)) as TileSetAtlasSource
+			if source == null:
+				continue
+			var atlas := props.get_cell_atlas_coords(cell)
+			var key := "%s:%d:%s" % [str(map.get(&"biome_id")), props.get_cell_source_id(cell), atlas]
+			if _structure_seen.has(key):
+				continue
+			var size := Vector2(source.get_tile_texture_region(atlas).size)
+			if size.x < 32.0 and size.y < 32.0:
+				continue  # flowers and bushes: one cell, nothing to stand behind
+			var data := source.get_tile_data(atlas, 0)
+			var at := props.to_global(props.map_to_local(cell)) - size / 2.0 - Vector2(data.texture_origin)
+			_structure_seen[key] = true
+			targets.append(["%s prop %s" % [where, atlas], Rect2(at, size)])
+	for child in map.get_children():
+		if child is Player or child is Monster or not child is Node2D or child.name in ["Darkness", "Weather", "Ambience"]:
+			continue
+		var rect := _sprite_rect(child)
+		if not rect.has_area():
+			continue
+		var script_name := str(child.get_script().resource_path) if child.get_script() != null else child.get_class()
+		# One of each kind: a landmark or a ladder by its look, everything else by its script.
+		var key := "%s:%s" % [script_name, rect.size] if child is Landmark or child is FloorStairs else script_name
+		if child is Npc:
+			key = "npc"
+		if _structure_seen.has(key):
+			continue
+		_structure_seen[key] = true
+		targets.append(["%s %s" % [where, child.name], rect])
+	for target: Array in targets:
+		await _probe(map, player, target[0], target[1])
+
+
+## Every visible sprite under [param node], unioned, in world coordinates.
+func _sprite_rect(node: Node) -> Rect2:
+	var rect := Rect2()
+	var sprites: Array[Node] = node.find_children("*", "Sprite2D", true, false)
+	if node is Sprite2D:
+		sprites.append(node)
+	for found in sprites:
+		var sprite := found as Sprite2D
+		if not sprite.is_visible_in_tree() or sprite.texture == null:
+			continue
+		var r := sprite.get_global_transform() * sprite.get_rect()
+		rect = r if not rect.has_area() else rect.merge(r)
+	return rect
+
+
+## A camera held still on [param at], so the crops line up whatever the player does.
+func _hold_camera(map: GameMap, player: Player, at: Vector2) -> Camera2D:
+	var hold := Camera2D.new()
+	map.add_child(hold)
+	hold.global_position = at
+	hold.zoom = (player.get_node("Camera2D") as Camera2D).zoom
+	hold.make_current()
+	return hold
+
+
+func _probe(map: GameMap, player: Player, label: String, rect: Rect2) -> void:
+	var camera := player.get_node("Camera2D") as Camera2D
+	var crops: Array[Image] = []
+	# Its collision, over it, the player out of the way.
+	player.global_position = rect.get_center() + Vector2(0, rect.size.y / 2.0 + 120.0)
+	var overlay := CollisionOverlay.new()
+	overlay.map = map
+	overlay.area = rect.grow(40.0)
+	map.add_child(overlay)
+	var hold := _hold_camera(map, player, rect.get_center())
+	await _frames(3)
+	crops.append(await _crop(rect))
+	overlay.queue_free()
+	# Walked up into it from the south, a third of the way along (a door is often
+	# in the middle), and down into it from the north.
+	for way: Vector2 in [Vector2.UP, Vector2.DOWN]:
+		# Small things straight on: off-centre the body slides round them.
+		var x := rect.position.x + rect.size.x * (0.3 if rect.size.x >= 32.0 else 0.5)
+		var y := rect.end.y + 14.0 if way == Vector2.UP else rect.position.y - 4.0
+		player.global_position = Vector2(x, y)
+		player.facing = way
+		var action := &"move_up" if way == Vector2.UP else &"move_down"
+		await _frames(2)
+		Input.action_press(action)
+		await _wait(0.7)
+		Input.action_release(action)
+		await _frames(3)
+		crops.append(await _crop(rect))
+	hold.queue_free()
+	camera.make_current()
+	_structure_rows.append([label, crops])
+	print("structure %d: %s at %s" % [_structure_rows.size() - 1, label, rect])
+
+
+func _crop(rect: Rect2) -> Image:
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	var to_screen := get_viewport().get_final_transform() * get_viewport().get_canvas_transform()
+	var area := to_screen * rect.grow(28.0)
+	var bounds := Rect2i(Vector2i.ZERO, image.get_size()).intersection(Rect2i(area))
+	if not bounds.has_area():
+		return Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	return image.get_region(bounds)
+
+
+func _structure_sheets() -> void:
+	var cell := Vector2i(300, 240)
+	var per_sheet := 6
+	for start in range(0, _structure_rows.size(), per_sheet):
+		var rows := mini(per_sheet, _structure_rows.size() - start)
+		var sheet := Image.create(cell.x * 3 + 8, cell.y * rows, false, Image.FORMAT_RGBA8)
+		sheet.fill(Color(0.1, 0.1, 0.12))
+		for r in rows:
+			var crops: Array = _structure_rows[start + r][1]
+			for c in crops.size():
+				var crop := crops[c] as Image
+				crop.convert(Image.FORMAT_RGBA8)
+				var fit := minf(float(cell.x - 4) / crop.get_width(), float(cell.y - 4) / crop.get_height())
+				crop.resize(maxi(1, int(crop.get_width() * fit)), maxi(1, int(crop.get_height() * fit)),
+						Image.INTERPOLATE_NEAREST)
+				sheet.blit_rect(crop, Rect2i(Vector2i.ZERO, crop.get_size()),
+						Vector2i(c * (cell.x + 4) + 2, r * cell.y + 2))
+		sheet.save_png("%s/15_structures_%d.png" % [SHOTS, start / per_sheet])
+
+
+## Draws what collides near a structure: the [code]Walls[/code] cells that collide
+## in red, solid bodies in blue, trigger areas in green.
+class CollisionOverlay extends Node2D:
+	var map: Node2D
+	var area: Rect2
+
+	func _ready() -> void:
+		z_index = 100
+		z_as_relative = false
+
+	func _draw() -> void:
+		var walls := map.get_node_or_null("Walls") as TileMapLayer
+		if walls != null:
+			var from := walls.local_to_map(walls.to_local(area.position))
+			var to := walls.local_to_map(walls.to_local(area.end))
+			var half := Vector2(walls.tile_set.tile_size) / 2.0
+			for y in range(from.y, to.y + 1):
+				for x in range(from.x, to.x + 1):
+					var data := walls.get_cell_tile_data(Vector2i(x, y))
+					if data == null:
+						continue
+					var centre := to_local(walls.to_global(walls.map_to_local(Vector2i(x, y))))
+					for i in data.get_collision_polygons_count(0):
+						var points := PackedVector2Array()
+						for point in data.get_collision_polygon_points(0, i):
+							points.append(centre + point)
+						if points.is_empty():
+							continue
+						points.append(points[0])
+						draw_polyline(points, Color(1, 0.15, 0.15, 0.9), 1.0)
+		for found in map.find_children("*", "CollisionObject2D", true, false):
+			var object := found as CollisionObject2D
+			if object is Player or object is Monster:
+				continue
+			var color := Color(0.3, 0.9, 0.3, 0.9) if object is Area2D else Color(0.3, 0.5, 1, 0.95)
+			for shape_node in object.find_children("*", "CollisionShape2D", false, false):
+				var shape := shape_node as CollisionShape2D
+				if shape.shape == null or shape.disabled:
+					continue
+				var r := shape.get_global_transform() * shape.shape.get_rect()
+				if r.intersects(area):
+					draw_rect(Rect2(to_local(r.position), r.size), color, false, 1.0)
+
+
+## House interiors: the prompt at a town door, every town house's room from its
+## door, and the way back out landing in front of the door it went in by.
+func _capture_houses(main: Node) -> void:
+	var town := SceneRouter.current_map()
+	var doors: Array[Node] = []
+	for node in town.get_children():
+		if node is HouseDoor:
+			doors.append(node)
+	if doors.is_empty():
+		push_warning("screenshot: the town has no house doors")
+		return
+	var player := town.get_node("Player") as Player
+	player.global_position = (doors[0] as Node2D).global_position + Vector2(0, 16)
+	player.facing = Vector2.UP
+	await _frames(30)
+	await _capture("13a_house_door_prompt")
+	var indices: Array[int] = []
+	for door: HouseDoor in doors:
+		indices.append(door.index)
+	for index in indices:
+		SceneRouter.change_map(HouseInterior.path_for(1, "res://scenes/world/town.tscn", index), &"door")
+		await _until(func() -> bool: return SceneRouter.current_map() != null \
+				and String(SceneRouter.current_map().get(&"map_id")).begins_with("house_") \
+				and not GameState.is_input_locked(), 10.0)
+		await _frames(20)
+		await _capture("13b_house_town_%d" % index)
+	SceneRouter.change_map("res://scenes/world/town.tscn", HouseInterior.door_spawn(indices[0]))
+	await _until(func() -> bool: return SceneRouter.current_map() != null \
+			and SceneRouter.current_map().get(&"map_id") == &"town" and not GameState.is_input_locked(), 10.0)
+	await _frames(20)
+	await _capture("13c_house_back_out")
+
+
+## The tutorial: Corvin in a new game's town with the first hint up and his menu,
+## Corvin at the field gate once the lesson is taken, and the hints a first fight
+## puts up -- the fight's own, then the ring's. Hints on, as a new install has them.
+func _capture_tutorial(main: Node) -> void:
+	var card := main.get_node("HintCard") as HintCard
+	SaveGame.give_starting_kit()
+	var town := SceneRouter.current_map()
+	var player: Node2D = town.get_node("Player")
+	var corvin: Node2D = town.get_node("Corvin")
+	player.global_position = corvin.global_position + Vector2(-28, 0)
+	player.set(&"facing", Vector2.RIGHT)
+	await _until(func() -> bool: return not card.showing().is_empty(), 6.0)
+	await _wait(0.6)
+	await _capture("12a_tutorial_walk_hint")
+	await _talk_to_menu(main, corvin)
+	await _capture("12b_corvin_menu")
+	DialogueRunner.cancel()
+	await _until(func() -> bool: return card.showing().contains("menu"), 12.0)
+	await _wait(0.6)
+	await _capture("12c_menu_hint")
+
+	SceneRouter.change_map("res://scenes/world/field.tscn", &"from_town")
+	await _until(func() -> bool: return SceneRouter.current_map() != null \
+			and SceneRouter.current_map().get(&"map_id") == &"field_f1" \
+			and not GameState.is_input_locked(), 10.0)
+	await _frames(4)
+	card.clear()
+	var field := SceneRouter.current_map()
+	var walker := field.get_node("Player") as Player
+
+	var walls := field.get_node("Walls") as TileMapLayer
+	var boar := field.get_node("Monster0") as Monster
+	CombatManager.timing_requested.connect(_seen_window)
+	await _start_fight(walker, boar, walls, walls.local_to_map(boar.position) + Vector2i(2, 0), Vector2i.LEFT)
+	await _until_command()
+	await _until(func() -> bool: return not card.showing().is_empty(), 4.0)
+	await _wait(0.5)
+	await _capture("12f_fight_hint")
+	var window := await _next_window(true)
+	if window != null:
+		await _until(func() -> bool: return card.showing().contains("ring"), 4.0)
+		await _until(func() -> bool: return window.elapsed() >= window.lead * 0.5, 2.0)
+		await _capture("12g_timing_hint")
+	CombatManager.timing_requested.disconnect(_seen_window)
+	await _finish()
+	await _wait(2.0)
+	await _capture("12h_after_first_fight")
+
+
 func _talk_to_menu(main: Node, npc: Node2D) -> void:
 	await _frames(4)
 	npc.call(&"interact", SceneRouter.current_map().get_node("Player"))
@@ -2540,3 +3150,12 @@ func _advance_to_menu(main: Node) -> void:
 		DialogueRunner.advance()
 		await _typed(main)
 	await _frames(4)
+
+
+## A key pressed, as a page's [method MenuPage.handle] reads it.
+func _key_event(key: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.physical_keycode = key
+	event.pressed = true
+	return event

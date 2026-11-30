@@ -69,6 +69,8 @@ var _cracks_in_trees := 0
 var _cracks_facing := 0
 ## Floors whose teleport gate passed [method _audit_teleport_gate].
 var _teleport_gates := 0
+## Stairs and ladders that passed [method _audit_stairs].
+var _stairs_checked := 0
 ## Gathered by [method _audit_camp] across every generated floor.
 var _camps := 0
 var _whole_camps := 0
@@ -77,6 +79,13 @@ var _full_plots := 0
 var _settling := 0
 var _villages := 0
 var _whole_villages := 0
+## Rooms behind house doors built and walked by [method _audit_houses], and the maps they stood on.
+var _house_rooms := 0
+var _house_maps := 0
+var _tent_rooms := 0
+## Pieces of furniture that can be looked in, and the ones hiding Col ([Stash]).
+var _house_searchables := 0
+var _house_stashes := 0
 ## Villages with [constant FloorCamp.MIN_HOUSES] houses or more.
 var _streets := 0
 ## Villages with a trader at the band's counter.
@@ -437,6 +446,19 @@ func _run() -> void:
 	# the village's houses fill has none. Measured at 76 of 94 on this seed.
 	_check(_traders * 100 >= _villages * 75,
 			"%d of %d villages keep their band's counter" % [_traders, _villages])
+	# Every house with a door opens onto a room: checked door by door wherever one
+	# stands, in the town, on every authored floor and in every village.
+	_check(_house_rooms > 0 and _house_maps > 0,
+			"every door opens onto a room it can be walked round, and back out (%d rooms on %d maps)" % [
+				_house_rooms, _house_maps])
+	# Tents open too -- every camp's and Lanternfall's -- onto a tent, not a house.
+	_check(_tent_rooms > 0, "tents open onto tents of their own (%d)" % _tent_rooms)
+	_check(_house_searchables > _house_rooms and _house_stashes > 0 and _house_stashes < _house_rooms,
+			"no room keeps a chest; its furniture can be looked in (%d pieces), and some rooms hide Col in one (%d of %d)" % [
+				_house_searchables, _house_stashes, _house_rooms])
+	_check((load("res://tools/authored_floor.gd") as GDScript).get_script_constant_map().get(&"TENT_BASE", -1)
+			== HouseInterior.TENT_BASE,
+			"the authored floors number their tents' doors as HouseInterior does")
 	# A gilded chest is a gamble only if all three outcomes turn up somewhere.
 	var plain: int = _gilded.get(Chest.Trap.NONE, 0)
 	var alarms: int = _gilded.get(Chest.Trap.ALARM, 0)
@@ -704,6 +726,31 @@ func _run() -> void:
 	_check(_teleport_gates == FloorTuning.TOP_FLOOR,
 			"every floor has a teleport gate where it is entered (%d of %d)" % [
 				_teleport_gates, FloorTuning.TOP_FLOOR])
+	_check(_stairs_checked >= FloorTuning.TOP_FLOOR - 1,
+			"every stairwell and ladder is solid, walked up to and cuts nothing off (%d)" % _stairs_checked)
+
+	# --- the prologue's map ---
+	# Not a floor, so nothing above walks it: every tester, the chest, the boar's pen
+	# and each place round the fire reachable from the start, and -- its boars chase
+	# you all over it -- a fight standable on every cell.
+	var prologue := (load(SaveGame.PROLOGUE_PATH) as PackedScene).instantiate() as GameMap
+	var p_walls := prologue.get_node("Walls") as TileMapLayer
+	var p_start := p_walls.local_to_map((prologue.get_node("SpawnPoints/default") as Node2D).position)
+	var p_reach := _flood_within(p_walls, p_start, p_walls.get_used_rect())
+	var stranded: PackedStringArray = []
+	var placed: Array[Node] = prologue.get_node("SpawnPoints").get_children()
+	for child in prologue.get_children():
+		if child is Npc or child is Chest:
+			placed.append(child)
+	for node: Node in placed:
+		var at := p_walls.local_to_map((node as Node2D).position)
+		if not p_reach.has(at):
+			stranded.append(String(node.name))
+	_check(stranded.is_empty() and prologue.get_node_or_null("Prologue") != null,
+			"the prologue's map reaches every tester, its chest, the pen and the fire%s" % [
+				"" if stranded.is_empty() else " -- not " + ", ".join(stranded)])
+	_audit_formations(prologue, p_walls, p_start, p_reach, "the prologue")
+	prologue.free()
 
 	# --- a fight can be staged wherever one can start ---
 	# Swept by both audits above, over every cell a monster can reach you on. A
@@ -1158,6 +1205,10 @@ func _audit_level(map: GameMap, floor_number: int, level: int, levels: int) -> S
 	elif down.get(&"target_floor") != floor_number or down.get(&"target_level") != level - 1 \
 			or down.get(&"target_spawn") != &"stairs_up":
 		return "%s's stairs down don't go to level %d's ladder" % [label, level - 1]
+	else:
+		var stairs := _audit_stairs(map, walls, start, label)
+		if not stairs.is_empty():
+			return stairs
 
 	var chamber: Rect2i = map.get_meta(&"chamber", Rect2i())
 	var room: Rect2i = map.get_meta(&"chamber_room", Rect2i())
@@ -2090,6 +2141,9 @@ func _audit_authored(floor_number: int) -> String:
 				continue
 			# A cracked wall stands in rock and its chest behind it, until the
 			# puzzle audit below breaks it open.
+			# A house's door is in the house: _audit_houses walks to the spawn before it.
+			if node is HouseDoor:
+				continue
 			if node is CrackedWall or (node is Chest and (node as Chest).hidden_until.ends_with("_crack")):
 				continue
 			if not reachable.has(walls.local_to_map(node.position)):
@@ -2124,6 +2178,8 @@ func _audit_authored(floor_number: int) -> String:
 		var own_door := first_visit and door != null and door.floor_number == floor_number
 		if first_visit:
 			problem = _audit_chests(map, walls, reachable, label, false)
+		if problem.is_empty():
+			problem = _audit_houses(map, walls, reachable, map.scene_file_path, floor_number, label)
 		if problem.is_empty() and entry_map:
 			problem = _audit_teleport_gate(map as GameMap, walls, start, floor_number, label)
 		entry_map = false
@@ -2348,7 +2404,61 @@ func _audit_teleport_gate(map: GameMap, walls: TileMapLayer, start: Vector2i,
 	for cell: Vector2i in without:
 		if not with.has(cell) and map.is_standable(cell):
 			return "%s's teleport gate cuts off %d,%d" % [label, cell.x, cell.y]
+	var stairs := _audit_stairs(map, walls, start, label)
+	if not stairs.is_empty():
+		return stairs
 	_teleport_gates += 1
+	return ""
+
+
+## Stairs and ladders are solid ([FloorStairs]), so a walls-only flood fill can't see
+## them: with each one's body gone the floor is walked again, and every cell reachable
+## without it must be reachable with it, bar its own; it must not be walked through;
+## and a cell beside it must be reachable, to face it and press.
+func _audit_stairs(map: GameMap, walls: TileMapLayer, start: Vector2i, label: String) -> String:
+	# A dungeon's ladder stands behind its stairs' seal: walked with every seal open,
+	# as a player who has opened it walks it. Whether the seal opens is the dungeon
+	# audit's question.
+	var shut: Array[CollisionShape2D] = []
+	for child in map.get_children():
+		var seal_body := child.get_node_or_null("Solid/CollisionShape2D") as CollisionShape2D \
+				if child is SealedDoor else null
+		if seal_body != null and not seal_body.disabled:
+			seal_body.disabled = true
+			shut.append(seal_body)
+	var problem := _audit_stairs_open(map, walls, start, label)
+	for seal_body in shut:
+		seal_body.disabled = false
+	map.refresh_solids()
+	return problem
+
+
+func _audit_stairs_open(map: GameMap, walls: TileMapLayer, start: Vector2i, label: String) -> String:
+	for child in map.get_children():
+		var stairs := child as FloorStairs
+		if stairs == null:
+			continue
+		var body := stairs.get_node_or_null("Solid/CollisionShape2D") as CollisionShape2D
+		if body == null or body.disabled:
+			return "%s's %s isn't solid" % [label, stairs.name]
+		var cell := walls.local_to_map(stairs.position)
+		body.disabled = true
+		map.refresh_solids()
+		var without := _flood_standable(map, start)
+		body.disabled = false
+		map.refresh_solids()
+		var with := _flood_standable(map, start)
+		if map.is_standable(cell):
+			return "%s's %s can be walked through" % [label, stairs.name]
+		for other: Vector2i in without:
+			if not with.has(other) and other != cell and map.is_standable(other):
+				return "%s's %s cuts off %d,%d" % [label, stairs.name, other.x, other.y]
+		var faced := false
+		for step in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			faced = faced or with.has(cell + step)
+		if not faced:
+			return "%s's %s can't be walked up to" % [label, stairs.name]
+		_stairs_checked += 1
 	return ""
 
 
@@ -2521,6 +2631,111 @@ func _audit_camp(map: GameMap, walls: TileMapLayer, start: Vector2i, floor_numbe
 	return ""
 
 
+## Every [HouseDoor] on [param map] ([param host_path], floor [param floor_number]):
+## its door stands in a house's solid footprint with the spawn the way out lands on
+## in front of it, on a cell walkable from the map's start ([param reachable]); and
+## the room behind it builds, fills more than one view, puts the player in it on
+## floor, keeps every floor cell joined to the way in round the furniture, the
+## resident and the chest, and leads back out to that spawn.
+func _audit_houses(map: Node2D, walls: TileMapLayer, reachable: Dictionary, host_path: String,
+		floor_number: int, label: String) -> String:
+	var spawns := map.get_node_or_null("SpawnPoints")
+	var any := false
+	for node in map.get_children():
+		if not node is HouseDoor:
+			continue
+		any = true
+		var door := node as HouseDoor
+		var cell := walls.local_to_map(door.position)
+		if walls.get_cell_source_id(cell) == -1:
+			return "%s: house door %d isn't in a house" % [label, door.index]
+		var front := spawns.get_node_or_null(String(HouseInterior.door_spawn(door.index))) as Node2D if spawns else null
+		if front == null or walls.local_to_map(front.position) != cell + Vector2i.DOWN:
+			return "%s: house door %d has no spawn in front of it" % [label, door.index]
+		if not reachable.has(cell + Vector2i.DOWN):
+			return "%s: the way out of house %d lands where nobody can walk" % [label, door.index]
+		var problem := _audit_room(HouseInterior.build(HouseInterior.path_for(floor_number, host_path, door.index)),
+				host_path, door.index)
+		if not problem.is_empty():
+			return "%s: house %d %s" % [label, door.index, problem]
+		_house_rooms += 1
+		if HouseInterior.is_tent(door.index):
+			_tent_rooms += 1
+	if any:
+		_house_maps += 1
+	return ""
+
+
+## One house's room ([HouseInterior]), built and walked.
+func _audit_room(room_map: Node2D, host_path: String, index: int) -> String:
+	if room_map == null:
+		return "builds no room"
+	var walls := room_map.get_node("Walls") as TileMapLayer
+	var room: Rect2i = room_map.get_meta(&"room")
+	var gap: Rect2i = room_map.get_meta(&"door")
+	var problem := ""
+	var used := walls.get_used_rect()
+	if used.size.x * TILE < 320 or used.size.y * TILE < 180:
+		problem = "is smaller than one view (%s)" % used.size
+	var taken: Dictionary[Vector2i, bool] = {}
+	for node in room_map.get_children():
+		if node is Npc or node is Chest:
+			taken[walls.local_to_map((node as Node2D).position)] = true
+	var start := walls.local_to_map((room_map.get_node("SpawnPoints").get_child(0) as Node2D).position)
+	if problem.is_empty() and (not room.has_point(start) or walls.get_cell_source_id(start) != -1 or taken.has(start)):
+		problem = "puts the player down on something"
+	if problem.is_empty():
+		var seen: Dictionary[Vector2i, bool] = {start: true}
+		var frontier: Array[Vector2i] = [start]
+		while not frontier.is_empty():
+			var at: Vector2i = frontier.pop_back()
+			for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var next: Vector2i = at + step
+				if (room.has_point(next) or gap.has_point(next)) and not seen.has(next) \
+						and walls.get_cell_source_id(next) == -1 and not taken.has(next):
+					seen[next] = true
+					frontier.append(next)
+		for y in range(room.position.y, room.end.y):
+			for x in range(room.position.x, room.end.x):
+				var cell := Vector2i(x, y)
+				if walls.get_cell_source_id(cell) == -1 and not taken.has(cell) and not seen.has(cell):
+					problem = "cuts %s off from its door" % cell
+		# No chest indoors; what a room hides is in its furniture ([Stash]), which
+		# stands on a piece and can be walked up to and faced.
+		for node in room_map.get_children():
+			if not problem.is_empty():
+				break
+			if node is Chest:
+				problem = "has a chest in it"
+			elif node is Stash:
+				var stash := node as Stash
+				var size := ((stash.get_child(0) as CollisionShape2D).shape as RectangleShape2D).size
+				var from := walls.local_to_map(stash.position - size / 2.0 + Vector2.ONE)
+				var to := walls.local_to_map(stash.position + size / 2.0 - Vector2.ONE)
+				var faced := false
+				var on_piece := true
+				for y in range(from.y, to.y + 1):
+					for x in range(from.x, to.x + 1):
+						on_piece = on_piece and walls.get_cell_source_id(Vector2i(x, y)) != -1
+						for near in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+							faced = faced or seen.has(Vector2i(x, y) + near)
+				if not on_piece:
+					problem = "has %s standing on nothing" % stash.name
+				elif not faced:
+					problem = "has %s nobody can walk up to" % stash.name
+				elif stash.col > 0:
+					_house_stashes += 1
+				_house_searchables += 1
+		var out := room_map.get_node_or_null("ExitOut")
+		if problem.is_empty() and (out == null or not seen.has(walls.local_to_map((out as Node2D).position))):
+			problem = "has no way out"
+		elif problem.is_empty() and (str(out.get(&"target_map")) != host_path \
+				or out.get(&"target_spawn") != HouseInterior.door_spawn(index)):
+			problem = "leads out to %s, not its door" % out.get(&"target_map")
+	room_map.free()
+	return problem
+
+
 ## A settled floor is the camp tier's floor with a village in its plot: nothing
 ## outside the plot moved -- no wall, chest, monster, door or puzzle piece -- the
 ## houses and settlers cut nothing off ([method _audit_camp] again, on this map),
@@ -2540,6 +2755,10 @@ func _audit_village(map: GameMap, camp_plot: Rect2i, unsettled: String, floor_nu
 	var problem := _audit_camp(map, walls, start, floor_number)
 	if not problem.is_empty():
 		return problem.replace("floor %d" % floor_number, label)
+	problem = _audit_houses(map, walls, _flood_within(walls, start, walls.get_used_rect()),
+			SceneRouter.floor_path(floor_number), floor_number, label)
+	if not problem.is_empty():
+		return problem
 	_villages += 1
 
 	var jobs := LocalQuests.ids_for(floor_number)
@@ -2618,8 +2837,9 @@ func _outside(map: Node2D, plot: Rect2i) -> String:
 			parts.append("%s=%s" % [cell, walls.get_cell_atlas_coords(cell)])
 	for child in map.get_children():
 		var node := child as Node2D
-		# People are the village's to change: the campers leave, settlers arrive.
-		if node == null or node is TileMapLayer or node is Npc:
+		# People are the village's to change: the campers leave, settlers arrive; and
+		# its houses' doors go up with the houses.
+		if node == null or node is TileMapLayer or node is Npc or node is HouseDoor:
 			continue
 		var script := node.get_script() as Script
 		parts.append("%s@%s" % [script.get_global_name() if script else node.get_class(), node.position])

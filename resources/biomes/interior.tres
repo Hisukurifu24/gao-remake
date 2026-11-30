@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="BiomeKit" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/biome_kit.gd" id="1_57gme"]
+[ext_resource type="TileSet" path="res://resources/tilesets/interior.tres" id="2_w0onx"]
+
+[resource]
+script = ExtResource("1_57gme")
+id = &"interior"
+display_name = "Indoors"
+tile_set = ExtResource("2_w0onx")
+wall_terrain_set = 2
+ground_terrain_set = 0
+liquid_terrain_set = 1
+decor_tiles = Array[Vector2i]([Vector2i(0, 15)])
+decor_density = 0.0
+camp_tiles = Array[Vector2i]([Vector2i(0, 27), Vector2i(3, 27), Vector2i(6, 27)])
+tents = Array[Vector2i]([Vector2i(0, 27), Vector2i(3, 27), Vector2i(6, 27)])
+furniture = Dictionary[StringName, Vector2i]({
+&"barrel": Vector2i(21, 16),
+&"bed_blue": Vector2i(33, 16),
+&"bed_gold": Vector2i(27, 16),
+&"bed_green": Vector2i(31, 16),
+&"bed_red": Vector2i(29, 16),
+&"bookcase": Vector2i(7, 16),
+&"bookshelf": Vector2i(3, 16),
+&"box": Vector2i(19, 16),
+&"cabinet": Vector2i(1, 16),
+&"chair": Vector2i(15, 16),
+&"cot_green": Vector2i(35, 16),
+&"cot_red": Vector2i(36, 16),
+&"crate": Vector2i(22, 16),
+&"cupboard": Vector2i(2, 16),
+&"drawer": Vector2i(17, 16),
+&"dresser": Vector2i(5, 16),
+&"jar": Vector2i(20, 16),
+&"plant": Vector2i(0, 16),
+&"pot": Vector2i(18, 16),
+&"rack": Vector2i(9, 16),
+&"rug": Vector2i(24, 16),
+&"shelf": Vector2i(4, 16),
+&"side_table": Vector2i(14, 16),
+&"stool": Vector2i(16, 16),
+&"stove": Vector2i(23, 16),
+&"table": Vector2i(11, 16)
+})

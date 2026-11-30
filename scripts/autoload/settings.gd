@@ -83,6 +83,8 @@ var fullscreen := false
 var window_scale := 4
 var text_speed := 1
 var screen_shake := true
+## One-time hints ([Hints]): on in a new install, off for a player who knows the game.
+var hints := true
 var music_volume := MUSIC_VOLUME
 var sound_volume := SOUND_VOLUME
 ## What a physical key types on the layout in use. Tests swap this: headless, there
@@ -111,7 +113,7 @@ func _ready() -> void:
 
 ## Every key [method set_value] takes, with what it is now -- for the page that lists them.
 func keys() -> Array[StringName]:
-	return [&"fullscreen", &"window_scale", &"text_speed", &"screen_shake",
+	return [&"fullscreen", &"window_scale", &"text_speed", &"screen_shake", &"hints",
 			&"music_volume", &"sound_volume"]
 
 
@@ -127,6 +129,8 @@ func set_value(key: StringName, value: Variant) -> void:
 			text_speed = clampi(int(value), 0, TEXT_SPEEDS.size() - 1)
 		&"screen_shake":
 			screen_shake = bool(value)
+		&"hints":
+			hints = bool(value)
 		&"music_volume":
 			music_volume = clampi(int(value), 0, VOLUME_STEPS)
 		&"sound_volume":
@@ -247,9 +251,11 @@ func key_name(action: StringName) -> String:
 
 
 ## [param action]'s key on the keyboard, whichever hand is on the game: what the
-## Keys page shows.
+## Keys page shows. An action that never moves (Esc's [code]pause[/code]) is the key
+## it ships with.
 func keyboard_name(action: StringName) -> String:
-	return label_of(key_of(action))
+	var key := key_of(action)
+	return label_of(key if key != KEY_NONE else _shipped_key(action))
 
 
 ## What the layout calls [param key], or the key's own name where the layout puts
@@ -332,6 +338,7 @@ func reset() -> void:
 	window_scale = 4
 	text_speed = 1
 	screen_shake = true
+	hints = true
 	music_volume = MUSIC_VOLUME
 	sound_volume = SOUND_VOLUME
 	_keys = _default_keys.duplicate()
@@ -346,6 +353,7 @@ func save_settings() -> bool:
 	file.set_value(SECTION, "window_scale", window_scale)
 	file.set_value(SECTION, "text_speed", text_speed)
 	file.set_value(SECTION, "screen_shake", screen_shake)
+	file.set_value(SECTION, "hints", hints)
 	file.set_value(SECTION, "music_volume", music_volume)
 	file.set_value(SECTION, "sound_volume", sound_volume)
 	# Only what was moved, so a key the game changes reaches whoever left it alone.
@@ -366,6 +374,7 @@ func load_settings() -> bool:
 	window_scale = scale if SCALES.has(scale) else 4
 	text_speed = clampi(int(file.get_value(SECTION, "text_speed", 1)), 0, TEXT_SPEEDS.size() - 1)
 	screen_shake = bool(file.get_value(SECTION, "screen_shake", true))
+	hints = bool(file.get_value(SECTION, "hints", true))
 	music_volume = clampi(int(file.get_value(SECTION, "music_volume", MUSIC_VOLUME)), 0, VOLUME_STEPS)
 	sound_volume = clampi(int(file.get_value(SECTION, "sound_volume", SOUND_VOLUME)), 0, VOLUME_STEPS)
 	var keys := _default_keys.duplicate()

@@ -73,6 +73,9 @@ const WALK_FPS := 8.0
 ## Fought as a boss -- [method Bestiary.build_boss]'s numbers on its own, no escort
 ## -- and drawn twice the size: a field boss ([FloorEvents]), guarding a hoard.
 @export var boss := false
+## The closed beta's training monsters (the prologue): fought through
+## [member Encounter.practice] -- nothing paid for beating one, nothing lost to one.
+@export var practice := false
 ## How far from its spawn point it drifts while nothing is going on. A field boss
 ## keeps to its post.
 @export var wander_radius := WANDER_RADIUS
@@ -199,6 +202,7 @@ func _engage(opening: Encounter.Opening) -> void:
 			else "%s's pack" % display_name
 	# What it carries spills where it falls, for you to pick up.
 	encounter.loot_on_ground = true
+	encounter.practice = practice
 	if field != null:
 		EventBus.battle_staged.emit(field)
 	var result: CombatResult = await CombatManager.start(encounter)
@@ -306,6 +310,12 @@ func _level() -> int:
 ## the monster that beat you is still standing over it. In a hardcore game, losing
 ## is the end of the save.
 func _knock_out(defeated: bool) -> void:
+	# The beta: nobody stays down, and nothing is lost -- not the purse, not a save.
+	if practice:
+		GameState.set_hp(GameState.total_max_hp())
+		EventBus.message_requested.emit("", PackedStringArray([
+			"%s knocks you flat -- and the beta puts you straight back on your feet." % display_name]))
+		return
 	if defeated and SaveGame.end_if_fatal():
 		return
 	GameState.set_hp(maxi(1, roundi(GameState.total_max_hp() * 0.35)))

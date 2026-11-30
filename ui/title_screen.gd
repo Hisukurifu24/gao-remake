@@ -10,9 +10,10 @@ extends CanvasLayer
 ##
 ## A new game asks how to play first and where to save second, because a marathon
 ## is never saved and has no slot to ask about, and who you are last, once nothing
-## else can send you back. Esc goes back a page.
+## else can send you back -- and then whether to play the prologue, the closed
+## beta's last day ([Prologue]), or log straight in on launch day. Esc goes back a page.
 
-enum Page { MAIN, LOAD, NEW_MODE, NEW_SLOT, SETTINGS, CREDITS, NEW_NAME }
+enum Page { MAIN, LOAD, NEW_MODE, NEW_SLOT, SETTINGS, CREDITS, NEW_NAME, NEW_PROLOGUE }
 enum Main { CONTINUE, NEW, LOAD, SETTINGS, CREDITS, QUIT }
 
 ## [mode, name, what it means, what happens to the save].
@@ -26,6 +27,16 @@ const MODES := [
 	[GameState.Mode.MARATHON, "Marathon",
 			"Nothing is ever saved.",
 			"Close the game and the run is over."],
+]
+
+## The last question a new game asks: [title, what it is, what it costs].
+const PROLOGUES := [
+	["Play the prologue",
+			"The closed beta's last day: the other testers show you how it all works, a step at a time.",
+			"About ten minutes. Nothing from the beta carries over."],
+	["Skip to launch day",
+			"Log straight in to the Town of Beginnings. Corvin will still show you a fight.",
+			"For players who know their way round."],
 ]
 
 const CREDITS := [
@@ -48,6 +59,9 @@ var _page := Page.MAIN
 var _mode := GameState.Mode.STANDARD
 ## The slot the NEW_NAME page is starting; 0 for a marathon, which has none.
 var _new_slot := 0
+## The name the NEW_NAME page took, for the prologue's question -- and put back in
+## the box if that question is backed out of.
+var _new_name := ""
 ## The NEW_NAME page has refused an empty name, and says so until it is typed in.
 var _no_name := false
 ## The NEW_NAME page came up with a key down, and no key has come up since.
@@ -147,7 +161,7 @@ func _show_page(next: Page) -> void:
 	_menu_detail.visible = main
 	_notice.visible = main and not _notice_text.text.is_empty()
 	_window.visible = not main
-	_cards.visible = next in [Page.LOAD, Page.NEW_MODE, Page.NEW_SLOT]
+	_cards.visible = next in [Page.LOAD, Page.NEW_MODE, Page.NEW_SLOT, Page.NEW_PROLOGUE]
 	_settings.visible = next == Page.SETTINGS
 	_name_field.visible = next == Page.NEW_NAME
 	_credits.visible = next == Page.CREDITS
@@ -175,11 +189,16 @@ func _show_page(next: Page) -> void:
 		Page.NEW_NAME:
 			_header.text = "New game -- %s -- what is your name?" % _mode_name(_mode)
 			_key_held_over = true
-			_name_field.text = GameState.DEFAULT_NAME
+			_name_field.text = _new_name if not _new_name.is_empty() else GameState.DEFAULT_NAME
 			_name_field.grab_focus()
 			_name_field.edit()
 			_name_field.select_all()
-			_hints.show_hints([["Enter", "log in"], ["Esc", "back"]])
+			_hints.show_hints([["Enter", "next"], ["Esc", "back"]])
+		Page.NEW_PROLOGUE:
+			_header.text = "New game -- %s -- play the prologue?" % GameState.clean_name(_new_name)
+			_cards.set_cards(_prologue_cards())
+			_cards.select(0)
+			_hints.show_hints([[_confirm_key(), "log in"], ["Esc", "back"]])
 		Page.SETTINGS:
 			_header.text = "Settings"
 			_settings.leave_keys()
@@ -266,6 +285,25 @@ func _mode_cards() -> Array[PanelContainer]:
 	return built
 
 
+func _prologue_cards() -> Array[PanelContainer]:
+	var built: Array[PanelContainer] = []
+	for entry: Array in PROLOGUES:
+		var card := PanelContainer.new()
+		var lines := VBoxContainer.new()
+		lines.add_theme_constant_override(&"separation", 2)
+		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(lines)
+		for i in 3:
+			var label := Label.new()
+			label.text = entry[i]
+			label.theme_type_variation = [&"HeaderLabel", &"", &"HintLabel"][i]
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lines.add_child(label)
+		built.append(card)
+	return built
+
+
 func _mode_name(mode: GameState.Mode) -> String:
 	for entry: Array in MODES:
 		if entry[0] == mode:
@@ -332,6 +370,9 @@ func _paint_detail() -> void:
 					else "What the castle will call you, up to %d letters." % GameState.NAME_MAX
 		Page.SETTINGS:
 			text = _settings.describe(_settings.index)
+		Page.NEW_PROLOGUE:
+			text = "You are a beta tester. The others will show you round." if _cards.index == 0 \
+					else "Launch day, the Town of Beginnings, a sword on your back."
 	_detail.text = text
 	_menu_detail.text = text
 	_detail.add_theme_color_override(&"font_color",
@@ -382,6 +423,7 @@ func _on_card_chosen(at: int) -> void:
 		Page.NEW_MODE:
 			_mode = MODES[at][0]
 			_new_slot = 0
+			_new_name = ""
 			_show_page(Page.NEW_NAME if _mode == GameState.Mode.MARATHON else Page.NEW_SLOT)
 		Page.NEW_SLOT:
 			if SaveGame.exists(at + 1) and _confirming != at:
@@ -389,7 +431,10 @@ func _on_card_chosen(at: int) -> void:
 				_repaint_cards()
 				return
 			_new_slot = at + 1
+			_new_name = ""
 			_show_page(Page.NEW_NAME)
+		Page.NEW_PROLOGUE:
+			begin(_new_slot, _mode, _new_name, at == 0)
 
 
 ## Keeps the box to what a name can hold, as it is typed.
@@ -404,8 +449,7 @@ func _on_name_typed(typed: String) -> void:
 		_paint_detail()
 
 
-## The last page of a new game: the name in the box starts it, or nothing there
-## says so.
+## The name in the box goes on to the last question, or nothing there says so.
 func confirm_name() -> void:
 	if GameState.clean_name(_name_field.text).is_empty():
 		_no_name = true
@@ -413,7 +457,9 @@ func confirm_name() -> void:
 		Audio.play(&"refuse")
 		return
 	Audio.play(&"accept")
-	begin(_new_slot, _mode, _name_field.text)
+	_new_name = _name_field.text
+	_name_field.release_focus()
+	_show_page(Page.NEW_PROLOGUE)
 
 
 ## Moving off a card takes back a first press on it.
@@ -449,7 +495,10 @@ func _back() -> void:
 	match _page:
 		Page.NEW_SLOT:
 			_back_to_mode()
+		Page.NEW_PROLOGUE:
+			_show_page(Page.NEW_NAME)
 		Page.NEW_NAME:
+			_new_name = ""
 			if _new_slot == 0:
 				_back_to_mode()
 			else:
@@ -480,10 +529,11 @@ func continue_slot(n: int) -> void:
 		open("Slot %d could not be loaded." % n)
 
 
-## Starts a new game in [param n], played as [param mode] by [param avatar].
-func begin(n: int, mode: GameState.Mode, avatar := "") -> void:
+## Starts a new game in [param n], played as [param mode] by [param avatar] -- on
+## the closed beta's last day, with [param prologue].
+func begin(n: int, mode: GameState.Mode, avatar := "", prologue := false) -> void:
 	_hand_over()
-	await SaveGame.new_game(n, mode, avatar)
+	await SaveGame.new_game(n, mode, avatar, prologue)
 
 
 # --- input -----------------------------------------------------------------

@@ -21,6 +21,11 @@ var _time := 0.0
 @onready var _flame: Sprite2D = $Flame
 
 
+func _ready() -> void:
+	# Embers drifting up off it, a few at a time.
+	ParticleFx.steady(self, _flame.position + Vector2(0, -4), ParticleFx.Kind.EMBER, 5, Vector2(3, 1))
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	_flame.frame = int(_time * FPS) % _flame.hframes

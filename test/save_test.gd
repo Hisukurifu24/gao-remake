@@ -54,6 +54,8 @@ func _run() -> void:
 	_test_modes_in_memory()
 	_test_names()
 
+	# Corvin greets every new game; this test saves them, it doesn't play them.
+	Npc.auto_talk_enabled = false
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(_main)
 	await _until_unlocked()
@@ -72,6 +74,7 @@ func _run() -> void:
 	await _test_slots()
 	await _test_refusals()
 	await _test_resume_fallback()
+	await _test_resume_in_house()
 	await _test_autosave()
 	await _test_game_menu()
 	await _test_keys()
@@ -386,6 +389,27 @@ func _test_resume_fallback() -> void:
 	_check(not map.can_stand_at(wall), "(setup) the saved spot is now rock")
 	_check(player.global_position.is_equal_approx(spawn.global_position),
 			"a saved spot that is rock now puts the player on the map's spawn instead")
+
+
+## A save made inside a house goes back inside it, on the spot: its path names
+## everything its room is grown from ([HouseInterior]).
+func _test_resume_in_house() -> void:
+	var path := HouseInterior.path_for(1, "res://scenes/world/town.tscn", 0)
+	SceneRouter.change_map(path, &"door")
+	await _until_unlocked()
+	var map := SceneRouter.current_map() as GameMap
+	var player := map.get_node("Player") as Player
+	var spot := player.position + Vector2(0, -16)
+	player.position = spot
+	var data := SaveGame.snapshot()
+	_check(str(data.get("place", {}).get("map", "")) == path or GameState.current_map_path == path,
+			"(setup) the game knows it is in a house")
+	await SaveGame.restore(JSON.parse_string(JSON.stringify(data)))
+	await _until_unlocked()
+	map = SceneRouter.current_map() as GameMap
+	player = map.get_node("Player") as Player
+	_check(map.map_id == &"house_town_0" and player.position.is_equal_approx(spot),
+			"a save made in a house resumes in it, where the player stood (%s at %s)" % [map.map_id, player.position])
 
 
 # --- autosave --------------------------------------------------------------
@@ -819,6 +843,14 @@ func _test_modes_in_memory() -> void:
 	_check(vorpal in GameState.known_skills(), "so a level-40 swordsman still knows Vorpal Strike")
 	var kept := SaveGame._migrate({"game": {"level": 40, "mastery": {"rapier": 7}}}, 10)
 	_check(kept["game"]["mastery"] == {"rapier": 7}, "and a save that already has mastery keeps it")
+	# Version 12 brought the one-time hints: a save past Illfang has met all of it.
+	var veteran := SaveGame._migrate({"game": {"flags": {"floor_1_cleared": true}}}, 11)
+	var told := true
+	for id: StringName in Hints.HINTS:
+		told = told and veteran["game"]["flags"].has(Hints.FLAG % id)
+	_check(told, "a version 11 save past Illfang loads with every hint seen")
+	var novice := SaveGame._migrate({"game": {"flags": {"met_argo": true}}}, 11)
+	_check(novice["game"]["flags"] == {"met_argo": true}, "and one still on floor 1 is told as it goes")
 	Inventory.clear()
 	GameState.from_save({"mode": "nonsense"})
 	_check(GameState.mode == GameState.Mode.STANDARD, "a mode nobody knows loads as standard")
@@ -1208,11 +1240,23 @@ func _test_title_screen() -> void:
 	await _type("Eve[ E}%")
 	_check(field.text == "Eve E", "letters go into the box, E among them, and nothing a name can't hold (%s)" % field.text)
 	await _tap_key(KEY_ENTER)
+	_check(title.call(&"page") == 7 and cards.card_count() == 2 and cards.index == 0
+			and SceneRouter.current_map() == null,
+			"and last of all whether to play the prologue, on Play")
+	await _tap_key(KEY_ESCAPE)
+	_check(title.call(&"page") == 6 and field.text == "Eve E",
+			"Esc goes back to the name, still as it was typed")
+	await _tap_key(KEY_ENTER)
+	cards.select(1)
+	cards.choose()
 	await _until_unlocked()
 	await _idle(3)
 	_check(GameState.mode == GameState.Mode.HARDCORE and SaveGame.slot == 3 and SaveGame.exists(3)
 			and not title.call(&"is_open"),
 			"Hardcore, then an empty slot, starts one there")
+	_check(SceneRouter.current_map() != null and SceneRouter.current_map().get(&"map_id") == &"town"
+			and not GameState.has_flag(SaveGame.PROLOGUE_FLAG),
+			"skipping the prologue logs straight in to the Town of Beginnings")
 	_check(GameState.player_name == "Eve E" and SaveGame.summary(3).get("name") == "Eve E",
 			"as whoever the box said, in the game and on the save (%s)" % GameState.player_name)
 	_check(not field.has_focus(), "and the box lets go of the keyboard")
@@ -1233,6 +1277,8 @@ func _test_title_screen() -> void:
 	_check(title.call(&"page") == 2 and cards.index == 2, "and back from there is the ways to play")
 	cards.choose()
 	title.call(&"confirm_name")
+	cards.select(1)
+	cards.choose()
 	await _until_unlocked()
 	await _idle(3)
 	_check(GameState.mode == GameState.Mode.MARATHON and SaveGame.slot == 0
@@ -1257,8 +1303,8 @@ func _test_title_screen() -> void:
 	rows.select(3)
 	rows.choose()
 	var settings := title.call(&"list") as MenuList
-	_check(title.call(&"page") == 4 and settings is SettingsList and settings.row_count() == 8,
-			"Settings lists the window, the text, the camera, the two volumes, the keys, and Back")
+	_check(title.call(&"page") == 4 and settings is SettingsList and settings.row_count() == 9,
+			"Settings lists the window, the text, the camera, hints, the two volumes, the keys, and Back")
 	settings.select(2)
 	settings.step(1)
 	var file := ConfigFile.new()

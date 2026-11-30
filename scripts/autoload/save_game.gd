@@ -23,7 +23,7 @@ extends Node
 ## (a [code].fight[/code] file beside the slot), so closing the game to get out of
 ## a losing one is losing it. A marathon is never saved at all.
 
-const VERSION := 11
+const VERSION := 12
 ## The weapon a new game starts with on ([method give_starting_kit]).
 const STARTING_WEAPON := &"bronze_sword"
 ## The floors version 4's world built by hand. Floor 40 joined them in version 5.
@@ -44,6 +44,13 @@ const V9_AUTHORED: Array[int] = [1, 10, 25, 40, 50, 60, 74, 80]
 const KEPT_FLOOR_FLAGS: PackedStringArray = ["floor_%d_visited", "floor_%d_cleared"]
 const SLOTS := 3
 const DIRECTORY := "user://saves"
+## The prologue's map: the closed beta's last day ([Prologue]).
+const PROLOGUE_PATH := "res://scenes/world/prologue.tscn"
+## Set while the prologue is being played -- a flag of the beta character's, so it
+## goes with them. A save made in the prologue resumes in it, on its map.
+const PROLOGUE_FLAG := &"prologue"
+## Set on launch day for whoever played the prologue: Corvin knows a fellow tester.
+const BETA_FLAG := &"beta_tester"
 
 ## Where the slots live. The save test points it somewhere else, so running the
 ## suite never touches a player's saves.
@@ -331,6 +338,14 @@ func _migrate(data: Dictionary, from_version: int) -> Dictionary:
 			for style in SkillLibrary.STYLES:
 				trained[Skill.STYLE_KEYS[style]] = expected
 			game["mastery"] = trained
+	if from_version < 12:
+		# Version 12 brought the one-time hints. A save past Illfang has met everything
+		# they explain, so it loads with them seen; a newer one is told as it goes.
+		var game: Variant = data.get("game")
+		if game is Dictionary and game.get("flags") is Dictionary \
+				and game["flags"].has("floor_1_cleared"):
+			for id: StringName in Hints.HINTS:
+				game["flags"][Hints.FLAG % id] = true
 	return data
 
 
@@ -403,19 +418,49 @@ func _drop_floor_flags(game: Dictionary, n: int) -> void:
 ## Beginnings. It saves into [param to_slot], whose old save the first autosave
 ## writes over; a marathon takes no slot. [param avatar] is who the player is,
 ## [constant GameState.DEFAULT_NAME] if it holds no name. Awaitable.
-func new_game(to_slot: int, mode := GameState.Mode.STANDARD, avatar := "") -> void:
+## With [param prologue], the game opens on the closed beta's last day
+## ([constant PROLOGUE_PATH]) instead of the Town of Beginnings; [param carried]
+## are flags set on the new game before it arrives anywhere ([method launch_day]).
+func new_game(to_slot: int, mode := GameState.Mode.STANDARD, avatar := "", prologue := false,
+		carried: Array[StringName] = []) -> void:
 	_autosave_pending = false
 	GameState.from_save({})
+	for flag in carried:
+		GameState.set_flag(flag)
 	GameState.mode = mode
 	var cleaned := GameState.clean_name(avatar)
 	if not cleaned.is_empty():
 		GameState.player_name = cleaned
+	# The prologue teaches everything itself: quiet before the starting sword goes
+	# in the bag, or the bag's hint is the first thing a beta tester sees.
+	Hints.quiet = prologue
 	QuestLog.from_save({})
 	Inventory.from_save({})
 	give_starting_kit()
 	slot = 0 if mode == GameState.Mode.MARATHON else clampi(to_slot, 0, SLOTS)
 	_clear_fight(slot)
-	await SceneRouter.enter_floor(1)
+	if prologue:
+		GameState.set_flag(PROLOGUE_FLAG)
+		GameState.current_floor = 1
+		await SceneRouter.change_map(PROLOGUE_PATH, &"default")
+	else:
+		await SceneRouter.enter_floor(1)
+
+
+## The beta is over. Everything the beta character was goes, as SAO's beta did --
+## level, bag, Col, mastery, quests, every flag the world set -- and the same player
+## logs in on launch day in the Town of Beginnings, a new game in the same slot.
+## Kept: who they are (the name, the way they play, the slot), the hints they have
+## been shown, the time played, and that they were a tester ([constant BETA_FLAG]).
+## Awaitable; [Prologue] runs it under a sheet of light.
+func launch_day() -> void:
+	var carried: Array[StringName] = [BETA_FLAG]
+	for id: StringName in Hints.HINTS:
+		if Hints.seen(id):
+			carried.append(StringName(Hints.FLAG % id))
+	var played := GameState.play_time
+	await new_game(slot, GameState.mode, GameState.player_name, false, carried)
+	GameState.play_time = played
 
 
 ## What a new game starts holding: [constant STARTING_WEAPON], worn. A style's
@@ -503,6 +548,9 @@ func bury_fallen() -> PackedStringArray:
 
 
 func _on_combat_started(_encounter_id: StringName) -> void:
+	# The beta's fights are practice: nothing in them can cost a hardcore save.
+	if GameState.has_flag(PROLOGUE_FLAG):
+		return
 	if slot <= 0 or GameState.mode != GameState.Mode.HARDCORE or not exists(slot):
 		return
 	var file := FileAccess.open(fight_path_for(slot), FileAccess.WRITE)

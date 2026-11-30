@@ -58,6 +58,8 @@ const COMMAND_ICONS := {
 }
 ## An enemy's plate, at the top right: this wide, under the screen's edge.
 const PLATE_WIDTH := 168.0
+## One of a boss's HP bars on its plate.
+const PLATE_PIP := Vector2(14, 5)
 
 ## What the command menu is currently asking for.
 enum Phase { HIDDEN, BUSY, ROOT, SKILLS, ITEMS, TARGET }
@@ -119,6 +121,32 @@ func _ready() -> void:
 	EventBus.dialogue_finished.connect(func(_id: StringName) -> void: _band.modulate.a = 1.0)
 
 
+# --- what the menu is on, for a coach ([Prologue]) --------------------------
+
+## A coach's say over what may be picked (the [Prologue]'s lessons): called with a
+## [enum Command], a [Skill] or an [ItemStack]; false greys it out and the cursor
+## steps over it. Unset, anything the fight allows may be.
+var allows: Callable
+
+
+func phase() -> Phase:
+	return _phase
+
+
+## The root command under the cursor, or -1 off the root menu.
+func command_at_cursor() -> int:
+	if _phase != Phase.ROOT or _list.index < 0 or _list.index >= _commands.size():
+		return -1
+	return _commands[_list.index]
+
+
+## The skill under the cursor in the skills list, or null.
+func skill_at_cursor() -> Skill:
+	if _phase != Phase.SKILLS or _list.index < 0 or _list.index >= _skill_rows.size():
+		return null
+	return _skill_rows[_list.index]
+
+
 # --- input -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -147,15 +175,46 @@ func _unhandled_input(event: InputEvent) -> void:
 		_cancel()
 
 
-## Moves the cursor [param by], stepping over rows that can't be chosen and
-## stopping at the edges.
+## Moves the cursor [param by] (a cell sideways, or [constant COLUMNS] for a
+## line), stepping over rows that can't be chosen and stopping at the edges.
 func _step(by: int) -> void:
-	var at := _list.index + by
-	while at >= 0 and at < _locked.size() and _locked[at]:
-		at += signi(by)
-	if at < 0 or at >= _locked.size():
-		return
-	_list.select(at)
+	var at := open_cell(_locked, _list.index, by, COLUMNS)
+	if at >= 0:
+		_list.select(at)
+
+
+## Where the cursor goes from [param from] on a grid of [param columns] read across
+## then down, [param by] a cell sideways or a line ([param columns]) up or down,
+## past any [param locked] cell; -1 if nowhere. Sideways keeps to the line, never
+## wrapping onto the next one. Up and down keep to the column, and where a line's
+## cell in it is locked take the nearest open one in that line -- stepping on
+## through the locked cell one at a time read the grid as a list, so down from
+## Attack past an empty bag's Item landed on Defend and left from Defend climbed to
+## Skills.
+static func open_cell(locked: Array[bool], from: int, by: int, columns: int) -> int:
+	var cells := locked.size()
+	if cells == 0 or by == 0:
+		return -1
+	var step := signi(by)
+	if absi(by) < columns:
+		var line := from / columns
+		var at := from + step
+		while at >= 0 and at < cells and at / columns == line:
+			if not locked[at]:
+				return at
+			at += step
+		return -1
+	var column := from % columns
+	var lines := ceili(float(cells) / columns)
+	var line := from / columns + step
+	while line >= 0 and line < lines:
+		for off in columns:
+			for c: int in ([column] if off == 0 else [column - off, column + off]):
+				var at := line * columns + c
+				if c >= 0 and c < columns and at < cells and not locked[at]:
+					return at
+		line += step
+	return -1
 
 
 func _confirm() -> void:
@@ -166,12 +225,13 @@ func _confirm() -> void:
 				_choose_command(_commands[at])
 		Phase.SKILLS:
 			var skill := _skill_rows[at]
-			if _actor.is_ready(skill):
+			if not _locked[at] and _actor.is_ready(skill):
 				_stage(skill)
 		Phase.ITEMS:
 			# Party of one, and nothing is thrown at an enemy yet, so an item
 			# always lands on the person drinking it.
-			_send(CombatAction.use_item(_item_rows[at].item, _actor))
+			if not _locked[at]:
+				_send(CombatAction.use_item(_item_rows[at].item, _actor))
 		Phase.TARGET:
 			_send(CombatAction.use(_staged, _target_rows[at]))
 
@@ -212,6 +272,10 @@ func _stage(skill: Skill) -> void:
 		_send(CombatAction.use(skill, candidates[0] if not candidates.is_empty() else null))
 		return
 	_show_targets(candidates)
+
+
+func _allowed(what: Variant) -> bool:
+	return not allows.is_valid() or bool(allows.call(what))
 
 
 func _send(action: CombatAction) -> void:
@@ -317,9 +381,15 @@ func _show_root() -> void:
 		# Item stays on the list with an empty bag rather than disappearing:
 		# a verb that comes and goes is a verb the player never learns.
 		var off := command == Command.ITEM and Inventory.usable_stacks(true).is_empty()
+		off = off or not _allowed(command)
 		rows.append({&"icon": _command_icon(command, off), &"text": _command_label(command),
 				&"enabled": not off})
 		locked.append(off)
+	# A coach that leaves nothing to pick is ignored rather than obeyed.
+	if not locked.has(false):
+		allows = Callable()
+		_show_root()
+		return
 	_populate(rows, locked)
 
 
@@ -333,10 +403,11 @@ func _show_skills() -> void:
 	var locked: Array[bool] = []
 	for skill in _skill_rows:
 		var left := _actor.cooldown_left(skill)
+		var off := left > 0 or not _allowed(skill)
 		var row := {
-			&"icon": skill.icon_disabled if left > 0 and skill.icon_disabled != null else skill.icon,
+			&"icon": skill.icon_disabled if off and skill.icon_disabled != null else skill.icon,
 			&"text": skill.label(),
-			&"enabled": left <= 0,
+			&"enabled": not off,
 		}
 		if left > 0:
 			row[&"tag"] = "%d" % left
@@ -345,7 +416,7 @@ func _show_skills() -> void:
 			# the connect's gold, and the card says by how much.
 			row[&"color"] = UiPalette.TIMED
 		rows.append(row)
-		locked.append(left > 0)
+		locked.append(off)
 	_populate(rows, locked)
 
 
@@ -359,8 +430,8 @@ func _show_items() -> void:
 	var locked: Array[bool] = []
 	for stack in _item_rows:
 		rows.append({&"icon": stack.item.icon, &"text": stack.item.label(),
-				&"tag": "x%d" % stack.count})
-		locked.append(false)
+				&"tag": "x%d" % stack.count, &"enabled": _allowed(stack)})
+		locked.append(not _allowed(stack))
 	_populate(rows, locked)
 
 
@@ -536,12 +607,43 @@ func _build_plates() -> void:
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bar.name = "Bar"
 		line.add_child(bar)
-		var bars := MenuPage.label("", &"HintLabel", line)
-		bars.name = "Bars"
+		# A boss's HP bars, one pip each: lit for every bar still to empty (the one
+		# it is on among them), dark for the ones broken, and how many are left in
+		# words beside them.
+		if enemy.bars > 1:
+			var stack := MenuPage.box(false, 2, column)
+			stack.name = "BarPips"
+			for i in enemy.bars:
+				var pip := ColorRect.new()
+				pip.custom_minimum_size = PLATE_PIP
+				pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				stack.add_child(pip)
+			var left := MenuPage.label("", &"HintLabel", stack)
+			left.name = "Bars"
 		var known := MenuPage.label("", &"HintLabel", column)
 		known.name = "Known"
 		plate.set_meta(&"enemy", enemy)
 	_paint_plates()
+
+
+## A boss's pips: the bars left lit -- the one it is on in its HP's colour, the ones
+## behind it full -- and the broken ones dark; "2 bars left" or "Last bar" beside.
+func _paint_pips(plate: Node, enemy: Combatant) -> void:
+	var stack := plate.find_child("BarPips", true, false)
+	if stack == null:
+		return
+	var left := enemy.bars_left()
+	for i in enemy.bars:
+		var pip := stack.get_child(i) as ColorRect
+		if i >= left:
+			pip.color = UiPalette.GLASS_DIM.darkened(0.5)
+		elif i == left - 1:
+			pip.color = UiPalette.hp_color(enemy.hp_ratio())
+		else:
+			pip.color = UiPalette.hp_color(1.0)
+	(stack.find_child("Bars", false, false) as Label).text = \
+			"Last bar" if left <= 1 else "%d bars left" % left
 
 
 func _paint_plates() -> void:
@@ -556,7 +658,7 @@ func _paint_plates() -> void:
 		var bar := plate.find_child("Bar", true, false) as ProgressBar
 		bar.value = enemy.hp_ratio() * 100.0
 		UiPalette.paint_bar(bar, UiPalette.hp_color(enemy.hp_ratio()))
-		(plate.find_child("Bars", true, false) as Label).text = "x%d" % enemy.bars_left() if enemy.bars_left() > 1 else ""
+		_paint_pips(plate, enemy)
 		var statuses := enemy.status_labels()
 		var known := _known_line(enemy)
 		var said := PackedStringArray()

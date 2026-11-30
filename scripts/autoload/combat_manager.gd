@@ -66,6 +66,8 @@ var _loot_rng := RandomNumberGenerator.new()
 ## and the HP each side yields at: half of what it came in with.
 var _duel := false
 var _yield_at: Dictionary[Combatant, int] = {}
+## The ring open now, while the runner waits on it.
+var _ring: TimingWindow = null
 var _betrayed := false
 ## Whether the action being resolved staggered anyone: a follow-up is owed
 ## ([method _follow_up]).
@@ -178,6 +180,10 @@ func submit(action: CombatAction) -> bool:
 ## it forever. False, and nothing changes, unless the player's command is being
 ## waited on.
 func forfeit(text: String) -> bool:
+	# A lesson's ring waits for a press nobody will make: let it go, and the
+	# player's turn comes round to be forfeited.
+	if _ring != null and not _ring.answered:
+		_ring.close()
 	if not _awaiting or _actor == null or not _actor.is_player:
 		return false
 	_awaiting = false
@@ -411,12 +417,17 @@ func _resolve_item(actor: Combatant, action: CombatAction) -> void:
 	if target == null or not target.is_alive() or target not in allies:
 		target = actor
 
-	var report := CombatReport.make(CombatReport.Kind.ITEM, actor,
-			"%s uses %s." % [actor.display_name, item.label()])
-	report.item = item
-
 	var hit := CombatReport.Hit.new(target)
 	hit.amount = target.heal(item.heal_amount(target.max_hp))
+	# What it did, said: a potion that worked reads as one.
+	var said := "%s uses %s." % [actor.display_name, item.label()]
+	if hit.amount > 0:
+		said = "%s uses %s: +%d HP." % [actor.display_name, item.label(), hit.amount]
+	elif item.heal_amount(target.max_hp) > 0:
+		said = "%s uses %s, but HP was already full." % [actor.display_name, item.label()]
+	var report := CombatReport.make(CombatReport.Kind.ITEM, actor, said)
+	report.item = item
+
 	if item.cures_debuffs:
 		target.clear_debuffs()
 	if item.applies != null:
@@ -509,9 +520,13 @@ func _time(actor: Combatant, skill: Skill, targets: Array[Combatant]) -> bool:
 	# listening -- [method _decide]'s worked example.
 	if not window.answered:
 		# The runner's own clock closes it, so a view that goes away mid-press
-		# can never park the fight.
-		get_tree().create_timer(window.lead + TimingWindow.REACH).timeout.connect(window.close)
+		# can never park the fight -- unless it is a lesson's, which waits for the
+		# press ([member TimingWindow.patient]); [method forfeit] still closes that.
+		if not window.patient:
+			get_tree().create_timer(window.lead + TimingWindow.REACH).timeout.connect(window.close)
+		_ring = window
 		await window.closed
+		_ring = null
 	return window.is_timed()
 
 
@@ -762,9 +777,9 @@ func _end(result: CombatResult) -> void:
 
 	result.duel = result.duel or (_encounter.first_strike and not _betrayed)
 	# A duel pays nothing; a duellist who turned on you is fair game.
-	if result.victory and not (result.duel and not result.betrayed):
+	if result.victory and not _encounter.practice and not (result.duel and not result.betrayed):
 		for enemy in _enemies:
-			result.xp += enemy.xp_reward
+			result.xp += roundi(enemy.xp_reward * CombatMath.xp_share(player.level, enemy.level))
 			result.col += enemy.col_reward
 			if not enemy.loot.is_empty() and _loot_rng.randf() < enemy.loot_chance:
 				result.loot.append(enemy.loot[_loot_rng.randi() % enemy.loot.size()])

@@ -59,9 +59,13 @@ const LIGHT_RADIUS := 4
 ## A boss's HP bar breaking: a white flare over it while it changes shape.
 const BREAK_FLARE := Color(4.0, 4.0, 4.0)
 const BREAK_TIME := 0.5
-## The pips under a boss's bar, one per bar to come, in world pixels.
-const PIP := Vector2(3, 1)
-const PIP_GAP := 1.0
+## The pips under a boss's bar, one per HP bar it has, in world pixels: lit for the
+## bars still to empty, dark for the broken ones, each on an ink backing so it reads
+## on any ground.
+const PIP := Vector2(5, 2)
+const PIP_GAP := 2.0
+const PIP_INK := Color8(26, 22, 24)
+const PIP_SPENT := Color(0.32, 0.3, 0.32)
 ## Anyone else in frame stands back to this, so a frozen boar at the edge of the
 ## fight doesn't read as a second enemy.
 const BYSTANDER_ALPHA := 0.25
@@ -92,7 +96,7 @@ var _player_camera: Camera2D
 ## Enemy [Combatant] to the map node standing in for it.
 var _nodes: Dictionary[Combatant, Node2D] = {}
 var _bars: Dictionary[Combatant, ProgressBar] = {}
-## A pip under a boss's bar for every HP bar still behind the one it is on.
+## A pip under a boss's bar for every HP bar it has.
 var _pips: Dictionary[Combatant, Array] = {}
 var _player: Combatant = null
 ## The bubble over each fighter's head, and who is showing the opening's alarm.
@@ -239,12 +243,20 @@ func _build_bars() -> void:
 		bar.position = field.enemy_spots[field.enemy_nodes.find(_nodes[enemy])] + Vector2(-width / 2.0, 2)
 		_bars[enemy] = bar
 		var pips: Array[ColorRect] = []
-		for i in enemy.bars - 1:
+		var count := enemy.bars if enemy.bars > 1 else 0
+		var row := count * PIP.x + maxi(0, count - 1) * PIP_GAP
+		for i in count:
+			var ink := ColorRect.new()
+			ink.size = PIP + Vector2(2, 2)
+			ink.color = PIP_INK
+			ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ink.position = bar.position + Vector2((width - row) / 2.0 + i * (PIP.x + PIP_GAP) - 1, bar.size.y + 1)
+			add_child(ink)
 			var pip := ColorRect.new()
 			pip.size = PIP
+			pip.position = Vector2(1, 1)
 			pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			pip.position = bar.position + Vector2(i * (PIP.x + PIP_GAP), bar.size.y + 1)
-			add_child(pip)
+			ink.add_child(pip)
 			pips.append(pip)
 		_pips[enemy] = pips
 		_refresh_bar(enemy)
@@ -260,8 +272,9 @@ func _refresh_bar(enemy: Combatant) -> void:
 	var pips: Array = _pips.get(enemy, [])
 	for i in pips.size():
 		var pip := pips[i] as ColorRect
-		pip.color = UiPalette.hp_color(1.0)
-		pip.visible = enemy.is_alive() and i < enemy.bars_left() - 1
+		var left := enemy.bars_left()
+		pip.color = PIP_SPENT if i >= left else UiPalette.hp_color(enemy.hp_ratio() if i == left - 1 else 1.0)
+		(pip.get_parent() as CanvasItem).visible = enemy.is_alive()
 
 
 func _on_action_resolved(report: CombatReport) -> void:
@@ -344,6 +357,10 @@ func _land_hit(hit: CombatReport.Hit, fx: SkillFx, swing: Vector2, late := false
 	var heavy := hit.amount < 0 and (hit.crit or hit.staggered)
 	if hit.amount < 0:
 		_flash(hit.target)
+		# Sparks off the blow, more and further for a crit or a stagger.
+		if CombatManager.step_delay > 0.0:
+			ParticleFx.burst(self, _spot_of(hit.target) + Vector2(0, -8), ParticleFx.Kind.SPARK,
+					12 if heavy else 5, 1.8 if heavy else 1.0)
 		if late and heavy:
 			_shake_camera()
 	return heavy
@@ -471,7 +488,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if MenuPage.is_confirm(event) or (click != null and click.pressed
 			and click.button_index == MOUSE_BUTTON_LEFT):
 		get_viewport().set_input_as_handled()
-		_window.press()
+		var window := _window
+		# A lesson's ring lets an early press go and keeps waiting: say so here,
+		# since it never closes on it.
+		if window.press() == TimingWindow.Grade.EARLY and not window.answered and _player != null:
+			_floater("Early", UiPalette.MISS, _player, FLOATER_LIFT + AFFINITY_LIFT)
 
 
 ## What a timed press bought, said where it landed: "Nice!" over the player for
@@ -623,6 +644,7 @@ func _fall(enemy: Combatant) -> void:
 		sprite.modulate.a = 0.0
 		return
 	Audio.play(&"fall")
+	ParticleFx.burst(self, _spot_of(enemy) + Vector2(0, -6), ParticleFx.Kind.SPARK, 14, 1.4)
 	var fade := sprite.create_tween()
 	fade.tween_interval(FLASH_TIME)
 	fade.tween_property(sprite, "modulate:a", 0.0, SMOKE_FRAME_TIME * 2)

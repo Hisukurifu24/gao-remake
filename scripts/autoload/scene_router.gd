@@ -78,6 +78,16 @@ func register_world_root(node: Node) -> void:
 
 func change_map(map_path: String, spawn: StringName = &"", fade_time := FADE_TIME,
 		style := Style.FADE) -> void:
+	# Any map by its path: a door out of a house goes back to whatever it stood on.
+	if map_path.begins_with(FLOOR_SCHEME):
+		var at := floor_at(map_path)
+		await enter_floor(at.x, spawn, fade_time, at.y, style)
+		return
+	if map_path.begins_with(HouseInterior.SCHEME):
+		await _transition(func() -> Node:
+			return HouseInterior.build(map_path)
+		, spawn, map_path, fade_time, style)
+		return
 	if not ResourceLoader.exists(map_path):
 		push_error("SceneRouter: map does not exist: %s" % map_path)
 		return
@@ -128,7 +138,7 @@ func resume(map_path: String, position: Vector2, facing: Vector2, fade_time := F
 	if map_path.begins_with(FLOOR_SCHEME):
 		var at := floor_at(map_path)
 		await enter_floor(at.x, &"", fade_time, at.y)
-	elif map_path != "" and ResourceLoader.exists(map_path):
+	elif map_path != "" and (ResourceLoader.exists(map_path) or not HouseInterior.parse(map_path).is_empty()):
 		await change_map(map_path, &"", fade_time)
 	else:
 		push_warning("SceneRouter: no map at '%s'; resuming at floor %d's entrance"

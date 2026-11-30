@@ -67,11 +67,18 @@ const BIOMES := {
 	"volcanic": {"name": "Molten Depths", "tint": Color(1.0, 0.9, 0.86)},
 	"sky": {"name": "Cloud Gardens", "tint": Color(0.97, 0.99, 1.0)},
 	"castle": {"name": "Ruby Palace", "tint": Color(1.0, 0.94, 0.97)},
+	# Not a band: the inside of a house ([HouseInterior]), whatever floor it stands on.
+	"interior": {"name": "Indoors", "tint": Color(1.0, 1.0, 1.0)},
 }
 
 
 const PACK_TILESETS := "res://assets/ninja_adventure/Backgrounds/Tilesets/"
 const PACK_COLUMNS := 16
+## A doorway ([method _door_column]): at least this many pixels in the lower half of a
+## cell darker than this, and twice as many as in any other cell of the row. Measured on
+## the pack: a doorway counts 23-62, shading spread along a wall at most 11 a cell.
+const DOOR_DARK_PIXELS := 20
+const DOOR_LUMINANCE := 0.16
 ## Where each part of a pack atlas lands. Row 0 is the semantic slots.
 const ROW_GROUND := 1
 const ROW_LIQUID := 8
@@ -734,6 +741,62 @@ const PACK_BIOMES := {
 			["TilesetHouse.png", Rect2i(16, 0, 3, 3)],
 		],
 	},
+	"interior": {
+		# The inside of a house: the castle's kit, walled in the pack's peach room
+		# outline -- the one it pairs with the orange brick -- and furnished. Only the
+		# slots, the masonry and the furniture are ever drawn; the ground, liquid and
+		# decor are the castle's because the kit is built like every other.
+		"walls": "masonry",
+		"masonry": ["Interior/TilesetWallSimple.png", Vector2i(0, 0)],
+		"slots": [
+			["Interior/TilesetInteriorFloor.png", Vector2i(1, 7)],  # floor: brick
+			["Interior/TilesetInteriorFloor.png", Vector2i(1, 7)],
+			["Interior/TilesetInteriorFloor.png", Vector2i(1, 7)],
+			["Interior/TilesetInteriorFloor.png", Vector2i(1, 7)],
+			["TilesetWater.png", Vector2i(1, 1)],
+			["TilesetDungeon.png", Vector2i(8, 3)],
+			null,                                    # wall: the masonry blob's solid tile
+			null,                                    # wall-alt: invisible, furniture's footprint
+		],
+		"ground": ["Interior/TilesetInteriorFloor.png", Rect2i(0, 6, 11, 6)],
+		"ground_fill": {Vector2i(0, 5): Vector2i(1, 1)},
+		"ground_layout": ["TilesetFloor.png", Rect2i(0, 7, 11, 6)],
+		"ground_frame": "ef914f",
+		"liquid": ["TilesetWater.png", Rect2i(0, 0, 11, 5)],
+		"liquid_cut": ["TilesetWater.png", Vector2i(0, 5)],
+		"decor": [["TilesetFloorDetail.png", Vector2i(5, 0)]],
+		"decor_density": 0.0,
+		# [sheet, cells, name]: standing tiles, cut into the houses' row. Against the
+		# north wall stand the tall ones, their top row over the wall's face.
+		"furniture": [
+			["TilesetElement.png", Rect2i(0, 7, 1, 2), &"plant"],
+			["TilesetElement.png", Rect2i(1, 7, 1, 2), &"cabinet"],
+			["TilesetElement.png", Rect2i(2, 7, 1, 2), &"cupboard"],
+			["TilesetElement.png", Rect2i(3, 7, 1, 2), &"bookshelf"],
+			["TilesetElement.png", Rect2i(4, 7, 1, 2), &"shelf"],
+			["TilesetElement.png", Rect2i(6, 7, 2, 2), &"dresser"],
+			["TilesetElement.png", Rect2i(8, 7, 2, 2), &"bookcase"],
+			["TilesetElement.png", Rect2i(10, 7, 2, 2), &"rack"],
+			["TilesetElement.png", Rect2i(2, 10, 3, 1), &"table"],
+			["TilesetElement.png", Rect2i(14, 0, 1, 1), &"side_table"],
+			["TilesetElement.png", Rect2i(0, 9, 1, 1), &"chair"],
+			["TilesetElement.png", Rect2i(11, 0, 1, 1), &"stool"],
+			["TilesetElement.png", Rect2i(1, 9, 1, 1), &"drawer"],
+			["TilesetElement.png", Rect2i(2, 9, 1, 1), &"pot"],
+			["TilesetElement.png", Rect2i(3, 9, 1, 1), &"box"],
+			["TilesetElement.png", Rect2i(1, 0, 1, 1), &"jar"],
+			["TilesetElement.png", Rect2i(4, 0, 1, 1), &"barrel"],
+			["TilesetElement.png", Rect2i(0, 0, 1, 1), &"crate"],
+			["TilesetElement.png", Rect2i(7, 0, 1, 1), &"stove"],
+			["TilesetElement.png", Rect2i(13, 4, 3, 3), &"rug"],
+			["tileset_bed.png", Rect2i(0, 0, 2, 3), &"bed_gold"],
+			["tileset_bed.png", Rect2i(0, 3, 2, 3), &"bed_red"],
+			["tileset_bed.png", Rect2i(7, 0, 2, 3), &"bed_green"],
+			["tileset_bed.png", Rect2i(7, 3, 2, 3), &"bed_blue"],
+			["tileset_bed.png", Rect2i(12, 0, 1, 2), &"cot_green"],
+			["tileset_bed.png", Rect2i(5, 3, 1, 2), &"cot_red"],
+		],
+	},
 }
 
 const PACK_ROOT := "res://assets/ninja_adventure/"
@@ -1020,6 +1083,14 @@ func _build_pack(id: String, info: Dictionary, spec: Dictionary) -> void:
 			_stand_up(source.get_tile_data(coords, 0), size)
 			village.append(coords)
 			column += size.x
+	var furniture: Dictionary[StringName, Vector2i] = {}
+	for entry: Array in spec.get("furniture", []):
+		var size: Vector2i = (entry[1] as Rect2i).size
+		var coords := Vector2i(column, ROW_HOUSES)
+		source.create_tile(coords, size)
+		_stand_up(source.get_tile_data(coords, 0), size)
+		furniture[entry[2]] = coords
+		column += size.x
 	assert(column <= _columns(spec), "%s: houses and village overrun the atlas" % id)
 
 	var camp: Array[Vector2i] = []
@@ -1061,6 +1132,27 @@ func _build_pack(id: String, info: Dictionary, spec: Dictionary) -> void:
 	biome.house_tiles = houses
 	biome.camp_tiles = camp
 	biome.village_tiles = village
+	biome.furniture = furniture
+	var doors: Dictionary[Vector2i, int] = {}
+	for coords in houses + village:
+		var door := _door_column(atlas, coords, source.get_tile_size_in_atlas(coords))
+		if door >= 0:
+			doors[coords] = door
+	biome.doors = doors
+	# Tents open onto a tent: the camp's three in every band, and a band's houses
+	# where they are those same tents.
+	var tents: Array[Vector2i] = camp.duplicate()
+	var house_specs: Array = spec.get("houses", [])
+	for i in mini(house_specs.size(), houses.size()):
+		if house_specs[i] in CAMP_TENTS and houses[i] not in tents:
+			tents.append(houses[i])
+	biome.tents = tents
+	var shut: Array = []
+	for coords in houses + village:
+		if not doors.has(coords) and coords not in shut:
+			shut.append([coords, source.get_tile_size_in_atlas(coords)])
+	if not shut.is_empty():
+		print("  %s: no door on %s" % [id, shut])
 	if spec.has("backdrop"):
 		var backdrop := PortableCompressedTexture2D.new()
 		backdrop.keep_compressed_buffer = true
@@ -1139,6 +1231,10 @@ func _compose(spec: Dictionary) -> Image:
 		var cells: Rect2i = entry[1]
 		_blit(atlas, entry[0], cells, Vector2i(column, ROW_HOUSES))
 		column += cells.size.x
+	for entry: Array in spec.get("furniture", []):
+		var cells: Rect2i = entry[1]
+		_blit(atlas, entry[0], cells, Vector2i(column, ROW_HOUSES))
+		column += cells.size.x
 	column = 0
 	for entry: Array in CAMP_TENTS:
 		var cells: Rect2i = entry[1]
@@ -1157,6 +1253,7 @@ func _columns(spec: Dictionary) -> int:
 	for entry: Array in spec.get("village", []):
 		if entry not in houses:
 			row += (entry[1] as Rect2i).size.x
+	row += _width(spec.get("furniture", []))
 	return maxi(PACK_COLUMNS, row)
 
 
@@ -1874,3 +1971,29 @@ func _square() -> PackedVector2Array:
 		Vector2(-half, -half), Vector2(half, -half),
 		Vector2(half, half), Vector2(-half, half),
 	])
+
+
+## Which column of a house tile's bottom row its door is drawn in, or -1: the cell
+## whose lowest rows are darkest. A doorway is the one near-black opening the pack
+## draws at a house's foot; a wall or a window is lighter, and a hut with no door
+## has no cell dark enough to count.
+func _door_column(atlas: Image, coords: Vector2i, size: Vector2i) -> int:
+	var best := -1
+	var best_dark := 0
+	var second := 0
+	var row := (coords.y + size.y - 1) * TILE
+	for column in size.x:
+		var x0 := (coords.x + column) * TILE
+		var dark := 0
+		for y in range(row + TILE / 2, row + TILE):
+			for x in range(x0 + 2, x0 + TILE - 2):
+				var colour := atlas.get_pixel(x, y)
+				if colour.a > 0.5 and colour.get_luminance() < DOOR_LUMINANCE:
+					dark += 1
+		if dark > best_dark:
+			second = best_dark
+			best = column
+			best_dark = dark
+		elif dark > second:
+			second = dark
+	return best if best_dark >= DOOR_DARK_PIXELS and best_dark >= 2 * second else -1

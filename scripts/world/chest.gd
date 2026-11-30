@@ -92,6 +92,7 @@ func interact(by: Node) -> void:
 
 	_open()
 	Audio.play(&"chest_gilded" if gilded else &"chest")
+	ParticleFx.burst(self, Vector2(0, -6), ParticleFx.Kind.GLINT, 14 if gilded or sealed else 8)
 	EventBus.item_granted.emit(item_id, amount)
 	var coins := col_amount()
 	if coins > 0:
@@ -105,10 +106,12 @@ func interact(by: Node) -> void:
 		Trap.ALARM:
 			_say(found, "The lid clicks. An alarm shrieks through the floor, and something answers it.")
 			Audio.play(&"alarm")
+			Hints.notice(&"trap")
 			ScreenShake.kick(self)
 			_sound_alarm(by as Node2D)
 		Trap.TELEPORT:
 			_say(found, "The lid clicks. The floor flares white under your feet --")
+			Hints.notice(&"trap")
 			await _teleport(by as Node2D)
 		_:
 			_say(found)
