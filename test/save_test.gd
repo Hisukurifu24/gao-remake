@@ -1400,7 +1400,8 @@ func _test_credits(title: Node, rows: MenuList) -> void:
 			found = false
 	_check(found and FileAccess.file_exists(title.get_script().FONT_LICENSE),
 			"every export preset ships the .txt licenses, which are not resources")
-	var icon := String(ProjectSettings.get_setting("application/config/icon"))
+	# The editor writes the setting back as the icon's uid, so read it as a path.
+	var icon := ResourceUID.ensure_path(String(ProjectSettings.get_setting("application/config/icon")))
 	_check(icon == "res://icon.png" and FileAccess.file_exists("res://icon.ico"),
 			"the game has its own icon, not Godot's logo (%s)" % icon)
 

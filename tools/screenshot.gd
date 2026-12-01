@@ -245,6 +245,11 @@ func _ready() -> void:
 		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
 		get_tree().quit()
 		return
+	if "--store" in OS.get_cmdline_user_args():
+		await _capture_store(main)
+		print("screenshots in ", ProjectSettings.globalize_path(SHOTS))
+		get_tree().quit()
+		return
 	await _capture("01_town")
 
 	var town: Node2D = main.get_node("WorldRoot").get_child(0)
@@ -3163,3 +3168,177 @@ func _key_event(key: Key) -> InputEventKey:
 	event.physical_keycode = key
 	event.pressed = true
 	return event
+
+
+## The store page's shots (itch.io), at [constant STORE_SIZE]: the player at the
+## level each floor expects rather than a pass's god mode, so the vitals read like
+## a real climb. Named [code]store_*[/code]; nothing after floor 80 is shown, so
+## the last fight stays a surprise.
+const STORE_SIZE := Vector2i(1920, 1080)
+## A forest floor for the fight on the map, between Illfang and Lanternfall: the
+## pass climbs, since a level once gained stays.
+const STORE_FIGHT_FLOOR := 15
+
+
+func _capture_store(main: Node) -> void:
+	get_window().mode = Window.MODE_WINDOWED
+	get_window().size = STORE_SIZE
+	# The skills the pass set up announce themselves, and the floor's card is up:
+	# let both go.
+	var hud := main.get_node("Hud")
+	await _wait(1.0)
+	await _until(func() -> bool: return str(hud.call(&"headline")).is_empty(), 10.0)
+	await _wait(1.0)
+
+	# The Town of Beginnings as a new game finds it: Argo with work for you.
+	var town := SceneRouter.current_map()
+	var player := town.get_node("Player") as Player
+	var argo := town.get_node("Argo") as Node2D
+	GameState.set_flag(&"met_argo")
+	player.global_position = argo.global_position + Vector2(-28, 22)
+	player.facing = Vector2.UP
+	await _frames(30)
+	await _capture("store_01_town")
+	await _talk_to_menu(main, argo)
+	await _capture("store_02_argo")
+	DialogueRunner.cancel()
+	await _wait(0.5)
+
+	# Illfang at the door of floor 1, four bars and an escort.
+	await _store_level(FloorTuning.boss_level(1) + 2)
+	SceneRouter.change_map("res://scenes/world/field.tscn", &"default")
+	var field := await _arrived(1, "res://scenes/world/field.tscn")
+	_clear_monsters(field)
+	await _store_boss(main, field, "store_04_illfang")
+
+	# A fight on the map, then a strike timed on the ring.
+	FloorGenerator.shape_override = FloorDefinition.Shape.CLASSIC
+	await _store_level(FloorTuning.enemy_level(STORE_FIGHT_FLOOR) + 3)
+	var map := await _enter(STORE_FIGHT_FLOOR)
+	var walls := map.get_node("Walls") as TileMapLayer
+	var room := _room_cell(map, walls, map.get_meta(&"labyrinth"), map.get_node("Player").position)
+	var monsters := _monsters_on(map)
+	await _start_fight(map.get_node("Player") as Player, monsters[0], walls, room[0], room[1])
+	await _until_command()
+	await _wait(0.3)
+	await _capture("store_03_fight")
+	CombatManager.timing_requested.connect(_seen_window)
+	var window := await _next_window(true)
+	if window != null:
+		await _until(func() -> bool: return window.elapsed() >= window.lead - 0.03, 2.0)
+		await _press(&"interact")
+		await _wait(0.12)
+		await _capture("store_05_timed")
+	CombatManager.timing_requested.disconnect(_seen_window)
+	if CombatManager.is_running():
+		await _finish()
+	_clear_monsters(map)
+	if CombatManager.is_running():
+		await _end_fight()
+	FloorGenerator.shape_override = -1
+
+	# Lanternfall's labyrinth: the safe zone's fire in the dark, then the floor
+	# charted whole on the map, as Argo sells it.
+	await _store_level(FloorTuning.enemy_level(25) + 2)
+	GameState.set_flag(FloorMaps.flag(25))
+	SceneRouter.change_map("res://scenes/world/floor_25.tscn", &"default")
+	var lanternfall := await _arrived(25, "res://scenes/world/floor_25.tscn")
+	_clear_monsters(lanternfall)
+	GameState.push_input_lock()
+	(lanternfall.get_node("Player") as Node2D).global_position = Vector2(31 * 16, 84 * 16)
+	await _wait(0.5)
+	await _dismiss()
+	await _capture("store_06_labyrinth")
+	GameState.pop_input_lock()
+	await _frames(2)
+	await _capture_map(main, "store_07_map")
+
+	# Meridian's bazaar on floor 50.
+	await _store_level(FloorTuning.enemy_level(50) + 2)
+	SceneRouter.change_map("res://scenes/world/floor_50.tscn", &"default")
+	var meridian := await _arrived(50, "res://scenes/world/floor_50.tscn")
+	_clear_monsters(meridian)
+	GameState.push_input_lock()
+	(meridian.get_node("Player") as Node2D).global_position = Vector2(13 * 16, 28 * 16 + 8)
+	await _wait(0.5)
+	await _dismiss()
+	await _capture("store_08_bazaar")
+	GameState.pop_input_lock()
+	await _frames(2)
+
+	# The bag, with some of a climb in it.
+	for id: StringName in [&"anneal_blade", &"leather_coat", &"swift_charm", &"boar_hide", &"wolf_fang"]:
+		Inventory.add_id(id, 1)
+	var menu := main.get_node("GameMenu")
+	menu.call(&"open", 1, true)
+	await _wait(0.3)
+	await _capture("store_09_bag")
+	menu.call(&"close")
+	await _frames(4)
+
+	# Cirrath, the dragon of floor 80.
+	await _store_level(FloorTuning.boss_level(80) + 2)
+	var halcyon := await _enter(80)
+	_clear_monsters(halcyon)
+	await _store_boss(main, halcyon, "store_10_cirrath")
+
+	# The title, its Continue pointing at that climb.
+	SaveGame.directory = "user://screenshot_saves"
+	for n in range(1, SaveGame.SLOTS + 1):
+		SaveGame.delete(n)
+	await _wait(0.5)
+	SaveGame.save_game(1)
+	SaveGame.slot = 0
+	await SaveGame.quit_to_title()
+	await _until(func() -> bool: return not SceneRouter.is_busy(), 10.0)
+	await _wait(0.8)
+	await _capture("store_00_title")
+
+
+## Levels the player to [param target] as kills would, with the mastery that level
+## expects, and waits out the level-up's fanfare and floats.
+func _store_level(target: int) -> void:
+	while GameState.level < target:
+		GameState.grant_xp(GameState.xp_to_next_level() - GameState.xp)
+	GameState.set_mastery(GameState.weapon_style(), FloorTuning.mastery_for_level(target))
+	GameState.heal_to_full()
+	await _wait(1.5)
+
+
+## Challenges [param map]'s boss from its doorstep: the command menu as
+## [param tag], a sword skill landing as [param tag]_hit, then the fall.
+func _store_boss(main: Node, map: GameMap, tag: String) -> void:
+	var gate := await _to_doorstep(map)
+	gate.interact(map.get_node("Player") as Player)
+	await _dismiss()
+	await _until_command()
+	await _wait(0.4)
+	await _capture(tag)
+	await _capture_clean(main, tag + "_clean")
+	var boss := CombatManager.living_enemies()[0]
+	_submit(CombatAction.use(SkillLibrary.get_skill(&"slant"), boss))
+	await _wait(0.4)
+	await _capture(tag + "_hit")
+	await _finish()
+	await _dismiss()
+
+
+## Takes every roaming monster off [param map], so none engages between shots: a
+## fight left running follows the player to every map after it.
+func _clear_monsters(map: GameMap) -> void:
+	for monster in _monsters_on(map):
+		monster.queue_free()
+
+
+## The frame as it is with every screen over the map hidden -- the vitals, the
+## fight's band and plates -- for art made from the world alone (the store cover).
+func _capture_clean(main: Node, shot_name: String) -> void:
+	var hidden: Array[CanvasLayer] = []
+	for child in main.get_children():
+		if child is CanvasLayer and (child as CanvasLayer).visible:
+			(child as CanvasLayer).visible = false
+			hidden.append(child)
+	await _frames(2)
+	await _capture(shot_name)
+	for layer in hidden:
+		layer.visible = true
