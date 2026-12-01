@@ -1,4 +1,4 @@
-# GAO Remake
+# GAO — Godot Art Offline
 
 A 2D top-down RPG built in **Godot 4.7**, set in a *Sword Art Online*–inspired world: a stacked floating castle where players are trapped in a death-game VRMMO and climb, one floor boss at a time, toward the top.
 
@@ -161,6 +161,15 @@ Maps are engine-generated because `tile_map_data` is a binary blob inside the `.
 
 ---
 
+## Credits and licenses
+
+- **Art and sound**: [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack), by [Pixel-boy](https://pixel-boy.itch.io/) and AAA — CC0 (`assets/ninja_adventure/LICENSE.txt`).
+- **Window frames**: [Fantasy UI Borders](https://kenney.nl), by Kenney — CC0 (`assets/kenney_fantasy_ui/LICENSE.txt`).
+- **Font**: [Exo 2](https://github.com/googlefonts/Exo-2.0), by Natanael Gama — SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).
+- **Engine**: [Godot Engine](https://godotengine.org/license) — MIT license, plus its third-party components' licenses.
+
+The game shows all of these in full on the title's **Credits → Licenses** page, read off the engine binary for Godot's own. The export preset (`export_presets.cfg`) includes `*.txt`, so the font's license ships with the font. The icon is the pack's bronze sword, drawn by `tools/build_icon.gd`.
+
 ## Notice
 
-A personal fan project, unaffiliated with and unendorsed by the rights holders of *Sword Art Online*. All code and placeholder art here are original; no assets from the source material are used or redistributed.
+GAO is a personal fan project, free and non-commercial. It is unaffiliated with, and not endorsed by, the rights holders of *Sword Art Online* (© Reki Kawahara / KADOKAWA) or the Godot Foundation. The code and the placeholder art are original. Nothing from the source material is used or redistributed.

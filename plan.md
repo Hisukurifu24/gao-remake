@@ -1,4 +1,4 @@
-# GAO Remake — Development Plan
+# GAO (Godot Art Offline) — Development Plan
 
 A 2D top-down RPG in Godot 4.7, set in a *Sword Art Online*–inspired world: a stacked floating castle (Aincrad) where players are trapped in a death-game VRMMO and must clear floor bosses to escape. Core pillars: **inventory**, **turn-based combat**, **quests**, **dialogue**.
 
@@ -3857,6 +3857,44 @@ A review of the branch found three ways to get stuck and five small things.
   the window (`MenuPage.hear`, from `Settings`), so a menu that went busy with the
   stick held doesn't swallow the next push. A teleport stone the router can't answer
   for goes back in the bag. `MASTERY_CATCH_UP` lives in `FloorTuning`.
+
+### Ready to ship: credits, licenses, icon, export (2026-11-30)
+
+The game is **GAO**; *Godot Art Offline* is what the letters stand for, said in the
+subtitle, the credits and the prologue. A check of the credits before deploying found
+the art, sound and font credited but four gaps, all closed:
+- [x] **Godot's license.** The engine is MIT and its components (FreeType, ENet,
+  mbedTLS...) have their own: a shipped game must carry them. The title's Credits now
+  open (confirm) a **Licenses** page (`TitleScreen.license_text()`): Godot's license,
+  every third-party component's notice and license text read off the engine binary
+  (`Engine.get_copyright_info()` / `get_license_info()`, so an engine update keeps it
+  true), Exo 2's OFL and the two CC0 packs. Hard-wrapped license text is re-flowed
+  (`_reflow`, whitespace only). The credits are two columns now, and name the engine's
+  license and a fan-work disclaimer (SAO's rights holders, the Godot Foundation).
+- [x] **The icon was Godot's logo**, which the Foundation's trademark policy keeps for
+  Godot alone. `tools/build_icon.gd` draws `icon.png` and a multi-size `icon.ico` from
+  the pack's bronze sword.
+- [x] **A logo.** The title's "GAO" was a 64-unit line of Exo 2. `tools/build_logo.gd`
+  draws it as pixel art (`assets/logo/logo.png`, 128x44, shown at 2x): chrome letters
+  built from geometry (octagon rings, a trapezoid A) over a sword laid behind them, and
+  "GODOT ART OFFLINE" in 5x7 gold capitals; `ui/logo_shine.gdshader` sweeps a band of
+  light across the metal every six seconds, stepped on the logo's own texels.
+- [x] **The icon is the logo's** (2026-12-01): the bronze sword gave way to an emblem
+  the logo tool draws from the same parts -- the chrome G with the sword crossed behind
+  it, point up through the G's counter and opening (`emblem.png`, 32x32), and the G
+  alone at 16 (`emblem_16.png`), where a sword is a speck. `tools/build_icon.gd` puts it
+  on the plate at whole multiples: edge to edge to 64, x3 and x7 in the rounded plate
+  at 128 and 256. Run the logo tool first.
+- [x] **Licenses in the export.** A `.txt` is not a resource and isn't exported by
+  default; `export_presets.cfg` (Windows Desktop, to `build/windows/GAO.exe`, ignored)
+  includes `*.txt` and leaves `test/` and `tools/` out. Godot 4.7's export templates
+  aren't installed on this machine yet.
+- [x] The save test holds all of it: the pages fit, every license is on the page word
+  for word, every character is one the font draws, every preset ships `*.txt`, the icon
+  is the game's own. `config/name` is "GAO", so saves live in `app_userdata/GAO`.
+- [ ] **"Godot" in the name**: the trademark policy allows "made with Godot" and
+  names of things directly related to Godot, and is silent on a game's title. Ask the
+  Godot Foundation in writing before a public release under *Godot Art Offline*.
 
 
 ---

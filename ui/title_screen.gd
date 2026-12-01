@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## The title screen: a main menu over the Town of Beginnings, and a page for each
-## thing on it -- load a save, start a new game, the settings, the credits.
+## thing on it -- load a save, start a new game, the settings, the credits and,
+## behind them, the licenses everything in the game is shared under.
 ##
 ## A view like every other screen. [SaveGame] owns the slots and does the
 ## loading, the starting and the deleting; this only lists them and asks which.
@@ -13,7 +14,7 @@ extends CanvasLayer
 ## else can send you back -- and then whether to play the prologue, the closed
 ## beta's last day ([Prologue]), or log straight in on launch day. Esc goes back a page.
 
-enum Page { MAIN, LOAD, NEW_MODE, NEW_SLOT, SETTINGS, CREDITS, NEW_NAME, NEW_PROLOGUE }
+enum Page { MAIN, LOAD, NEW_MODE, NEW_SLOT, SETTINGS, CREDITS, NEW_NAME, NEW_PROLOGUE, LICENSES }
 enum Main { CONTINUE, NEW, LOAD, SETTINGS, CREDITS, QUIT }
 
 ## [mode, name, what it means, what happens to the save].
@@ -39,14 +40,27 @@ const PROLOGUES := [
 			"For players who know their way round."],
 ]
 
+## [what, who]: the title's Credits page and the ending's roll. The full texts of
+## the licenses named here are [method license_text], on the page behind it.
 const CREDITS := [
-	["GAO", "A fan game set in Aincrad, the floating castle of Sword Art Online."],
+	["GAO", "Godot Art Offline -- a fan game set in Aincrad, the floating castle of Sword Art Online."],
 	["Made by", "Francesco Naletto"],
 	["Art and sound", "Ninja Adventure, by Pixel-boy and AAA -- CC0"],
 	["Window frames", "Fantasy UI Borders, by Kenney -- CC0"],
-	["Font", "Exo 2, by Natanael Gama -- SIL Open Font License"],
-	["Engine", "Godot 4"],
+	["Font", "Exo 2, by Natanael Gama -- SIL Open Font License 1.1"],
+	["Engine", "Godot Engine -- MIT license -- godotengine.org/license"],
+	["Fan work", "Sword Art Online © Reki Kawahara / KADOKAWA. An unofficial, free, non-commercial fan game, not affiliated with or endorsed by its rights holders, nor by the Godot Foundation."],
 ]
+
+## Exo 2's license, which the OFL wants shipped with the font. A [code].txt[/code] is
+## not a resource: the export preset's include filter is what puts it in the game.
+const FONT_LICENSE := "res://assets/fonts/OFL.txt"
+const LOGO := preload("res://assets/logo/logo.png")
+const LOGO_SHINE := preload("res://ui/logo_shine.gdshader")
+## How tall the Licenses page's text is, in 640x360 units.
+const LICENSES_HEIGHT := 240.0
+## How far up or down a press scrolls it: three lines.
+const LICENSES_STEP := 45.0
 
 const WINDOW_WIDTH := 440.0
 
@@ -80,7 +94,8 @@ var _header: Label
 var _cards: CardList
 var _settings: SettingsList
 var _name_field: LineEdit
-var _credits: VBoxContainer
+var _credits: GridContainer
+var _licenses: RichTextLabel
 var _detail: Label
 var _hints: KeyHints
 
@@ -165,8 +180,9 @@ func _show_page(next: Page) -> void:
 	_settings.visible = next == Page.SETTINGS
 	_name_field.visible = next == Page.NEW_NAME
 	_credits.visible = next == Page.CREDITS
+	_licenses.visible = next == Page.LICENSES
 	# The credits have a tune of their own; every other page plays the title's.
-	Audio.play_over(&"credits" if next == Page.CREDITS else &"")
+	Audio.play_over(&"credits" if next in [Page.CREDITS, Page.LICENSES] else &"")
 	match next:
 		Page.MAIN:
 			_menu.set_rows(_main_rows())
@@ -207,7 +223,14 @@ func _show_page(next: Page) -> void:
 			_paint_settings_hints()
 		Page.CREDITS:
 			_header.text = "Credits"
-			_hints.show_hints([["Esc", "back"]])
+			_hints.show_hints([[_confirm_key(), "licenses"], ["Esc", "back"]])
+		Page.LICENSES:
+			_header.text = "Licenses"
+			# Built the first time it is asked for: it is long, and most runs never are.
+			if _licenses.text.is_empty():
+				_licenses.text = license_text()
+			_licenses.scroll_to_line(0)
+			_hints.show_hints([[["Up", "Down"], "scroll"], [["Left", "Right"], "page"], ["Esc", "back"]])
 	_paint_detail()
 	# The window fits its page: collapsed to its top edge, it grows to its rows.
 	_window.offset_bottom = _window.offset_top + 1.0
@@ -349,6 +372,8 @@ func _paint_detail() -> void:
 					text = "Start the climb from the Town of Beginnings."
 				Main.SETTINGS:
 					text = "The window, the text, the sound, the keys."
+				Main.CREDITS:
+					text = "Who made it, and the licenses it is shared under."
 		Page.LOAD:
 			var n := _cards.index + 1
 			if _confirming == _cards.index:
@@ -508,6 +533,8 @@ func _back() -> void:
 			pass
 		Page.SETTINGS when _settings.leave_keys():
 			pass
+		Page.LICENSES:
+			_show_page(Page.CREDITS)
 		_:
 			var from := _page
 			_show_page(Page.MAIN)
@@ -534,6 +561,74 @@ func continue_slot(n: int) -> void:
 func begin(n: int, mode: GameState.Mode, avatar := "", prologue := false) -> void:
 	_hand_over()
 	await SaveGame.new_game(n, mode, avatar, prologue)
+
+
+# --- the licenses ----------------------------------------------------------
+
+## Everything the game is shared under, in full: the engine's own license and each
+## of its third-party components' -- read off the engine binary, so an engine
+## update keeps it true -- then the font's and the art's.
+static func license_text() -> String:
+	var out := PackedStringArray()
+	out.append("GAO -- Godot Art Offline -- is built from the following, under these licenses.")
+	out.append("== Godot Engine ==\nThis game uses Godot Engine, available under the following license:\n\n"
+			+ _reflow(Engine.get_license_text()))
+	var font := _reflow(FileAccess.get_file_as_string(FONT_LICENSE))
+	if font.is_empty():
+		push_error("%s is not in the game: the export preset must include *.txt" % FONT_LICENSE)
+		font = "SIL Open Font License, Version 1.1 -- openfontlicense.org"
+	out.append("== Exo 2, the font ==\n" + font)
+	out.append("== Ninja Adventure, the art and sound ==\nBy Pixel-boy (pixel-boy.itch.io) and AAA, "
+			+ "released under Creative Commons Zero (CC0 1.0), "
+			+ "creativecommons.org/publicdomain/zero/1.0/\npixel-boy.itch.io/ninja-adventure-asset-pack")
+	out.append("== Fantasy UI Borders, the window frames ==\nBy Kenney (www.kenney.nl), released under "
+			+ "Creative Commons Zero (CC0 1.0), creativecommons.org/publicdomain/zero/1.0/")
+	var parts := PackedStringArray(["== Godot Engine's third-party components =="])
+	for component: Dictionary in Engine.get_copyright_info():
+		var lines := PackedStringArray([component["name"]])
+		for part: Dictionary in component["parts"]:
+			for holder: String in part["copyright"]:
+				lines.append("© " + holder)
+			lines.append("License: " + str(part["license"]))
+		parts.append("\n".join(lines))
+	out.append("\n\n".join(parts))
+	var licenses := Engine.get_license_info()
+	for name: String in licenses:
+		out.append("== License: %s ==\n%s" % [name, _reflow(str(licenses[name]))])
+	return "\n\n\n".join(out)
+
+
+## [param text] with its hard wrap taken out: license files break their lines at
+## 80 columns, which the window's width then breaks again, stranding a word on a
+## line of its own. Paragraphs, and lines starting a list item, keep their breaks;
+## only whitespace changes, never a word.
+static func _reflow(text: String) -> String:
+	var paragraphs := PackedStringArray()
+	for paragraph in text.replace("\r\n", "\n").strip_edges().split("\n\n"):
+		var lines := PackedStringArray()
+		for line in paragraph.split("\n"):
+			var bare := line.strip_edges()
+			if bare.is_empty():
+				continue
+			if lines.is_empty() or _starts_item(bare):
+				lines.append(bare)
+			else:
+				lines[-1] += " " + bare
+		if not lines.is_empty():
+			paragraphs.append("\n".join(lines))
+	return "\n\n".join(paragraphs)
+
+
+## Whether [param line] opens a list item: "-", "*", "1.", "2)", "a)", "(iv)". A
+## word and a full stop ("Inc. ") is not one.
+static func _starts_item(line: String) -> bool:
+	if _list_item == null:
+		_list_item = RegEx.create_from_string(
+				"^([-*•]|\\(?[0-9]{1,3}[.)]|[a-zA-Z]\\)|\\([a-zA-Z]{1,4}\\))\\s")
+	return _list_item.search(line) != null
+
+
+static var _list_item: RegEx
 
 
 # --- input -----------------------------------------------------------------
@@ -581,7 +676,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				menu.choose()
 		Page.CREDITS:
 			if confirm:
-				_back()
+				Audio.play(&"accept")
+				_show_page(Page.LICENSES)
+		Page.LICENSES:
+			var bar := _licenses.get_v_scroll_bar()
+			if up or down:
+				bar.value += LICENSES_STEP * (-1 if up else 1)
+			elif left or right:
+				bar.value += (LICENSES_HEIGHT - LICENSES_STEP) * (-1 if left else 1)
 		Page.NEW_NAME:
 			# Only with the box not being typed into: a click elsewhere leaves it.
 			if confirm:
@@ -614,13 +716,16 @@ func _build() -> void:
 	_logo.offset_top = 14.0
 	_logo.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	add_child(_logo)
-	var title := Label.new()
-	title.text = "GAO"
-	title.theme_type_variation = &"TitleLabel"
-	title.add_theme_font_size_override(&"font_size", 64)
-	title.add_theme_constant_override(&"shadow_offset_x", 2)
-	title.add_theme_constant_override(&"shadow_offset_y", 2)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Drawn by tools/build_logo.gd, at 2x: the world's own pixel size.
+	var title := TextureRect.new()
+	title.texture = LOGO
+	title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	title.custom_minimum_size = LOGO.get_size() * 2.0
+	title.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var shine := ShaderMaterial.new()
+	shine.shader = LOGO_SHINE
+	title.material = shine
 	_logo.add_child(title)
 	var subtitle := Label.new()
 	subtitle.text = "A hundred floors of Aincrad"
@@ -692,18 +797,32 @@ func _build() -> void:
 	_name_field.text_submitted.connect(func(_text: String) -> void: confirm_name())
 	column.add_child(_name_field)
 
-	_credits = VBoxContainer.new()
-	_credits.add_theme_constant_override(&"separation", 3)
+	# Two columns, what beside who: one above the other outgrew the window.
+	_credits = GridContainer.new()
+	_credits.columns = 2
+	_credits.add_theme_constant_override(&"h_separation", 12)
+	_credits.add_theme_constant_override(&"v_separation", 5)
 	for entry: Array in CREDITS:
 		var what := Label.new()
 		what.text = entry[0]
 		what.theme_type_variation = &"HeaderLabel"
+		what.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		what.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_credits.add_child(what)
 		var who := Label.new()
 		who.text = entry[1]
 		who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_credits.add_child(who)
 	column.add_child(_credits)
+
+	_licenses = RichTextLabel.new()
+	_licenses.custom_minimum_size = Vector2(0.0, LICENSES_HEIGHT)
+	_licenses.scroll_active = true
+	_licenses.selection_enabled = false
+	_licenses.focus_mode = Control.FOCUS_NONE
+	_licenses.add_theme_color_override(&"default_color", UiPalette.TEXT)
+	column.add_child(_licenses)
 
 	_detail = Label.new()
 	_detail.theme_type_variation = &"HintLabel"

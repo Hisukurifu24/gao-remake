@@ -1298,6 +1298,8 @@ func _test_title_screen() -> void:
 	title.call(&"_back")
 	_check(title.call(&"page") == 0 and rows.index == 2, "Esc goes back to the main menu, on the row it left")
 
+	await _test_credits(title, rows)
+
 	Settings.path = TEST_DIR.path_join("settings.cfg")
 	Settings.reset()
 	rows.select(3)
@@ -1344,6 +1346,69 @@ func _test_title_screen() -> void:
 	title.call(&"_hand_over")
 	await _idle(2)
 	_check(not GameState.is_input_locked(), "(cleanup) the title lets go of the lock")
+
+
+## The credits and the licenses behind them: what a shipped game owes the engine,
+## its components, the font and the art -- and the export that has to carry them.
+func _test_credits(title: Node, rows: MenuList) -> void:
+	rows.select(4)
+	rows.choose()
+	await _idle(2)
+	var window := title.get("_window") as Control
+	_check(title.call(&"page") == 5 and window.get_global_rect().end.y <= 336.0,
+			"the credits fit the title's window, above its key line (to %d)" % window.get_global_rect().end.y)
+	await _tap_key(KEY_ENTER)
+	await _idle(2)
+	var licenses := title.get("_licenses") as RichTextLabel
+	_check(title.call(&"page") == 8 and licenses.is_visible_in_tree()
+			and window.get_global_rect().end.y <= 336.0,
+			"the confirm key opens the licenses behind them, in the same window (to %d)" % window.get_global_rect().end.y)
+	var text := licenses.text
+	# Word for word: the page re-flows their hard-wrapped lines, which is only whitespace.
+	var words := _words(text)
+	_check(words.contains(_words(Engine.get_license_text())), "the page carries Godot Engine's license in full")
+	var missing := PackedStringArray()
+	for component: Dictionary in Engine.get_copyright_info():
+		if not text.contains(component["name"]):
+			missing.append(component["name"])
+	for license: String in Engine.get_license_info():
+		if not words.contains(_words(str(Engine.get_license_info()[license]))):
+			missing.append(license)
+	_check(missing.is_empty(), "and every third-party component's notice and license text (missing: %s)" % [missing])
+	_check(text.contains("SIL OPEN FONT LICENSE Version 1.1") and text.contains("Ninja Adventure")
+			and text.contains("Kenney"), "and the font's license, read from the game's files, and the art's")
+	var font := licenses.get_theme_font(&"normal_font")
+	var holes := {}
+	for i in text.length():
+		if text.unicode_at(i) > 32 and not font.has_char(text.unicode_at(i)):
+			holes[text[i]] = true
+	_check(holes.is_empty(), "and every character of it is one the font draws (not: %s)" % ["".join(holes.keys())])
+	var bar := licenses.get_v_scroll_bar()
+	await _tap_key(KEY_DOWN)
+	var stepped := bar.value
+	await _tap_key(KEY_RIGHT)
+	_check(stepped > 0.0 and bar.value > stepped, "down scrolls it, right a page at a time (%d, %d)" % [stepped, bar.value])
+	await _tap_key(KEY_ESCAPE)
+	_check(title.call(&"page") == 5, "Esc goes back to the credits")
+	await _tap_key(KEY_ESCAPE)
+	_check(title.call(&"page") == 0 and rows.index == 4, "and again to the main menu, on Credits")
+
+	var presets := ConfigFile.new()
+	var found := presets.load("res://export_presets.cfg") == OK
+	for section: String in presets.get_sections():
+		if section.count(".") == 1 and not String(presets.get_value(section, "include_filter", "")).contains("*.txt"):
+			found = false
+	_check(found and FileAccess.file_exists(title.get_script().FONT_LICENSE),
+			"every export preset ships the .txt licenses, which are not resources")
+	var icon := String(ProjectSettings.get_setting("application/config/icon"))
+	_check(icon == "res://icon.png" and FileAccess.file_exists("res://icon.ico"),
+			"the game has its own icon, not Godot's logo (%s)" % icon)
+
+
+## [param text] with every run of whitespace one space: the same words, however wrapped.
+func _words(text: String) -> String:
+	var spaced := text.replace("\r", " ").replace("\n", " ").replace("\t", " ")
+	return " ".join(spaced.split(" ", false))
 
 
 ## The game menu over a standard game: the keys that open it on each tab, Tab

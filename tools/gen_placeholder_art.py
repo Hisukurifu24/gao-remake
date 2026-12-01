@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate placeholder art for GAO Remake.
+"""Generate placeholder art for GAO (Godot Art Offline).
 
 Pure stdlib PNG writer -- no Pillow needed. Everything here is throwaway art
 meant to be replaced by real assets; regenerate with:
